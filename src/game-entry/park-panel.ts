@@ -105,7 +105,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     function close(){
         if(!active)return;
         active=false;result=null;
-        delete wrapper.dataset.open;
+        delete wrapper.dataset.open;delete root.dataset.parkOpen;
         refresh();hooks.focus(null);
     }
     toggle.addEventListener('click',()=>{
@@ -114,8 +114,9 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         if(!view.open||busy)return;
         if(!view.owned.includes(selected))selected=view.owned[1]??1;
         root.dispatchEvent(new Event('hud-input-cancel'));
-        active=true;result=null;wrapper.dataset.open='';
+        active=true;result=null;wrapper.dataset.open='';root.dataset.parkOpen='';
         refresh();hooks.focus(selected);
+        if(window.innerWidth<900)root.querySelector('[data-guide-layout]')?.scrollIntoView({block:'start',behavior:'instant'});
     },events);
     purchase.addEventListener('click',async()=>{
         if(!displayed||busy||!active||purchase.disabled)return;
@@ -132,6 +133,6 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     },events);
     return {
         refresh,close,active:()=>active,selection:()=>active?selected:null,
-        dispose(){disposed=true;keys.abort();wrapper.remove()}
+        dispose(){disposed=true;keys.abort();wrapper.remove();delete root.dataset.parkOpen}
     };
 }
