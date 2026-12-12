@@ -1,0 +1,72 @@
+{
+  "base": "2ae3371b71228c58765919dbaf1feeb392b36a08",
+  "modules": [
+    {
+      "path": "src/game/render3d/foundation-scene.ts",
+      "sha256": "11dd98b31ad185b0dd5c75d39bfd8ecdd12b50e3028302510fb0af96fb215591",
+      "moduleDigest": "a0100870fa434fbc7dedb273d00877d7f30519a73e93e82d4a4600921821c74f",
+      "assetsDigest": "fadfcb4ae940e56b392602f269a7e277778965d994fd47d232c4dc8b5766be01",
+      "sites": [
+        "Scene",
+        "Group",
+        "OrthographicCamera",
+        "WebGLRenderer"
+      ],
+      "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
+      "review": "Publish paired placement, care state and map status. Same scene and resource ownership."
+    },
+    {
+      "path": "src/game/render3d/macaw/autonomous-birds.ts",
+      "sha256": "75e7b5116a6ab785f1e8fe7bbf4ee739fba7b31fa732742e2146c9ed5f706eeb",
+      "moduleDigest": "cdb352a022714e8bba9d1293af9ea376d50dc8ecc0255b54de90da200681791a",
+      "assetsDigest": "40caea8a20a91da34502144f1c7114b87b74eced54e69ce495f4a25b37c758d6",
+      "sites": [
+        "Group",
+        "CylinderGeometry",
+        "MeshStandardMaterial",
+        "Mesh",
+        "Mesh",
+        null
+      ],
+      "predecessor": "5ac95df120d1f37d3eab41aa949c1ba0fbd12fc372284a3bf3cbbeda121ca517",
+      "review": "Visible model count for the welcome state. The two landing-branch cylinders are unchanged."
+    },
+    {
+      "path": "src/game/render3d/placement-preview.ts",
+      "sha256": "b2ffadb8434e889e784d7da25b99f3662c347fc032557ab55adf203daf13045c",
+      "moduleDigest": "3d507925cb7fd8c6e2de829a2b6745d94c8e370a2c250565aab8ee16c38424fb",
+      "assetsDigest": "b6575be37beb02c9c67b2edfe1cc7a8f21c96833aeedea64598ab8ad54789cbc",
+      "sites": [
+        "Group",
+        "BoxGeometry",
+        "EdgesGeometry",
+        "PlaneGeometry",
+        "MeshBasicMaterial",
+        "LineBasicMaterial",
+        "LineBasicMaterial",
+        "Group",
+        "LineSegments",
+        "LineSegments",
+        "Mesh",
+        "Mesh",
+        "MeshBasicMaterial",
+        "InstancedMesh",
+        null,
+        null
+      ],
+      "predecessor": "2198f82a718ba0be741792734692b32148ff3eb9ba02bef3564a11095df34d91",
+      "review": "One shared plane with one material and one instanced draw for the proposed route, separately disposed."
+    },
+    {
+      "path": "src/game/render3d/preview-controller.ts",
+      "sha256": "8e5c2a95e67699bb20241b9b2904871adff14e81e7a866b8490ceb46037111c5",
+      "moduleDigest": "fdd33a314956c4bcc6c04d9aaccc3a50b5031a1b69135b4be5eb5c03dcfd94be",
+      "assetsDigest": "7ebec823ecdb653de878a6dd89fbe178d1c4ca669cf7f75be993fbcbaf881745",
+      "sites": [
+        null
+      ],
+      "predecessor": "01c2e033e5dd0442b3d5268717e1fed109c4deeff8557bdefa2cacd552a9168a",
+      "review": "Relay the new starter command and its confirmation result."
+    }
+  ]
+}
