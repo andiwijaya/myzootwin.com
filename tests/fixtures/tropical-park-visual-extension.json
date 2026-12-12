@@ -66,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "63f4d28d13366cfed8627b980e88985da73681a007738a8887e52e278ae050e3",
-      "moduleDigest": "4be66e07dc31fc1708ab335c78dcaf0323d340c002078d8471eeeb20d6746596",
-      "assetsDigest": "d319f58c1c82da22dcdf14e05e4c4eb005c7b3edbf9093ae3a17cd1eb349993e",
+      "sha256": "cc1224a256036e552c694c4f419d35e16e07d49a9b7842d0cdc45430531d0804",
+      "moduleDigest": "77cd4b1a5748ab3426b798f75e1c823613d50d3569d2eb5e35c3e434ecdc9996",
+      "assetsDigest": "400bf0bdb87f10fe2552eb9280bea9e2b0e597e9ec0745cd5b2a87beb3caa4b0",
       "sites": [
         "Scene",
         "Group",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Supply actual clock, motion preference, sky state and render policy to the park effect layer only while the world is visible."
+      "review": "Route simulation visit snapshots to the park layer and activity UI. Animate using simulation time and motion preference, and release the additional geometry and buffers on teardown."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -250,6 +250,15 @@
       "review": "Staggered braking and a bounded eight-instance fruit burst allocated only after consumption."
     },
     {
+      "path": "src/game/render3d/park-amenity-art.ts",
+      "sha256": "0ad6ddc019b329227c45c09172e456fd4a8d20d277a4464046dcebf1001efa16",
+      "moduleDigest": "9587429edd2584556cde8f8fd9186e79ecac75d12e8cf00c2353a595d2d866da",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Plaza medallion, serving fronts, picnic seats, bin, restroom, prayer room, shaded seating and drinking fountain are authored within their paid cells with distinct entrances."
+    },
+    {
       "path": "src/game/render3d/park-garden-art.ts",
       "sha256": "118d74492f453def8ed1979c8af868f4589d05fe41262ddbcbb5098ea75cad7f",
       "moduleDigest": "932e196cce47687c9359d03fee2ef1bdd112609256409b63de71eefdfee377f5",
@@ -294,9 +303,9 @@
     },
     {
       "path": "src/game/render3d/park-objects.ts",
-      "sha256": "f4a518bba17fa93ca67d9f2801724b72e67e5da76e92dcb723ab24ce36b91dd0",
-      "moduleDigest": "d1d3298424b5d9f0827560648cafbc8f34e9caa50f70fefd094a0d4c96e78bf0",
-      "assetsDigest": "a0a0a2217cd6f2d64a578c2eb8cddce903bf77ecbab1420cd8aee6da762d0de4",
+      "sha256": "07f8a869abce83051d5763737c89100c790aef4e18d39c86d925935a91abbf86",
+      "moduleDigest": "24c84ebf0ce214e5c13a9ff3c529a989d1f7a9235f1daf512637978d932f5a18",
+      "assetsDigest": "09ab526abf638f5144c2d8732a6271e80ea442e3c4123c0765080e3069a702b0",
       "sites": [
         "BoxGeometry",
         "IcosahedronGeometry",
@@ -316,7 +325,22 @@
         null
       ],
       "predecessor": null,
-      "review": "Dispatch decorative designs by catalogue key, instance each shape, sync the light and droplet lists on committed changes and dispose them with the park."
+      "review": "Dispatch each functioning amenity to the corresponding instanced model without changing the legacy zoo, catalogue receipts or brush visibility."
+    },
+    {
+      "path": "src/game/render3d/park-people.ts",
+      "sha256": "20dc67fc97b78b71e765e73c4d5ecafe121b0be08f429e3f70a8fb30faf58cd5",
+      "moduleDigest": "188a31cb765f6f801e3f059780a9831b53a5a2700a4013ce2a72b332bb19844d",
+      "assetsDigest": "44733d0cbe090290fdd9cad6211cc5a245e830c4c84a2a57226f9fa766689c7d",
+      "sites": [
+        "Group",
+        "MeshLambertMaterial",
+        "Object3D",
+        "Object3D",
+        "InstancedMesh"
+      ],
+      "predecessor": null,
+      "review": "Render the paid visitor after handoff, animate arms, torso, hips, knees and service poses with shared mesh buffers. Indoor visits show a status marker at the building. Reduced motion retains travel and suppresses ambient swings."
     },
     {
       "path": "src/game/render3d/park-road-art.ts",

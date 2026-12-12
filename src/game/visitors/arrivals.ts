@@ -11,7 +11,7 @@ import {analyzePaths} from '../world/paths.ts';
 
 /** Bounded entrance queue and deterministic excursions; per-visit satisfaction and actual eligible gate admission. */
 export const ARRIVAL_RULES=Object.freeze({capacity:3,intervalTicks:30,lifetimeTicks:120,approachTicks:20,leaveAt:80,radius:.09});
-export interface ArrivalView {open:boolean;active:number;capacity:number;ready:boolean;total:number;reason:'closed'|'departing'|'path'|'habitat'|'limit'|'ready';ids:string[];habitatKinds?:Record<string,HabitatKind>;people:Array<{id:string;phase:Visitor['phase'];feedback:VisitorFeedback|null;entry:'pending'|'paid'|'free';ticketAmount:number|null;destination?:HabitatKind|null}>;queued:number;walking:number;viewing:number;returning:number;viewedTotal:number;feedback:VisitorFeedbackSummary;tickets:TicketView;attraction:AttractionView;}
+export interface ArrivalView {open:boolean;active:number;capacity:number;ready:boolean;total:number;reason:'closed'|'departing'|'path'|'habitat'|'limit'|'ready';ids:string[];habitatKinds?:Record<string,HabitatKind>;people:Array<{id:string;phase:Visitor['phase'];feedback:VisitorFeedback|null;entry:'pending'|'paid'|'free';ticketAmount:number|null;activity?:{id:string;en:string};destination?:HabitatKind|null}>;queued:number;walking:number;viewing:number;returning:number;viewedTotal:number;feedback:VisitorFeedbackSummary;tickets:TicketView;attraction:AttractionView;}
 export function entranceReady(s:RuntimeState):boolean {
  const w=s.world,g=w.gate,t=w.tiles.find(t=>t.cell.x===g.x&&t.cell.z===g.z);
  return Boolean(t?.path&&t.terrain==='land'&&t.occupantId===null&&analyzePaths(w).reachable.length>1);

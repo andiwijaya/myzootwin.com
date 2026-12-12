@@ -114,5 +114,7 @@ export function reserved(s:RuntimeState,changes:Lot[]){
         for(const p of footprint(lot))cells.add(tag(p));
         if(catalog[lot.kind].family==='facility')cells.add(tag(front(lot)));
     }
+    if(s.park?.flow?.guests.some(v=>cells.has(tag(v.at))||v.next&&cells.has(tag(v.next))||
+        changes.some(l=>l.id===v.lot)))return true;
     return s.visitors.some(v=>cells.has(tag(visitorCell(v)))||v.route.slice(v.routeIndex).some(p=>cells.has(tag(p))));
 }

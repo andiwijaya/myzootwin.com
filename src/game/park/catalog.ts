@@ -32,7 +32,14 @@ export const catalog={
     lantern:design('Lampu rotan','Rattan lantern','garden',7),
     gazebo:design('Gazebo','Gazebo','garden',20,2,2),
     pergola:design('Pergola','Pergola','garden',18,2,2),
-    bench:design('Bangku','Bench','facility',10)
+    bench:design('Bangku','Bench','facility',10),
+    plaza:design('Plaza','Plaza','facility',32,2,2),
+    picnic:design('Meja piknik','Picnic table','facility',18,2),
+    bin:design('Tempat sampah','Waste bin','facility',6),
+    wc:design('Toilet','Restroom','facility',20),
+    prayer:design('Musala','Prayer room','facility',25,2,2),
+    lounge:design('Area istirahat','Rest lounge','facility',25,2,2),
+    spring:design('Air minum','Drinking water','facility',9)
 } satisfies Record<string,Design>;
 export type Kind=keyof typeof catalog;
 export const kinds=Object.keys(catalog) as Kind[];

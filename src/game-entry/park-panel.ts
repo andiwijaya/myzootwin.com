@@ -1,3 +1,6 @@
+import { amenities } from '../game/park/amenities.ts';
+import { catalog } from '../game/park/catalog.ts';
+import type { VisitView } from '../game/park/guests.ts';
 import { mountParkEditor,type EditUI } from './park-editor.ts';
 import { PARCEL } from '../game/core/park-state.ts';
 import { count,survey,type LandView,type Survey } from '../game/park/land.ts';
@@ -71,6 +74,32 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     const editor=mountParkEditor(wrapper,body,hooks,keys,()=>{
         last='';refresh();hooks.focus(selected);
     });
+    const log=appendControl('p',wrapper);log.dataset.parkService='';
+    const visitorPane=root.querySelector<HTMLElement>('[data-hud-pane="visitors"]');
+    const history=document.createElement('section');
+    history.dataset.parkHistory='';
+    history.hidden=true;
+    visitorPane?.prepend(history);
+    let summaryKey='';
+    function visits(view:VisitView){
+        const lang=root.lang==='en'?'en':'id',id=lang==='id';
+        const actor=view.actors[0],site=actor?.site;
+        const counts=view.usage.map(row=>catalog[row.kind][lang]+' × '+row.count+' (+'+row.gain+')');
+        const current=actor?('#'+actor.serial+' · '+(site?actor.phase==='serve'?amenities[site.kind][lang]:
+            (id?'Menuju ':'Visiting ')+catalog[site.kind][lang]:(id?'Pulang':'Going home'))+' · '+
+            (id?'Satwa ':'Wildlife ')+actor.animal+' · '+(id?'Fasilitas +':'Facilities +')+actor.score):'';
+        const key=[lang,current,...counts].join('/');
+        if(summaryKey===key)return;
+        summaryKey=key;
+        log.hidden=!current;log.textContent=current;
+        log.dataset.phase=actor?.phase??'';
+        history.hidden=!current&&!counts.length;
+        history.replaceChildren();
+        if(history.hidden)return;
+        appendControl('h4',history).textContent=id?'Kunjungan taman':'Park visits';
+        if(current)appendControl('p',history).textContent=current;
+        if(counts.length)appendControl('p',history).textContent=(id?'Pemakaian dan manfaat · ':'Use and benefit · ')+counts.join(' · ');
+    }
     function refresh(){
         const view=hooks.view(),lang=root.lang==='en'?'en':'id',c=copy[lang];
         const blocked=hooks.blocked();
@@ -137,7 +166,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         if(event.key==='Escape'&&active){event.preventDefault();close();toggle.focus()}
     },events);
     return {
-        refresh,retry:editor.retry,close,pick:editor.pick,ghost:editor.ghost,active:()=>active,selection:()=>active?selected:null,
-        dispose(){disposed=true;keys.abort();wrapper.remove();delete root.dataset.parkOpen}
+        refresh,visits,retry:editor.retry,close,pick:editor.pick,ghost:editor.ghost,active:()=>active,selection:()=>active?selected:null,
+        dispose(){disposed=true;keys.abort();history.remove();wrapper.remove();delete root.dataset.parkOpen}
     };
 }

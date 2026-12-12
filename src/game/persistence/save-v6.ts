@@ -1,3 +1,4 @@
+import { validFlow } from '../park/guests.ts';
 import { validLayout } from '../park/planner.ts';
 import { validAccounts } from '../park/accounts.ts';
 import { validDeedPayments } from '../park/land.ts';
@@ -40,6 +41,7 @@ export function validateSaveV6(value: unknown, slot: ParkSlot): Result {
     if (!validDeedPayments(core.value,value.park)) return invalid('$.park.deeds');
     if (!validAccounts(core.value,value.park)) return invalid('$.park.accounts');
     if (!validLayout(core.value,value.park)) return invalid('$.park.layout');
+    if (!validFlow(core.value,value.park)) return invalid('$.park.flow');
     if (value.park.names?.some(name => !core.value.animals.some(animal => animal.id === name.id))) {
         return invalid('$.park.names');
     }

@@ -1,3 +1,5 @@
+import { amenityModel } from './park-amenity-art.ts';
+import { isAmenity } from '../park/amenities.ts';
 import { gardenModel } from './park-garden-art.ts';
 import { gardenLights } from './park-garden-effects.ts';
 import { roadModel,crossing } from './park-road-art.ts';
@@ -31,6 +33,7 @@ export function pickLand(point:{x:number;y:number},canvas:HTMLCanvasElement,came
     if(hit)return sceneToCell(hit,map);
 }
 export function parkModel(kind:Kind,mask=10){
+    if(isAmenity(kind)&&kind!=='bench')return amenityModel(kind);
     if(street(kind))return roadModel(kind,mask);
     if(kind==='bridge'||kind==='rope'||kind==='river')return crossing(kind);
     if(catalog[kind].family==='garden'&&kind!=='border')return gardenModel(kind);

@@ -1,3 +1,5 @@
+import { createParkPeople } from './park-people.ts';
+import type { VisitView } from '../park/guests.ts';
 import {activeDetail,economical,renderScale} from './detail.ts';
 import {createCreekWeather} from './weather.ts';
 import {skyAt,parkTime} from '../core/park-time.ts';
@@ -312,6 +314,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   const simulation = createSimulation(options.stateStore?.read(),options.stateStore?.readEditor(),options.createClock);
   const parkEnabled='park' in simulation.snapshot();
   let lastBusyRetry=-1;
+  let parkPeople:ReturnType<typeof createParkPeople>|undefined,parkVisitors:VisitView|undefined;
   let furniture:ReturnType<typeof createParkObjects>|undefined;
   let parkPanel:ReturnType<typeof mountParkPanel>,meadow:ReturnType<typeof createParkLandscape>|undefined;
   const landBlocked=()=>disposed||lost||paused||grantBusy||assetsWaiting||document.hidden||macaw?.view().active?'paused' as const:
@@ -611,8 +614,12 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     if(perchDirty){const view=simulation.perchView();restKit?.sync(structuralWorld(macawWorld!) as typeof macawWorld&{},perchPreview,view.canPlace);birds?.setPerchesVisible(!view.reachable&&!perchPreview);announcePerch();perchDirty=false;}
     if(careDirty&&elephantCareScene){if(zebraCareWorld?.sync(structuralWorld(simulation.worldSnapshot())))picker?.refresh();const facilityWorld=simulation.worldSnapshot();if(facilities?.sync(facilityWorld,simulationTimeMs,policy.reducedMotion,simulation.elephantMissionView().awards.includes('elephant-water-lilies'),[...giraffeModels?.feeding()??[],...zebraModels?.feeding()??[]]))picker?.refresh();const care=simulation.elephantCareSnapshot();if(elephantCareScene.sync([],care.width,care.height,elephantCarePreview?.view()??null,simulation.elephantMissionView().awards.includes('elephant-water-lilies')))picker?.refresh();lionWorld?.sync(structuralWorld(simulation.worldSnapshot()),simulation.lionMissionView().awards.includes('savanna-wildflowers'));giraffeWorld?.sync(structuralWorld(simulation.worldSnapshot()),simulation.giraffeMissionView().awards);if(picker?.selection()?.kind==='giraffe-facility'||picker?.selection()?.habitatKind==='giraffe-plains')picker?.refresh();careDirty=false;}
     if(!visibleKind||visibleKind==='macaw-aviary')restKit?.update(simulationTimeMs,simulation.perchView().exploring,policy.reducedMotion);
-    if(visitorsDirty&&visitors){const v=simulation.visitorSnapshot();visitors.sync(v.visitors,v.width,v.height,v.tick,v.gate);visitorsDirty=false;announceVisitors();}
+    if(visitorsDirty&&visitors){const v=simulation.visitorSnapshot();visitors.sync(v.visitors,v.width,v.height,v.tick,v.gate);if(parkEnabled)parkVisitors=simulation.parkVisitView();visitorsDirty=false;announceVisitors();}
     const remainder=frame.accumulatorMs;
+    if(parkVisitors){
+      parkPanel?.visits(parkVisitors);
+      if(worldLayer.visible)parkPeople?.update(parkVisitors,simulationTimeMs+remainder,policy.reducedMotion);
+    }
     if(worldLayer.visible)furniture?.animate(simulationTimeMs+remainder,sky.night,policy.reducedMotion,policy.low);
     // Hidden rigs keep receiving authoritative tick snapshots; pose only the visible habitat.
     // Time-based poses and interpolation catch up immediately when that habitat is shown.
@@ -743,7 +750,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     safe(()=>feeder?.dispose());safe(()=>waterStation?.dispose());safe(()=>restKit?.dispose());
     safe(()=>birds?.dispose());safe(()=>visitors?.dispose());
     safe(()=>lighting?.dispose());
-    safe(()=>furniture?.dispose());safe(()=>parkPanel?.dispose());safe(()=>meadow?.dispose());
+    safe(()=>parkPeople?.dispose());safe(()=>furniture?.dispose());safe(()=>parkPanel?.dispose());safe(()=>meadow?.dispose());
     safe(()=>surroundings?.dispose());
     delete host.dataset.landscapeReady;delete host.dataset.residentDetail;
     delete host.dataset.birdModels;
@@ -823,7 +830,8 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     if(parkEnabled){
       meadow=createParkLandscape(initialWorld);
       furniture=createParkObjects(initialWorld,simulation.parkRoads);
-      worldLayer.add(meadow.group,furniture.group);
+      parkPeople=createParkPeople(initialWorld);
+      worldLayer.add(meadow.group,furniture.group,parkPeople.group);
       if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
         view:simulation.landView,blocked:landBlocked,buy:buyLand,
         lots:simulation.parkLots,preview:simulation.previewEdit,submit:commitParkEdit,
