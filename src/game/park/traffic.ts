@@ -23,7 +23,7 @@ export function doorAvailable(s:RuntimeState,next:Point){
     if(guests.length>=MAX_PARK_GUESTS)return false;
     const claims=reservations(guests);
     return !claims.has(slotKey(s.world.gate,0))&&!claims.has(slotKey(next,0))&&
-        clears(claims,{at:s.world.gate,lane:0,next,toLane:0,progress:EDGE_TICKS/2},0);
+        clears(claims,{at:s.world.gate,lane:0,next,toLane:0,progress:EDGE_TICKS/2},0,true);
 }
 export function changeBay(v:ParkGuest,lane:number,book:Book){
     if(v.next)return false;
@@ -103,13 +103,17 @@ export function streetPosition(v:Motion,future=0){
 
 /** At junctions even separate lanes can cross between cells. Project each
  * nearby pair for this single edge, including either update order this tick. */
-function clears(book:Book,move:Motion,serial:number){
+function clears(book:Book,move:Motion,serial:number,admitting=false){
+    // A new ticket holder starts halfway along the entry edge and does
+    // not advance on the admission tick. A guest already on an edge
+    // advances once before the next movement of the new arrival.
     for(const other of book.guests){
         if(move.lane>=60||other.lane>=60||other.serial===serial||Math.abs(move.at.x-other.at.x)>3||Math.abs(move.at.z-other.at.z)>3)continue;
         const end=move.next||other.next?EDGE_TICKS:0;
         for(let i=0;i<=end;i++){
             const a=streetPosition(move,i);
-            for(let j=Math.max(i-1,0);j<=i;j++){
+            const through=admitting&&other.next?i+1:i;
+            for(let j=Math.max(i-1,0);j<=through;j++){
                 const b=streetPosition(other,j);
                 if((a.x-b.x)**2+(a.z-b.z)**2<.18**2)return false;
             }

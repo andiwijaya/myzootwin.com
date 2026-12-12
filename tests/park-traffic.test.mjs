@@ -153,3 +153,30 @@ test('a controlled burst protects both ends, the full queue, crossing lanes and 
     assert.equal(new Set(s.admissions.map(a=>a.visitorId)).size,seen.size);
     assert.equal(s.park.flow.entered,s.park.flow.departed);
 });
+
+test('an admission stays put for its first tick while a returning guest advances',()=>{
+    const gate={x:1,z:8};
+    for(const z of [7,9])for(const dx of [-1,1]){
+        const next={x:1,z};
+        const fresh={at:gate,lane:0,next,toLane:0,progress:EDGE_TICKS/2};
+        for(let progress=1;progress<EDGE_TICKS;progress++){
+            const home={serial:543,at:{x:1+dx,z},lane:1,next,toLane:1,progress};
+            const s={world:{gate},park:{flow:{guests:[home]}}};
+            const admitted=doorAvailable(s,next);
+            let nearest=Infinity;
+            for(let i=0;i<=EDGE_TICKS;i++){
+                const a=streetPosition(home,i+1),b=streetPosition(fresh,i);
+                nearest=Math.min(nearest,Math.hypot(a.x-b.x,a.z-b.z));
+            }
+            if(z===7&&dx===-1&&progress===2){
+                assert.ok(nearest<.18&&nearest>.179);
+                assert.equal(admitted,false);
+            }
+            if(admitted)assert.ok(nearest>=.18,JSON.stringify({z,dx,progress,nearest}));
+            if(progress===11)assert.ok(admitted);
+        }
+    }
+    const next={x:1,z:7},guest={at:next,lane:0,serial:613,next:null,toLane:0,progress:0};
+    assert.ok(!doorAvailable({world:{gate},park:{flow:{guests:[guest]}}},next));
+    assert.ok(doorAvailable({world:{gate},park:{flow:{guests:[]}}},next));
+});
