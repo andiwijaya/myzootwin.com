@@ -4,11 +4,15 @@ export const LION_GROUND=Object.freeze({margin:.65,propClearance:.72,separation:
 export const lionDistance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 const key=(p:Point)=>`${p.x},${p.z}`;
 export const lionBounds=(h:LionHabitat)=>({x:Math.min(...h.cells.map(c=>c.x)),z:Math.min(...h.cells.map(c=>c.z))});
+// Fast reject for obviously separated props, retaining the exact hypot
+// comparison near the boundary used by legacy saves.
+const separated=(p:Point,q:Point,d:number)=>Number.isFinite(q.x)&&Number.isFinite(q.z)&&
+ (Math.abs(p.x-q.x)>=d||Math.abs(p.z-q.z)>=d||lionDistance(p,q)>=d-1e-8);
 const center=(r:LionResource)=>({x:r.cell.x+.5,z:r.cell.z+.5});
-/** Build one local geometric context per query; no persistent cache can hide edited or untrusted geometry. */
+/** Build one local geometric context per query. Motion and validation always check current geometry. */
 function groundContext(world:Pick<ZooWorld,'resources'>,h:LionHabitat){
  const bounds=lionBounds(h),r=LION_GROUND,obstacles=world.resources.filter(q=>q.habitatId===h.id&&q.kind!=='lion-kopje').map(q=>({x:q.cell.x+.5,z:q.cell.z+.5})),rock=world.resources.find((q):q is LionResource=>q.habitatId===h.id&&q.kind==='lion-kopje'),c=rock?center(rock):null;
- const allowed=(p:Point,others:readonly Point[]=[])=>h.cells.length===49&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=bounds.x+r.margin&&p.x<=bounds.x+7-r.margin&&p.z>=bounds.z+r.margin&&p.z<=bounds.z+7-r.margin&&obstacles.every(q=>lionDistance(p,q)>=r.propClearance-1e-8)&&others.every(q=>lionDistance(p,q)>=r.separation-1e-8);
+ const allowed=(p:Point,others:readonly Point[]=[])=>h.cells.length===49&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=bounds.x+r.margin&&p.x<=bounds.x+7-r.margin&&p.z>=bounds.z+r.margin&&p.z<=bounds.z+7-r.margin&&obstacles.every(q=>separated(p,q,r.propClearance))&&others.every(q=>separated(p,q,r.separation));
  return {allowed,height(p:Point){if(!c||Math.abs(p.x-c.x)>.5||p.z<c.z-.5||p.z>c.z+2)return 0;return r.rampHeight*Math.max(0,Math.min(1,(c.z+2-p.z)/2));},bounds,
   motionAllowed(from:Point,to:Point,others:readonly Point[]=[]){
    if(!allowed(from,others)||!allowed(to,others))return false;
@@ -55,4 +59,59 @@ export function lionGroundRoute(world:Pick<ZooWorld,'resources'>,h:LionHabitat,f
   for(const q of [{x:p.x,z:p.z-.5},{x:p.x-.5,z:p.z},{x:p.x+.5,z:p.z},{x:p.x,z:p.z+.5}])if(nodes.has(key(q))&&!parents.has(key(q))&&segment(p,q)){parents.set(key(q),key(p));queue.push(q);}
  }
  if(end===null)return null;const route:Point[]=[{...to}];for(let cursor:string|null=end;cursor!==null;cursor=parents.get(cursor)??null)route.unshift({...nodes.get(cursor)!});return route;
+}
+
+/** The welfare query is boolean and ignores moving residents. Walk the
+ * directed half-cell grid backwards from each service port. Only static
+ * edges are memoised. The current body and the direct segment are tested
+ * for every query. Movement itself always uses the original forward BFS. */
+function compileAccess(context:GroundContext){
+ const points=groundNodes(context,[]),indices=new Map(points.map((p,i)=>[key(p),i]));
+ const edges=new Map<number,number[]>(),goals=new Map<string,Point[]>();
+ const segment=(from:Point,to:Point)=>context.motionAllowed(from,to)&&segmentAllowed(context,from,to,[]);
+ function incoming(i:number){
+  const prior=edges.get(i);
+  if(prior)return prior;
+  const p=points[i]!,near:number[]=[];
+  for(const q of [{x:p.x,z:p.z-.5},{x:p.x-.5,z:p.z},{x:p.x+.5,z:p.z},{x:p.x,z:p.z+.5}]){
+   const j=indices.get(key(q));
+   if(j!==undefined&&segment(points[j]!,p))near.push(j);
+  }
+  edges.set(i,near);
+  return near;
+ }
+ function reachable(to:Point){
+  const id=key(to),prior=goals.get(id);
+  if(prior)return prior;
+  const found=new Set<number>();
+  for(let i=0;i<points.length;i++){
+   const p=points[i]!;
+   if(lionDistance(p,to)<=.76&&segment(p,to))found.add(i);
+  }
+  for(const i of found)for(const j of incoming(i))found.add(j);
+  const result=Array.from(found,i=>points[i]!);
+  if(goals.size>=32)goals.clear();
+  goals.set(id,result);return result;
+ }
+ return {count:points.length,canReach(from:Point,to:Point){
+  if(!context.allowed(from)||!context.allowed(to))return false;
+  if(segment(from,to))return true;
+  for(const p of reachable(to)){
+   if(Math.abs(p.x-from.x)>.76||Math.abs(p.z-from.z)>.76)continue;
+   if(lionDistance(from,p)<=.76&&segment(from,p))return true;
+  }
+  return false;
+ }};
+}
+const accessByHabitat=new WeakMap<LionHabitat,{shape:(string|number)[];access:ReturnType<typeof compileAccess>}>();
+export function lionCareAccess(world:Pick<ZooWorld,'resources'>,h:LionHabitat){
+ // Compare all inputs read by groundContext, including in-place edits on
+ // imported maps. No world tick, stock or live object identity is a proxy.
+ const shape:(string|number)[]=[h.id,h.cells.length];
+ for(const p of h.cells)shape.push(p.x,p.z);
+ for(const r of world.resources)if(r.habitatId===h.id)shape.push(r.kind,r.cell.x,r.cell.z);
+ const prev=accessByHabitat.get(h);
+ if(prev&&prev.shape.length===shape.length&&shape.every((v,i)=>v===prev.shape[i]))return prev.access;
+ const access=compileAccess(groundContext(world,h));
+ accessByHabitat.set(h,{shape,access});return access;
 }
