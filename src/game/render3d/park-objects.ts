@@ -1,0 +1,138 @@
+import {
+    Box3,BoxGeometry,CylinderGeometry,Group,IcosahedronGeometry,InstancedMesh,MeshBasicMaterial,MeshLambertMaterial,
+    Object3D,Plane,Raycaster,Vector2,Vector3,type BufferGeometry,type OrthographicCamera
+} from 'three';
+import { Batch } from './tropical-diorama.ts';
+import { catalog,dimensions,front,type Lot,type Kind } from '../park/catalog.ts';
+import { sceneToCell,toScene,type MapSize } from '../world/scene-coordinates.ts';
+import type { Point } from '../core/state.ts';
+
+export interface ParkGhost {target:Point;lots:Lot[];danger:boolean;showModel:boolean}
+export function workFrame(p:Point,map:MapSize){
+    const {x,z}=toScene(p,map);
+    return {
+        bounds:new Box3(new Vector3(x-4.4,0,z-4.4),new Vector3(x+4.4,1.7,z+4.4)),
+        area:{x:x-15,z:z-15,width:30,depth:30}
+    };
+}
+export function pickLand(point:{x:number;y:number},canvas:HTMLCanvasElement,camera:OrthographicCamera,map:MapSize){
+    const {left,top,width,height}=canvas.getBoundingClientRect();
+    if(!width||!height)return;
+    const x=(point.x-left)/width,z=(point.y-top)/height;
+    if(x<0||x>1||z<0||z>1)return;
+    const ray=new Raycaster();
+    ray.setFromCamera(new Vector2(2*x-1,1-2*z),camera);
+    const hit=ray.ray.intersectPlane(new Plane(new Vector3(0,1,0),-.03),new Vector3());
+    if(hit)return sceneToCell(hit,map);
+}
+export function parkModel(kind:Kind){
+    const b=new Batch();
+    const box=(color:string,x:number,y:number,z:number,w:number,h:number,d:number,yaw=0)=>
+        b.add(new BoxGeometry(1,1,1),color,[x,y,z],[w,h,d],yaw);
+    const bud=(color:string,x:number,y:number,z:number,w:number,h:number,d:number)=>
+        b.add(new IcosahedronGeometry(1,0),color,[x,y,z],[w,h,d]);
+    const post=(color:string,x:number,y:number,z:number,r:number,h:number)=>
+        b.add(new CylinderGeometry(r,r*1.13,h,7),color,[x,y,z]);
+    const plank='#ce8850',wood='#955132',iron='#37574c',leaf='#57883a';
+    switch(kind){
+        case 'dirt':
+            box('#a4744a',0,.043,0,.98,.042,.98);
+            box('#d5aa72',0,.064,0,.93,.021,.93);
+            for(let i=-1;i<=1;i++)bud('#efc58a',i*.31,.076,Math.sin(i*8+.2)*.34,.042,.008,.028);
+            break;
+        case 'border':
+            box(wood,0,.107,0,1.98,.132,.73);
+            box('#724e35',0,.169,0,1.83,.04,.61);
+            for(const z of [-.35,.35])box(plank,0,.165,z,1.98,.1,.06);
+            for(let i=0;i<9;i++){
+                const x=-.81+.202*i,y=.27+.04*Math.sin(3*i+1),z=.134*Math.cos(i*8);
+                bud(i%2?'#306f44':leaf,x,y,z,.21,.15,.23);
+                bud(['#f48f54','#fff6d1','#e25157','#ffcc35'][i%4],x,y+.13,z,.102,.078,.112);
+                bud('#ffce46',x,y+.19,z,.05,.043,.052);
+            }
+            break;
+        case 'bench':
+            for(const x of [-.34,.34]){
+                for(const z of [-.13,.14])post(iron,x,.164,z,.036,.27);
+                post(iron,x,.416,-.16,.032,.34);
+                box(iron,x,.26,0,.075,.07,.45);
+            }
+            for(let i=-1;i<=1;i++)box(i?plank:'#e3a05a',0,.32,i*.13,.94,.05,.115);
+            for(let i=0;i<2;i++)box(plank,0,.45+.12*i,-.145,.94,.092,.05);
+            for(const x of [-.34,.34])bud('#f8d8a5',x,.57,-.117,.021,.02,.018);
+            break;
+    }
+    return b.geometry();
+}
+/** Instance repeated artwork instead of rebuilding it with each brush move.
+ * Ghost plates are independent of the world mesh and never become scenery. */
+export function createParkObjects(map:MapSize){
+    const group=new Group(),built=new Group(),preview=new Group();
+    group.name='Park furniture';group.add(built,preview);
+    const material=new MeshLambertMaterial({vertexColors:true});
+    const pending=new MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.74,depthWrite:false});
+    const legal=new MeshBasicMaterial({color:'#4be4bc',transparent:true,opacity:.68,depthWrite:false});
+    const error=new MeshBasicMaterial({color:'#e64c37',transparent:true,opacity:.75,depthWrite:false});
+    const access=new MeshBasicMaterial({color:'#ffe286',transparent:true,opacity:.82,depthWrite:false});
+    const plate=new BoxGeometry(1,.026,1),models=new Map<Kind,BufferGeometry>();
+    const object=new Object3D();
+    let revision=-1,last:ParkGhost|null=null;
+    function clear(layer:Group){
+        for(const child of layer.children)if(child instanceof InstancedMesh)child.dispose();
+        layer.clear();
+    }
+    function modelsFor(layer:Group,lots:Lot[],pendingOnly:boolean){
+        const groups=new Map<Kind,Lot[]>();
+        for(const lot of lots){
+            const list=groups.get(lot.kind)??[];
+            list.push(lot);groups.set(lot.kind,list);
+        }
+        for(const [kind,items] of groups){
+            if(!models.has(kind))models.set(kind,parkModel(kind));
+            const mesh=new InstancedMesh(models.get(kind)!,pendingOnly?pending:material,items.length);
+            mesh.name=kind;
+            items.forEach((lot,i)=>{
+                const {width,depth}=dimensions(lot),o=toScene(lot,map,0);
+                object.position.set(o.x+width/2,pendingOnly ? .06 : 0,o.z+depth/2);
+                object.rotation.set(0,-lot.turn*Math.PI/2,0);
+                object.scale.setScalar(1);object.updateMatrix();
+                mesh.setMatrixAt(i,object.matrix);
+            });
+            mesh.computeBoundingSphere();
+            layer.add(mesh);
+        }
+    }
+    function plates(list:(Point & {width?:number;depth?:number})[],color:MeshBasicMaterial){
+        if(!list.length)return;
+        const mesh=new InstancedMesh(plate,color,list.length);
+        list.forEach(({x,z,width=1,depth=1},i)=>{
+            const p=toScene({x,z},map,0);
+            object.position.set(p.x+width/2,.107,p.z+depth/2);
+            object.rotation.set(0,0,0);object.scale.set(width-.04,1,depth-.04);object.updateMatrix();
+            mesh.setMatrixAt(i,object.matrix);
+        });
+        mesh.computeBoundingSphere();
+        preview.add(mesh);
+    }
+    return {
+        group,
+        sync(version:number,read:()=>Lot[],ghost:ParkGhost|null){
+            if(version!==revision){
+                revision=version;clear(built);modelsFor(built,read(),false);
+            }
+            if(ghost===last)return;
+            last=ghost;clear(preview);
+            if(!ghost)return;
+            const {target,lots,danger,showModel}=ghost;
+            plates(lots.length?lots.map(l=>({...l,...dimensions(l)})):[target],danger?error:legal);
+            plates(lots.filter(l=>catalog[l.kind].family==='facility').map(front),access);
+            if(showModel&&lots.length)modelsFor(preview,lots,true);
+        },
+        dispose(){
+            clear(built);clear(preview);group.clear();plate.dispose();
+            for(const model of models.values())model.dispose();
+            models.clear();
+            for(const paint of [material,pending,legal,error,access])paint.dispose();
+        }
+    };
+}

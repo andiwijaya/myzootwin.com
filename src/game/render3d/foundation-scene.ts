@@ -71,6 +71,8 @@ import type {ConservationGrantQuote} from '../economy/conservation-grant.ts';
 import { createPlacementPreview } from './placement-preview.ts';
 import { createScenePicker } from './scene-picking.ts';
 import { BufferGeometry, Group, OrthographicCamera, Scene, SRGBColorSpace, WebGLRenderer, type Material } from 'three';
+import { createParkObjects,pickLand,workFrame } from './park-objects.ts';
+import type { Quote,Reason } from '../park/planner.ts';
 import { createParkLandscape,parcelFrame } from './park-landscape.ts';
 import { mountParkPanel,type ParkCommit } from '../../game-entry/park-panel.ts';
 import type { Survey } from '../park/land.ts';
@@ -309,6 +311,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   delete host.dataset.commonEngineVersion;
   const simulation = createSimulation(options.stateStore?.read(),options.stateStore?.readEditor(),options.createClock);
   const parkEnabled='park' in simulation.snapshot();
+  let furniture:ReturnType<typeof createParkObjects>|undefined;
   let parkPanel:ReturnType<typeof mountParkPanel>,meadow:ReturnType<typeof createParkLandscape>|undefined;
   const landBlocked=()=>disposed||lost||paused||grantBusy||assetsWaiting||document.hidden||macaw?.view().active?'paused' as const:
     !options.stateStore?.canCommit?.()?'storage' as const:null;
@@ -322,6 +325,20 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
     try{
       const committed=await options.stateStore.commitCandidate(prepared.state,{tick:prepared.state.tick,command:offer.command});
       if(!committed||disposed||!simulation.acceptCommittedLand(committed,offer))return 'storage';
+      saveSession();return 'ok';
+    }catch{return 'storage'}
+    finally{grantBusy=false;if(!disposed){updateRunning();announceEdit();render()}}
+  }
+  async function commitParkEdit(offer:Quote):Promise<'ok'|Reason>{
+    const blocked=landBlocked();
+    if(blocked)return blocked;
+    const prepared=simulation.prepareParkEdit(offer);
+    if(!prepared.ok)return prepared.reason;
+    if(!options.stateStore?.commitCandidate)return 'storage';
+    grantBusy=true;updateRunning();
+    try{
+      const committed=await options.stateStore.commitCandidate(prepared.state,{tick:prepared.state.tick,command:offer.command});
+      if(disposed||!committed||!simulation.acceptCommittedParkEdit(committed,offer))return 'storage';
       saveSession();return 'ok';
     }catch{return 'storage'}
     finally{grantBusy=false;if(!disposed){updateRunning();announceEdit();render()}}
@@ -543,7 +560,9 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     lighting?.setLowGraphics(policy.low);diorama?.setLowGraphics(policy.low);surroundings?.setLowGraphics(policy.low);visitors?.setVisibleCap(policy.low?1:3);
     if(meadow){
       parkPanel?.refresh();
-      meadow.update(simulation.landView().owned,parkPanel?.selection()??null);
+      const land=simulation.landView();
+      meadow.update(land.owned,parkPanel?.selection()??null);
+      furniture?.sync(land.operation,simulation.parkLots,parkPanel?.ghost()??null);
     }
     if (surroundings){
       surroundings.group.visible = worldLayer.visible&&!meadow?.expanded();
@@ -719,7 +738,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     safe(()=>feeder?.dispose());safe(()=>waterStation?.dispose());safe(()=>restKit?.dispose());
     safe(()=>birds?.dispose());safe(()=>visitors?.dispose());
     safe(()=>lighting?.dispose());
-    safe(()=>parkPanel?.dispose());safe(()=>meadow?.dispose());
+    safe(()=>furniture?.dispose());safe(()=>parkPanel?.dispose());safe(()=>meadow?.dispose());
     safe(()=>surroundings?.dispose());
     delete host.dataset.landscapeReady;delete host.dataset.residentDetail;
     delete host.dataset.birdModels;
@@ -798,9 +817,13 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     lionPreview=createLionCarePreview(()=>simulation.worldSnapshot(),camera,()=>canvas.getBoundingClientRect(),{command:()=>simulation.commandRevision(),defaultCell:kind=>simulation.defaultLionCareCell(kind),validate:(kind,cell)=>simulation.validateLionCarePlacement(kind,cell),commit:quote=>{const result=simulation.placeLionCare(quote);if(result.ok){lionFailure=null;saveSession();}else lionFailure=result.reason;return result;}},()=>{careDirty=true;announceLion();});
     if(parkEnabled){
       meadow=createParkLandscape(initialWorld);
-      worldLayer.add(meadow.group);
+      furniture=createParkObjects(initialWorld);
+      worldLayer.add(meadow.group,furniture.group);
       if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
         view:simulation.landView,blocked:landBlocked,buy:buyLand,
+        lots:simulation.parkLots,preview:simulation.previewEdit,submit:commitParkEdit,
+        frame(point){controls?.setHabitatView(workFrame(point,initialWorld));render()},
+        redraw(){if(!disposed&&!lost)render()},
         focus(id){
           if(disposed||lost)return;
           if(id!==null){exitHabitatFocus();cancelFocusPreviews();picker?.clear()}
@@ -809,7 +832,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
         }
       });
     }
-    controls=mountCameraControls(host,canvas,camera,diorama.bounds,initialWorld,point=>{if(parkPanel?.active())return;if(!macaw?.view().active){if(zebraCarePreview?.view().active)zebraCarePreview.pick(point);else if(giraffePreview?.view().active)giraffePreview.pick(point);else if(lionPreview?.view().active)lionPreview.pick(point);else if(elephantCarePreview?.view().active)elephantCarePreview.pick(point);else if(placement?.active())placement.pick(point);else picker?.pick(point,identity=>{const home=habitatForSelection(focusWorld??simulation.worldSnapshot(),identity);return !!home&&!host.dispatchEvent(new CustomEvent('scene-habitat-tap',{bubbles:true,cancelable:true,detail:{habitatId:home.id}}));});}},()=>zebraCarePreview?.view().active?zebraCarePreview.cancel():giraffePreview?.view().active?giraffePreview.cancel():lionPreview?.view().active?lionPreview.cancel():elephantCarePreview?.view().active?elephantCarePreview.cancel():placement?.active()?placement.command('cancel'):focusedHabitat?(exitHabitatFocus(),render()):picker?.clear(),{requestFrame:()=>loop.requestFrame(),onTapStart:point=>picker?.prepareTap(point)});
+    controls=mountCameraControls(host,canvas,camera,diorama.bounds,initialWorld,point=>{if(parkPanel?.active()){const cell=pickLand(point,canvas,camera,initialWorld);if(cell)parkPanel.pick(cell);return}if(!macaw?.view().active){if(zebraCarePreview?.view().active)zebraCarePreview.pick(point);else if(giraffePreview?.view().active)giraffePreview.pick(point);else if(lionPreview?.view().active)lionPreview.pick(point);else if(elephantCarePreview?.view().active)elephantCarePreview.pick(point);else if(placement?.active())placement.pick(point);else picker?.pick(point,identity=>{const home=habitatForSelection(focusWorld??simulation.worldSnapshot(),identity);return !!home&&!host.dispatchEvent(new CustomEvent('scene-habitat-tap',{bubbles:true,cancelable:true,detail:{habitatId:home.id}}));});}},()=>zebraCarePreview?.view().active?zebraCarePreview.cancel():giraffePreview?.view().active?giraffePreview.cancel():lionPreview?.view().active?lionPreview.cancel():elephantCarePreview?.view().active?elephantCarePreview.cancel():placement?.active()?placement.command('cancel'):focusedHabitat?(exitHabitatFocus(),render()):picker?.clear(),{requestFrame:()=>loop.requestFrame(),onTapStart:point=>picker?.prepareTap(point)});
     host.addEventListener('camera-view-change',onCameraView);
     if(gameRoot&&typeof MutationObserver!=='undefined'){
       let lastMode='';

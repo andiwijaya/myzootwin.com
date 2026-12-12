@@ -1,0 +1,49 @@
+import type {Point} from '../core/state.ts';
+
+export type Family='path'|'garden'|'facility';
+export interface Design {
+    id:string;en:string;family:Family;price:number;width:number;depth:number;
+}
+function design(id:string,en:string,family:Family,price:number,width=1,depth=1):Design {
+    return {id,en,family,price,width,depth};
+}
+export const catalog={
+    dirt:design('Jalan tanah','Dirt path','path',2),
+    border:design('Bedeng bunga','Flower bed','garden',6,2),
+    bench:design('Bangku','Bench','facility',10)
+} satisfies Record<string,Design>;
+export type Kind=keyof typeof catalog;
+export const kinds=Object.keys(catalog) as Kind[];
+export interface Lot extends Point {id:number;kind:Kind;turn:number}
+export interface Patch {remove:number[];restore:Lot[]}
+export interface Layout {next:number;lots:Lot[];undo:Patch|null}
+export const SWEEP_LIMIT=48,LOT_LIMIT=2400;
+export const blankLayout=():Layout=>({next:1,lots:[],undo:null});
+export const safe=(n:unknown,min=0,max=Number.MAX_SAFE_INTEGER-1):n is number=>
+    typeof n==='number'&&Number.isSafeInteger(n)&&n>=min&&n<=max;
+export const shape=(v:unknown,keys:string)=>!!v&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype&&
+    Object.keys(v).sort().join(',')===keys;
+export const tag=(p:Point)=>p.x+','+p.z;
+export const sameCell=(a:Point,b:Point)=>a.x===b.x&&a.z===b.z;
+export const isKind=(v:unknown):v is Kind=>typeof v==='string'&&Object.hasOwn(catalog,v);
+export const step=[{x:0,z:-1},{x:1,z:0},{x:0,z:1},{x:-1,z:0}] as const;
+export function dimensions(item:Pick<Lot,'turn'|'kind'>){
+    const {width,depth}=catalog[item.kind];
+    return item.turn%2?{width:depth,depth:width}:{width,depth};
+}
+export function footprint(item:Lot){
+    const {width,depth}=dimensions(item),cells:Point[]=[];
+    for(let x=0;x<width;x++)for(let z=0;z<depth;z++)cells.push({x:item.x+x,z:item.z+z});
+    return cells;
+}
+/** Entry is on the front edge. The customer steps off the path into the lot. */
+export function front(item:Lot){
+    const {x,z,turn}=item,{width,depth}=dimensions(item);
+    const midX=x+Math.floor((width-1)/2),midZ=z+Math.floor((depth-1)/2);
+    return [{x:midX,z:z+depth},{x:x-1,z:midZ},{x:midX,z:z-1},{x:x+width,z:midZ}][turn]!;
+}
+export const price=(lots:Lot[])=>lots.reduce((sum,item)=>sum+catalog[item.kind].price,0);
+export function validLot(l:Lot,next:number){
+    return shape(l,'id,kind,turn,x,z')&&isKind(l.kind)&&safe(l.id,1,next-1)&&safe(l.turn,0,3)
+        &&safe(l.x,-72,23)&&safe(l.z,-78,25);
+}

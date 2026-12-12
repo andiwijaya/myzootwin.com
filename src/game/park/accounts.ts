@@ -1,0 +1,62 @@
+import type {RuntimeState} from '../core/state.ts';
+import type {ParkState} from '../core/park-state.ts';
+import type {ZooSaveV5} from '../core/zebra-state.ts';
+import {safe,shape} from './catalog.ts';
+
+// The unchanged historical ledger records positive external transfers in
+// 'starter' and negative service transfers in 'supplies'. V6 labels these
+// entries explicitly, so neither a resale nor operating revenue is a grant.
+const signs={construction:-1,resale:1} as const;
+export type Account=keyof typeof signs;
+export type Amounts=Record<Account,number>;
+const categories=Object.keys(signs) as Account[];
+export interface ParkAccounts {serial:number;amounts:Amounts}
+export const emptyAmounts=():Amounts=>({construction:0,resale:0});
+export const funds=(park?:ParkState)=>park?.accounts?.amounts??emptyAmounts();
+const journalId=(n:number)=>'park-flow-'+n;
+
+/** Post only to a private candidate. Automatic entries use their own sequence
+ * so a visitor payment need not invalidate a player's editor command. */
+export function transfer(s:RuntimeState,code:Account,amount:number,ref:number,manual=true){
+    if(!s.park||!safe(amount,1)||!safe(ref,1)||!Object.hasOwn(signs,code))return false;
+    const book=s.park.accounts??{serial:0,amounts:emptyAmounts()};
+    const number=book.serial+1,signed=signs[code]*amount,next=s.currency+signed;
+    if(!safe(number,1)||!safe(next)||!safe(book.amounts[code]+amount))return false;
+    const id=journalId(number),operationId=manual?'cmd-'+s.economy.nextCommand:id;
+    if(s.ledger.some(e=>e.operationId===operationId||e.id===id))return false;
+    s.ledger.push({id,operationId,amount:signed,kind:signed<0?'supplies':'starter',
+        balanceAfter:next,tick:s.tick,relatedId:'park-'+code+'-'+ref});
+    book.amounts[code]+=amount;book.serial=number;
+    s.park.accounts=book;s.currency=next;
+    return true;
+}
+export function validAccounts(core:ZooSaveV5,park:ParkState){
+    const entries=core.ledger.filter(e=>e.id.startsWith('park-flow-')||e.relatedId?.startsWith('park-')&&!e.relatedId.startsWith('park-land-'));
+    const book=park.accounts;
+    if(!book)return !Object.hasOwn(park,'accounts')&&!entries.length;
+    if(!shape(book,'amounts,serial')||!safe(book.serial,1)||!shape(book.amounts,[...categories].sort().join(',')))return false;
+    const journal=core.economy.checkpoint;
+    let cursor=book.serial-entries.length;
+    if(!safe(cursor)||cursor>journal.counts.supplies+journal.counts.starter)return false;
+    const active=emptyAmounts();
+    for(const e of entries){
+        const match=/^park-([a-z]+)-([1-9][0-9]*)$/.exec(e.relatedId??'');
+        if(!match||e.id!==journalId(++cursor)||!Object.hasOwn(signs,match[1])||!safe(Number(match[2]),1))return false;
+        const code=match[1] as Account;
+        if(e.kind!==(signs[code]<0?'supplies':'starter')||Math.sign(e.amount)!==signs[code])return false;
+        if((code==='construction'||code==='resale')&&(!/^cmd-[1-9][0-9]*$/.test(e.operationId)||Number(match[2])>=park.nextOperation))return false;
+        active[code]+=Math.abs(e.amount);
+    }
+    let credit=0,debit=0;
+    for(const code of categories){
+        const recorded=book.amounts[code];
+        if(!safe(recorded,active[code]))return false;
+        const previous=recorded-active[code];
+        if(signs[code]>0)credit+=previous;
+        else debit+=previous;
+    }
+    const deeds=park.deeds?.reduce((n,d)=>n+(d.command<=journal.commandThrough?d.cost:0),0)??0;
+    const folded=book.serial-entries.length;
+    return (folded===0)===(credit+debit===0)&&folded<=credit+debit
+        &&credit<=journal.totals.starter&&debit+deeds<=-journal.totals.supplies;
+}

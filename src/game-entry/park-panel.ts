@@ -1,8 +1,9 @@
+import { mountParkEditor,type EditUI } from './park-editor.ts';
 import { PARCEL } from '../game/core/park-state.ts';
 import { count,survey,type LandView,type Survey } from '../game/park/land.ts';
 
 export type ParkCommit = 'ok'|'stale'|'storage'|'paused';
-export interface ParkUI {
+export interface ParkUI extends EditUI {
     focus(id:number|null):void;
     buy(offer:Survey):Promise<ParkCommit>;
     view():LandView;
@@ -67,6 +68,9 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         },events);
         return {b,id,name:appendControl('strong',b),state:appendControl('span',b)};
     });
+    const editor=mountParkEditor(wrapper,body,hooks,keys,()=>{
+        last='';refresh();hooks.focus(selected);
+    });
     function refresh(){
         const view=hooks.view(),lang=root.lang==='en'?'en':'id',c=copy[lang];
         const blocked=hooks.blocked();
@@ -77,7 +81,8 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         if(!view.open)return;
         toggle.setAttribute('aria-expanded',String(active));
         toggle.textContent=(active?c.back:c.expand)+' · '+view.owned.length+'/'+count;
-        body.hidden=!active;
+        body.hidden=!active||editor.active();
+        editor.update(active,selected,lang,view.owned.length>1&&view.owned.includes(selected));
         if(!active)return;
         title.textContent=c.map;
         grid.setAttribute('aria-label',c.map);
@@ -104,7 +109,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     }
     function close(){
         if(!active)return;
-        active=false;result=null;
+        active=false;result=null;editor.hide();
         delete wrapper.dataset.open;delete root.dataset.parkOpen;
         refresh();hooks.focus(null);
     }
@@ -132,7 +137,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         if(event.key==='Escape'&&active){event.preventDefault();close();toggle.focus()}
     },events);
     return {
-        refresh,close,active:()=>active,selection:()=>active?selected:null,
+        refresh,close,pick:editor.pick,ghost:editor.ghost,active:()=>active,selection:()=>active?selected:null,
         dispose(){disposed=true;keys.abort();wrapper.remove();delete root.dataset.parkOpen}
     };
 }

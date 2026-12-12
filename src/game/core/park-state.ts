@@ -1,3 +1,6 @@
+import type { Layout } from '../park/catalog.ts';
+import type { ParkAccounts } from '../park/accounts.ts';
+
 /** Persist new park data beside the unchanged core. Never use a display name as a slot key. */
 export const PARK_SLOTS = ['career', 'sandbox', 'challenge', 'explorer'] as const;
 export type ParkSlot = typeof PARK_SLOTS[number];
@@ -20,6 +23,8 @@ export function validAnimalNames(values:unknown):values is AnimalName[] {
 }
 
 export interface ParkState {
+    accounts?:ParkAccounts;
+    layout?:Layout;
     deeds?:Deed[];
     names?:AnimalName[];
     slot: ParkSlot;
@@ -88,7 +93,7 @@ export function validPark(value: unknown): value is ParkState {
     if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return false;
     const p = value as Partial<ParkState>;
     const keys=Object.keys(p);
-    return keys.every(k=>['deeds','names','nextOperation','parcels','slot'].includes(k))
+    return keys.every(k=>['accounts','layout','deeds','names','nextOperation','parcels','slot'].includes(k))
         && (!Object.hasOwn(p,'names')||validAnimalNames(p.names))
         && isParkSlot(p.slot) && connectedParcels(p.parcels)
         && typeof p.nextOperation === 'number' && Number.isSafeInteger(p.nextOperation)

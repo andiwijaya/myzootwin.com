@@ -1,3 +1,5 @@
+import type {ParkState} from './park-state.ts';
+import {plan,prepareEdit,type Draft,type Quote} from '../park/planner.ts';
 import {parkRuntime} from '../persistence/save-v6.ts';
 import {validAnimalNames,type AnimalName} from './park-state.ts';
 import {careOffer,prepareCareOffer,type CareChoice,type CareOffer} from '../economy/macaw-starter.ts';
@@ -141,6 +143,25 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     setVisualSettings(value:unknown){if(disposed||!isVisualSettings(value)||state.preferences.graphics===value.graphics&&state.preferences.reducedMotion===value.reducedMotion)return false;state.preferences.graphics=value.graphics;state.preferences.reducedMotion=value.reducedMotion;publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     setLocale(value:unknown){if(disposed||(value!=='en'&&value!=='id')||state.preferences.locale===value)return false;state.preferences.locale=value;publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     localeView:()=>state.preferences.locale,
+    parkLots:()=>structuredClone(('park' in state?(state.park as ParkState).layout?.lots:null)??[]),
+    previewEdit:(draft:Draft)=>plan(state,draft),
+    prepareParkEdit:(q:Quote)=>{
+      if(disposed||clock.inspect().paused)return {ok:false as const,reason:'paused' as const};
+      const prepared=prepareEdit(state,q);
+      if(prepared.ok&&!validateState(prepared.state).ok)return {ok:false as const,reason:'invalid' as const};
+      return prepared;
+    },
+    acceptCommittedParkEdit(candidate:ZooSave,offer:Quote){
+      if(disposed||candidate.schemaVersion!==5||!validateState(candidate).ok)return false;
+      const prepared=prepareEdit(state,offer);
+      if(!prepared.ok)return false;
+      const next=structuredClone(candidate);
+      next.preferences={...state.preferences};
+      if(serializeZooSave(next)!==serializeZooSave(prepared.state))return false;
+      state=next;invalidateEdit();compactNow();
+      publish(Object.freeze({type:'economy-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));
+      return true;
+    },
     landView:()=>describeLand(state),
     prepareLand:(q:Survey)=>disposed||clock.inspect().paused?{ok:false as const,reason:'paused' as const}:prepareLand(state,q),
     acceptCommittedLand(candidate:ZooSave,offer:Survey){

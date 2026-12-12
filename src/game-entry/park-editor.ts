@@ -1,0 +1,204 @@
+import type {Point} from '../game/core/state.ts';
+import {catalog,dimensions,kinds,type Kind,type Lot} from '../game/park/catalog.ts';
+import {brush,lotAt,type Draft,type Plan,type Reason,type Quote,type Tool} from '../game/park/planner.ts';
+import {boundsOf,type LandView} from '../game/park/land.ts';
+import type {ParkGhost} from '../game/render3d/park-objects.ts';
+
+export interface EditUI {
+    view():LandView;
+    blocked():'paused'|'storage'|null;
+    preview(d:Draft):Plan;
+    lots():Lot[];
+    submit(q:Quote):Promise<'ok'|Reason>;
+    frame(point:Point):void;
+    redraw():void;
+}
+const issues:Record<Reason,[string,string]>={
+    invalid:['Pilihan tidak sah.','Invalid selection.'],
+    bounds:['Di luar peta.','Outside the map.'],
+    unowned:['Beli lahannya dulu.','Buy this land first.'],
+    entry:['Sisakan pintu masuk untuk tamu.','Keep the entry clear for guests.'],
+    occupied:['Petak terisi. Pilih objek atau geser.','Occupied. Select the object or move.'],
+    reserved:['Lahan satwa. Gunakan lahan baru.','Wildlife land. Use an expansion.'],
+    creek:['Air perlu jembatan.','Water needs a bridge.'],
+    path:['Jalan kebun sudah ada di sini.','The original zoo path is here.'],
+    access:['Sambungkan seluruh jalan ke gerbang.','Connect all paths to the gate.'],
+    service:['Hubungkan pintu kuning ke jalan.','Connect the yellow entrance to a path.'],
+    busy:['Masih dipakai tamu. Tunggu hingga kosong.','Still in use. Wait for guests to clear.'],
+    stale:['Peta berubah. Periksa kembali.','Layout changed. Check your plan.'],
+    limit:['Sapuan maksimal 48 petak. Periksa kapasitas.','Brush limit is 48. Check capacity.'],
+    locked:['Buka lahan baru dulu.','Unlock an expansion first.'],
+    missing:['Pilih objek taman di peta.','Select a park object on the map.'],
+    unchanged:['Pilih petak tujuan.','Choose a new location.'],
+    funds:['Jaga cadangan perawatan satwa.','Protect your animal care reserve.'],
+    undo:['Belum ada perubahan untuk dibatalkan.','Nothing to undo yet.'],
+    paused:['Lanjutkan untuk membangun.','Resume to build.'],
+    storage:['Gagal menyimpan. Periksa progres.','Could not save. Check your progress.']
+};
+type Mode=Tool|'pick';
+const actions:Record<Mode,[string,string]>={
+    place:['Pasang','Place'],sweep:['Sapu','Brush'],pick:['Pilih','Select'],
+    move:['Pindah','Move'],copy:['Gandakan','Copy'],rotate:['Putar','Rotate'],
+    remove:['Bongkar','Remove'],undo:['Urungkan','Undo']
+};
+const label={
+    id:{garden:'Dekorasi',facility:'Fasilitas',path:'Jalan',open:'Rancang di sini',close:'Lihat lahan',
+        link:'Sambung gerbang',cost:'Bayar',refund:'Kembali',aim:'Pusatkan',turn:'Putar',coord:'Petak',
+        confirm:'Terapkan',done:'Tersimpan',start:'Pilih titik awal.',end:'Pilih titik akhir.',saving:'Menyimpan…',
+        facing:['Selatan','Barat','Utara','Timur'],select:'Pilih atau ketuk objek untuk mengubahnya.',items:'objek'},
+    en:{garden:'Decor',facility:'Facility',path:'Path',open:'Design here',close:'View plots',
+        link:'Connect gate',cost:'Cost',refund:'Refund',aim:'Centre',turn:'Turn',coord:'Tile',
+        confirm:'Apply',done:'Saved',start:'Pick the first tile.',end:'Choose the end tile.',saving:'Saving…',
+        facing:['South','West','North','East'],select:'Select or tap an object to change it.',items:'items'}
+};
+
+export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditUI,keys:AbortController,back:()=>void){
+    const events={signal:keys.signal};
+    const el=<T extends keyof HTMLElementTagNameMap>(parent:HTMLElement,name:T)=>{
+        const c=document.createElement(name);parent.append(c);return c;
+    };
+    const button=(parent:HTMLElement,id:string,cb:()=>void)=>{
+        const b=el(parent,'button');b.type='button';b.dataset.parkTool=id;b.addEventListener('click',cb,events);return b;
+    };
+    let id=0,lang:'en'|'id'='id',index=0,opened=false,busy=false,mode:Mode='place',kind:Kind='dirt',turn=0;
+    let anchor:Point|null=null,target:Point={x:0,z:7},source:Lot|undefined,lots:Lot[]=[],version=-1;
+    let status:Reason|'ok'|null=null,offer:Quote|null=null,ghost:ParkGhost|null=null,last='';
+    const launch=button(body,'open',()=>{
+        if(busy)return;
+        opened=true;mode='place';kind='dirt';turn=0;anchor=null;source=undefined;status=null;
+        const base=boundsOf(id);
+        target=id===1||id===0?{x:0,z:7}:{x:base.x+base.width/2,z:base.z+Math.floor(base.height/2)};
+        refresh(true);hooks.frame(target);editor.scrollIntoView({block:'nearest',behavior:'instant'});
+    });
+    const editor=el(wrapper,'div');editor.hidden=true;editor.dataset.parkEditor='';
+    const top=el(editor,'div');top.className='park-tools';
+    const done=button(top,'end',()=>{hide();back()});
+    const link=button(top,'link',()=>{
+        for(const z of [7,9])for(const x of [0,1]){
+            const d={...brush('dirt',{x,z}),tool:'sweep' as const,toX:-6};
+            if(hooks.preview(d).reason===null){
+                kind='dirt';turn=0;mode='sweep';source=undefined;
+                anchor={x,z};target={x:-6,z};change();hooks.frame({x:-3,z});return;
+            }
+        }
+        mode='pick';source=undefined;target={x:-1,z:7};change();hooks.frame(target);
+    });
+    const choice=el(editor,'select');choice.dataset.parkKind='';
+    for(const k of kinds)el(choice,'option').value=k;
+    choice.addEventListener('change',()=>{
+        kind=choice.value as Kind;source=undefined;turn=0;mode='place';anchor=null;change();
+    },events);
+    const bar=el(editor,'div');bar.className='park-tools';
+    const actionButtons=new Map<Mode,HTMLButtonElement>();
+    for(const m of ['place','sweep','pick','undo','move','copy','rotate','remove'] as const){
+        actionButtons.set(m,button(bar,m,()=>{
+            mode=m;anchor=null;
+            if(m==='pick')selectAt(target);
+            else if(m==='place'||m==='sweep'||m==='undo')source=undefined;
+            else if(source){turn=source.turn;target={x:source.x,z:source.z}}
+            change();
+        }));
+    }
+    const controls=el(editor,'div');controls.className='park-tools';
+    const spin=button(controls,'turn',()=>{turn=(turn+1)%4;change()});
+    const aim=button(controls,'aim',()=>hooks.frame(target));
+    const coords=el(editor,'div');coords.className='park-tools';
+    const inputs=(['x','z'] as const).map((axis,i)=>{
+        const row=el(coords,'label');
+        row.textContent=axis.toUpperCase();
+        const input=el(row,'input');
+        input.type='number';input.min=i?'-78':'-72';input.max=i?'25':'23';
+        input.step='1';input.dataset.parkCoord=axis;
+        input.addEventListener('change',()=>{
+            if(!input.validity.valid||!Number.isInteger(input.valueAsNumber)){input.value=String(target[axis]);return}
+            pick({...target,[axis]:input.valueAsNumber});
+        },events);
+        return input;
+    });
+    const start=button(coords,'start',()=>{anchor={...target};change()});
+    const stats=el(editor,'h4'),hint=el(editor,'p');
+    hint.setAttribute('role','status');hint.dataset.parkHint='';
+    const submit=button(editor,'confirm',async()=>{
+        if(!offer||busy)return;
+        const q=offer;
+        busy=true;refresh(true);
+        try{
+            const outcome=await hooks.submit(q);
+            if(!opened||keys.signal.aborted)return;
+            status=outcome;
+            if(outcome==='ok'){
+                version=-1;source=undefined;anchor=null;mode='pick';
+                lots=hooks.lots();
+                selectAt(target);
+            }
+        }finally{busy=false;refresh(true);hooks.redraw()}
+    });
+    function selectAt(p:Point){
+        source=lotAt(lots,p);
+        if(source){turn=source.turn;kind=source.kind}
+    }
+    function pick(point:Point){
+        if(!opened||busy)return;
+        target={x:point.x,z:point.z};
+        if(mode==='pick'||mode==='remove'||mode==='rotate'||mode==='undo'){mode='pick';selectAt(target)}
+        else if(mode==='sweep'&&!anchor)anchor={...target};
+        else if(mode==='place'&&lotAt(lots,target)){mode='pick';selectAt(target)}
+        change();
+    }
+    function change(){status=null;refresh(true);hooks.redraw()}
+    function hide(){opened=false;editor.hidden=true;ghost=null;offer=null;status=null;last=''}
+    function refresh(force=false){
+        if(!opened||keys.signal.aborted)return;
+        const view=hooks.view(),blocked=hooks.blocked(),c=label[lang];
+        const key=[lang,view.operation,view.command,view.balance,view.reserve,blocked].join('/');
+        if(!force&&last===key)return;
+        last=key;
+        if(version!==view.operation){lots=hooks.lots();version=view.operation}
+        body.hidden=true;editor.hidden=false;
+        done.textContent=c.close;link.textContent=c.link;link.hidden=!view.owned.includes(1)||lots.some(l=>l.x===-1&&l.z===7&&catalog[l.kind].family==='path');
+        choice.setAttribute('aria-label',c.select);
+        for(const option of choice.options){
+            const spec=catalog[option.value as Kind];
+            option.textContent=c[spec.family]+' · '+spec[lang]+' · '+spec.price+' ZC';
+        }
+        choice.value=kind;
+        for(const [m,b] of actionButtons){
+            b.textContent=actions[m][index];b.setAttribute('aria-pressed',String(mode===m));
+            b.hidden=!source&&['move','copy','rotate','remove'].includes(m);
+        }
+        spin.hidden=!['place','sweep','move','copy'].includes(mode);
+        spin.textContent=c.turn+' · '+c.facing[turn];aim.textContent=c.aim;
+        inputs[0].value=String(target.x);inputs[1].value=String(target.z);
+        start.hidden=mode!=='sweep';start.textContent=c.start;
+        const d:Draft={...brush(kind,anchor??target,turn),tool:mode==='pick'?'place':mode,source:source?.id??0,toX:target.x,toZ:target.z};
+        const plan=mode==='pick'?null:hooks.preview(d);
+        const issue=plan?.reason;
+        const objects=plan?.ghost??(source?[source]:[]);
+        const first=objects[0],size=first?dimensions(first):null;
+        const details=objects.length>1?objects.length+' '+c.items:first&&size?
+            catalog[first.kind][lang]+' · '+size.width+' × '+size.depth+' · '+c.facing[first.turn]:c.coord+' '+target.x+', '+target.z;
+        stats.textContent=details;
+        const saving=busy;
+        const problem=issue??blocked;
+        const message=saving?c.saving:status==='ok'?c.done:status?issues[status][index]:problem?issues[problem][index]:
+            mode==='sweep'?(anchor?c.end:c.start):c.select;
+        hint.textContent=message;
+        hint.dataset.issue=issue??'';
+        const price=plan?.price??0;
+        offer=plan?.quote??null;
+        for(const control of editor.querySelectorAll<HTMLButtonElement|HTMLInputElement|HTMLSelectElement>('button,input,select'))control.disabled=saving;
+        submit.hidden=mode==='pick';
+        submit.disabled=saving||!offer||!!blocked;
+        submit.textContent=(mode==='pick'?c.confirm:actions[mode][index])+' · '+(price<0?c.refund:c.cost)+' '+Math.abs(price)+' ZC';
+        ghost={target,lots:objects,danger:!!issue,showModel:!!plan&&mode!=='remove'&&!(mode==='undo'&&price<0)};
+    }
+    return {
+        pick,hide,active:()=>opened,ghost:()=>ghost,
+        update(show:boolean,selected:number,language:'id'|'en',canOpen:boolean){
+            id=selected;lang=language;index=lang==='id'?0:1;
+            launch.hidden=!canOpen;launch.textContent=label[lang].open;launch.disabled=busy;
+            if(!show&&opened)hide();
+            else refresh();
+        }
+    };
+}

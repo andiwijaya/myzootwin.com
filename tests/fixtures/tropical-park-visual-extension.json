@@ -66,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "01377df520dd8810943559feafef2fde8e6850cbc2561b1687ad701277a2eeaa",
-      "moduleDigest": "2b30c00e66fd217717f799ac08375fa8efbe476540d9c9ba91e450d74432725c",
-      "assetsDigest": "49378ade0b9a9bfbd0edced832f5a2e73126517beb001deb3cb1393268519af0",
+      "sha256": "529e466cf6e92ffc182a87c3733433602f072aa1e8c2f7f94049a479491f8d1f",
+      "moduleDigest": "b262430e18259b143193288ffee6acfbb1bbb8478805a9429badd7ded2f7e5f3",
+      "assetsDigest": "34e2c8f81cac6420c46f4538cd8b0c8b0702d32a37973f6975c881d07efb3b5c",
       "sites": [
         "Scene",
         "Group",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Connect the build tab survey, paid land transition, camera frame and grouped park landscape. Keep historic models, restore the original view on exit and clean up both UI and geometry with the scene."
+      "review": "Bind editor previews and taps to the selected plot, preserve the camera and gate, render instances by revision, and use the existing durable commit before exposing a paid edit."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -265,6 +265,32 @@
       ],
       "predecessor": null,
       "review": "Survey corners, gate trail, water and merged ground cells are generated locally. Geography is read-only, updates are keyed by the actual selection and plot list, and obsolete GPU resources are disposed."
+    },
+    {
+      "path": "src/game/render3d/park-objects.ts",
+      "sha256": "52fdf613554987c7a1ab42f5e7650b14d706ad693bbf0866554928c161d01212",
+      "moduleDigest": "a9def0253088d16c1c52389678787ab6eb36ec6830dd4f3d235c7c6b679dd6e7",
+      "assetsDigest": "5be6f2f144012e63c857d499e84b826be4c387d1cecf0ef9e1487615537629d5",
+      "sites": [
+        "BoxGeometry",
+        "IcosahedronGeometry",
+        "CylinderGeometry",
+        "Group",
+        "Group",
+        "Group",
+        "MeshLambertMaterial",
+        "MeshLambertMaterial",
+        "MeshBasicMaterial",
+        "MeshBasicMaterial",
+        "MeshBasicMaterial",
+        "BoxGeometry",
+        "Object3D",
+        "InstancedMesh",
+        "InstancedMesh",
+        null
+      ],
+      "predecessor": null,
+      "review": "World-space tile picks, instanced dirt, flower boxes, bench frames and separate preview/entrance plates use original low-poly geometry. Shared models outlive instance batches and resources are released at shutdown."
     },
     {
       "path": "src/game/render3d/placement-preview.ts",
