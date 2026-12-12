@@ -5,10 +5,10 @@ import {speciesKinds,type ResidentLayers} from './contact-shade.ts';
 
 const targets:Record<AnimalSpecies,[string,number][]> = {
     macaw:[['body',.196],['head',.215]],
-    elephant:[['body',.96],['head',.74],['trunk7',.32]],
-    lion:[['body',.43],['head',.38]],
-    giraffe:[['body',.57],['neckUpper',.30],['head',.38]],
-    zebra:[['body',.58],['head',.38]]
+    elephant:[['body',1.13],['head',.79],['trunk7',.32]],
+    lion:[['body',.49],['head',.38]],
+    giraffe:[['body',.64],['neckUpper',.35],['head',.42]],
+    zebra:[['body',.63],['head',.44]]
 };
 
 // Both points are in camera space. The camera looks down negative Z.
@@ -21,14 +21,14 @@ export function coverAt(point:Vector3,target:Vector4){
 
 const common=`
 varying vec3 vCreekView;
-uniform vec4 creekSubjects[9];
+uniform vec4 creekSubjects[12];
 uniform int creekCount;
 `;
 const fragment=`
 float creekAlpha = 1.0;
 if(creekCount>0){
     float cover=1.0;
-    for(int i=0;i<9;++i){
+    for(int i=0;i<12;++i){
         if(i>=creekCount) break;
         vec4 subject=creekSubjects[i];
         vec3 dp=vCreekView-subject.xyz;
@@ -42,11 +42,11 @@ if(creekCount>0){
 `;
 
 export function createSightlines(){
-    const subjects=Array.from({length:9},()=>new Vector4());
+    const subjects=Array.from({length:12},()=>new Vector4());
     const count={value:0},point=new Vector3();
     let disposed=false;
     const owned=new Map<Material,{detach:()=>void;blend:(active:boolean)=>void}>();
-    const centers=Array.from({length:9},()=>new Vector3());
+    const centers=Array.from({length:12},()=>new Vector3());
     let blending=false;
     function project(camera:Camera){
         for(let i=0;i<count.value;i++){
@@ -111,7 +111,19 @@ export function createSightlines(){
                 for(const [name,radius] of targets[species]){
                     const bone=actor.skeleton.getBoneByName(name);
                     if(!bone||count.value>=subjects.length)continue;
-                    centers[count.value]!.setFromMatrixPosition(bone.matrixWorld);
+                    const point=centers[count.value]!;
+                    if(name==='head'&&(species==='zebra'||species==='giraffe')){
+                        // Halfway to the real lip anchor, including downward graze.
+                        point.set(0,species==='zebra'?-.0725:-.035,.198).applyMatrix4(bone.matrixWorld);
+                    }else point.setFromMatrixPosition(bone.matrixWorld);
+                    subjects[count.value++]!.w=radius;
+                }
+                // A high body marker alone misses legs at steep angles. Protect the
+                // lower silhouette without fading the entire length of the rail.
+                if(species!=='macaw'&&count.value<subjects.length){
+                    const radius=species==='elephant'?.92:species==='giraffe'?.70:species==='zebra'?.55:.46;
+                    const base=centers[count.value]!.setFromMatrixPosition(actor.matrixWorld);
+                    base.y+=radius*.55;
                     subjects[count.value++]!.w=radius;
                 }
             }

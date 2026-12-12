@@ -12,9 +12,9 @@
     },
     {
       "path": "src/game/render3d/contact-shade.ts",
-      "sha256": "4660ec30eff7097462bf9fafc6de0d2e70bee85ed54a9c119192d6948453f14f",
-      "moduleDigest": "02b9e651fc273f822fced89ae0c771017c1fa323275912b075b05333d90fbc4f",
-      "assetsDigest": "22b6e451a415e90f66b15dd3ec244470d96d053e95327906e690db96960c8f4c",
+      "sha256": "2805f20c3e378481c342cd5551ee6b7058ae58903689db8669ee88d87b09a0a2",
+      "moduleDigest": "2b616eaa7adc9bc95c4f2f7c92db4b12cf7ce341f7a7243b61d034f2ba3014ba",
+      "assetsDigest": "0ef439454501cb7c4ec30b3a5985c2fca263bfb2d9279e2c176c733bbd588fca",
       "sites": [
         "BufferGeometry",
         "MeshBasicMaterial",
@@ -22,7 +22,7 @@
         null
       ],
       "predecessor": null,
-      "review": "Retained instance pool for body and foot shadows. No picking or gameplay tags."
+      "review": "Submit soft contact shade after transparent habitat surfaces, retaining depth testing against posts and vegetation."
     },
     {
       "path": "src/game/render3d/elephant-residents-scene.ts",
@@ -279,12 +279,45 @@
     },
     {
       "path": "src/game/render3d/sightlines.ts",
-      "sha256": "3ba881f36a2e2459e45fca836070bdadb7a99c4b296a2aa7bdc4c7d361a295ea",
-      "moduleDigest": "dbb08290ececdeab1c77ee4a6a4524a865d0b9d4a02faa748811e694b89d6334",
+      "sha256": "dbba75009ef37e3b66bb3fca24a1e435be8cfb168e36f12f9f97ce5724c533c4",
+      "moduleDigest": "71e47399d59a51f5d00583daa11c00bc17bd7895f05c531e3e230d42c8df71db",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": null,
-      "review": "Protect visible bone projections with continuous foreground-only alpha masks and reversible blending."
+      "review": "Cover projected legs at steep camera angles with a bounded extra marker per mammal, preserving all other rails."
+    },
+    {
+      "path": "src/game/render3d/tropical-diorama.ts",
+      "sha256": "0166920562d2ee7c1b1a64e7207aedd32990eb87375bbe5232e65f2c3d942a3d",
+      "moduleDigest": "0b92905d15faf67f4d57ea8bc5908b04fbd75a659c2e5794e4f24451e280e704",
+      "assetsDigest": "74269e5345d722c2cea296210b13dd23103168458255196b96a206b29e2a2554",
+      "sites": [
+        "BufferGeometry",
+        "BufferGeometry",
+        "Group",
+        "BoxGeometry",
+        "IcosahedronGeometry",
+        "CircleGeometry",
+        "CylinderGeometry",
+        "IcosahedronGeometry",
+        "CylinderGeometry",
+        "IcosahedronGeometry",
+        "CylinderGeometry",
+        "IcosahedronGeometry",
+        "Mesh",
+        "MeshStandardMaterial",
+        "MeshStandardMaterial",
+        "MeshBasicMaterial",
+        "MeshBasicMaterial",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "predecessor": "5bdc5ffae0f6455adefc1ee20a5c7ac4f5c42a25ba710e368bbc68292d52b07a",
+      "review": "Reuse existing turf batch for two top faces per land tile with continuous colour and unchanged triangle ownership."
     },
     {
       "path": "src/game/render3d/zebra/residents-scene.ts",

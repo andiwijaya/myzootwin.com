@@ -32,6 +32,9 @@ export function createContactShade(){
     geometry.setAttribute('color',new Float32BufferAttribute(colors,4));
     const material=new MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,toneMapped:false});
     const mesh=new InstancedMesh(geometry,material,14*5);
+    // In focus, garden beds and foreground cutaways share a transparent pass.
+    // Their depth still occludes this decal. Draw it after the ground.
+    mesh.renderOrder=4;
     mesh.name='Contact shade';mesh.frustumCulled=false;mesh.visible=false;mesh.count=0;
     const position=new Vector3(),matrix=new Matrix4(),scale=new Vector3();
     let disposed=false;

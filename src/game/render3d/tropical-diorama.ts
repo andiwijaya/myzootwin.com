@@ -67,14 +67,27 @@ export function createTropicalDiorama(world: RuntimeWorld) {
   const origin=sceneOrigin(world),centerX=world.width/2-origin.x,centerZ=world.height/2-origin.z;
   box(terrain,'#94724e',[centerX,-.37,centerZ],[world.width,.68,world.height]);
   box(terrain,'#c5a77b',[centerX,-.08,centerZ],[world.width+.04,.16,world.height+.04]);
+  // Adjacent lawns meet at identical positions, heights, normals and tints.
+  // Do not submit hidden vertical faces through the grass between cells.
+  const groundA=new Color('#7fa262'),groundB=new Color('#98b772'),tint=new Color();
+  function turf(x:number,z:number){
+    const first=terrain.positions.length/9;
+    for(const [dx,dz] of [[-.5,-.5],[-.5,.5],[.5,.5],[-.5,-.5],[.5,.5],[.5,-.5]]){
+      const u=x+dx,v=z+dz;
+      const w=.45+.21*Math.sin(.85*u+.15*v)+.20*Math.cos(.45*v-.13*u)+.13*Math.sin(.94*v-.62*u);
+      tint.copy(groundA).lerp(groundB,w);
+      terrain.positions.push(u,.022,v);terrain.normals.push(0,1,0);
+      terrain.colors.push(tint.r,tint.g,tint.b);
+    }
+    terrain.ranges.push({first,count:2,id:terrain.owner});
+  }
   for (const tile of world.tiles) {
     const [x,z] = point(tile.cell.x,tile.cell.z),id=`tile-${tile.cell.x}-${tile.cell.z}`;
     catalog.identities.set(id,{id,category:'tile',kind:tile.path?'path':tile.terrain,ordinal:0,cell:{...tile.cell}});
     catalog.bounds.set(id,new Box3(new Vector3(x-.5,0,z-.5),new Vector3(x+.5,.055,z+.5)));
     selectable.forEach(b=>b.owner=id);
     if (tile.terrain === 'land') {
-      const greens = ['#87ac68','#8caf6b','#90b16f','#89ab69'];
-      box(terrain,greens[(tile.cell.x*7+tile.cell.z*3)%4],[x,-.018,z],[1,.08,1]);
+      turf(x,z);
       if (tile.path&&tile.cell.x===world.gate.x&&tile.cell.z===world.gate.z) box(props,'#edcd91',[x,.04,z],[.94,.06,.94]);
     } else {
       box(terrain,'#cbbd8f',[x,-.025,z],[1,.06,1]);

@@ -68,3 +68,33 @@ test('Smooth foreground transparency follows the rendering camera, excludes the 
         rig.skeleton.dispose();
     }
 });
+
+import {createTropicalDiorama} from '../src/game/render3d/tropical-diorama.ts';
+import {createContactShade} from '../src/game/render3d/contact-shade.ts';
+test('Single lawn tops share corner heights and colour with neighbours and keep all tile pick owners',()=>{
+    const {world}=zebraCodecFixture(),garden=createTropicalDiorama(world),shade=createContactShade();
+    try{
+        const {mesh,ranges}=garden.catalog.batches.find(b=>b.mesh.name==='land and creek banks');
+        const {position,normal,color}=mesh.geometry.attributes,points=new Map();
+        assert.ok(shade.mesh.renderOrder>mesh.renderOrder);
+        for (const t of world.tiles){
+            if(t.terrain!=='land')continue;
+            const id='tile-'+t.cell.x+'-'+t.cell.z;
+            const owners=ranges.filter(r=>r.id===id);
+            assert.equal(owners.length,1);
+            assert.equal(owners[0].count,2);
+            for(let i=owners[0].first*3;i<owners[0].first*3+6;i++){
+                assert.ok(Math.abs(position.getY(i)-.022)<1e-6);
+                assert.equal(normal.getY(i),1);
+                const key=[position.getX(i),position.getZ(i)].join(',');
+                const hue=[color.getX(i),color.getY(i),color.getZ(i)];
+                if(points.has(key))assert.deepEqual(points.get(key),hue);
+                points.set(key,hue);
+            }
+        }
+        assert.ok(points.size>600&&new Set([...points.values()].map(v=>v[0])).size>100);
+    }finally{
+        for(const item of [...garden.geometries,...garden.materials])item.dispose();
+        shade.dispose();
+    }
+});
