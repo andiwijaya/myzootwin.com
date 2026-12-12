@@ -1,3 +1,4 @@
+import { validDeedPayments } from '../park/land.ts';
 import type { ZooSaveV1 } from '../core/state.ts';
 import type { ZooSaveV5 } from '../core/zebra-state.ts';
 import { initialPark, isParkSlot, validPark, type ParkSlot, type ParkState } from '../core/park-state.ts';
@@ -34,6 +35,7 @@ export function validateSaveV6(value: unknown, slot: ParkSlot): Result {
     if (value.park.slot !== slot) return invalid('$.park.slot');
     const core = validateSaveV5(value.zoo);
     if (!core.ok) return core;
+    if (!validDeedPayments(core.value,value.park)) return invalid('$.park.deeds');
     if (value.park.names?.some(name => !core.value.animals.some(animal => animal.id === name.id))) {
         return invalid('$.park.names');
     }

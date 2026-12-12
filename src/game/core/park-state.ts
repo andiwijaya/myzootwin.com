@@ -20,6 +20,7 @@ export function validAnimalNames(values:unknown):values is AnimalName[] {
 }
 
 export interface ParkState {
+    deeds?:Deed[];
     names?:AnimalName[];
     slot: ParkSlot;
     parcels: number[];
@@ -61,12 +62,36 @@ export function connectedParcels(ids: unknown): ids is number[] {
     return left.size === 0;
 }
 
+export interface Deed {parcel:number;command:number;operation:number;tick:number;cost:number}
+export function deedPrice(i:number){
+    return 40+10*(Math.floor(i/PARCEL.columns)+i%PARCEL.columns);
+}
+
+function validDeeds(plots:number[],value:unknown,next:number):value is Deed[]{
+    if(!Array.isArray(value)||!value.length||value.length!==plots.length-1)return false;
+    let command=0,tick=0,operation=0;
+    const active=[0];
+    for(const [index,deed]of value.entries()){
+        if(!deed||typeof deed!=='object'||Object.getPrototypeOf(deed)!==Object.prototype||
+           Object.keys(deed).sort().join(',')!=='command,cost,operation,parcel,tick'||
+           deed.parcel!==plots[index+1]||deed.cost!==deedPrice(deed.parcel)||
+           !Number.isSafeInteger(deed.command)||deed.command<=command||
+           !Number.isSafeInteger(deed.operation)||deed.operation<=operation||deed.operation>=next||
+           !Number.isSafeInteger(deed.tick)||deed.tick<tick||!active.some(id=>adjacentParcels(id,deed.parcel)))return false;
+        command=deed.command;operation=deed.operation;tick=deed.tick;
+        active.push(deed.parcel);
+    }
+    return true;
+}
+
 export function validPark(value: unknown): value is ParkState {
     if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return false;
     const p = value as Partial<ParkState>;
-    const keys=Object.keys(p).sort().join(',');
-    return (keys==='nextOperation,parcels,slot'||keys==='names,nextOperation,parcels,slot'&&validAnimalNames(p.names))
+    const keys=Object.keys(p);
+    return keys.every(k=>['deeds','names','nextOperation','parcels','slot'].includes(k))
+        && (!Object.hasOwn(p,'names')||validAnimalNames(p.names))
         && isParkSlot(p.slot) && connectedParcels(p.parcels)
         && typeof p.nextOperation === 'number' && Number.isSafeInteger(p.nextOperation)
-        && p.nextOperation >= 1 && p.nextOperation < Number.MAX_SAFE_INTEGER;
+        && p.nextOperation >= 1 && p.nextOperation < Number.MAX_SAFE_INTEGER
+        && (p.parcels.length===1?!Object.hasOwn(p,'deeds'):validDeeds(p.parcels,p.deeds,p.nextOperation));
 }

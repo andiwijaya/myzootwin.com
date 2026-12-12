@@ -1,0 +1,137 @@
+import { PARCEL } from '../game/core/park-state.ts';
+import { count,survey,type LandView,type Survey } from '../game/park/land.ts';
+
+export type ParkCommit = 'ok'|'stale'|'storage'|'paused';
+export interface ParkUI {
+    focus(id:number|null):void;
+    buy(offer:Survey):Promise<ParkCommit>;
+    view():LandView;
+    blocked():'paused'|'storage'|null;
+}
+const copy={
+    id:{
+        expand:'Tata taman',back:'Kembali ke kebun',map:'Pilih bidang · utara di atas',home:'Kebun',land:'Lahan',
+        here:'Milikmu',link:'Terhubung',far:'Terkunci',cells:'petak',cost:'Beli lahan',bought:'Pembelian tersimpan.',
+        edge:'Beli lahan yang berbatasan sisi dengan milikmu dulu.',owned:'Lahan ini sudah menjadi milikmu.',
+        funds:'Koin belum cukup. Sisakan dana untuk merawat satwa.',stale:'Penawaran berubah. Periksa kembali harga.',
+        paused:'Lanjutkan permainan untuk membeli.',storage:'Penyimpanan belum siap. Periksa progres lalu coba lagi.',
+        remaining:'Sisa',reserve:'Cadangan perawatan',total:'Investasi lahan',saving:'Menyimpan…'
+    },
+    en:{
+        expand:'Plan park',back:'Return to zoo',map:'Choose a plot · north is up',home:'Zoo',land:'Plot',
+        here:'Owned',link:'Adjacent',far:'Locked',cells:'tiles',cost:'Buy land',bought:'Purchase saved.',
+        edge:'Buy a plot sharing an edge with your land first.',owned:'You already own this land.',
+        funds:'More coins needed. Keep enough for animal care.',stale:'Offer changed. Check the new price.',
+        paused:'Resume the game to buy.',storage:'Storage is not ready. Check your progress and try again.',
+        remaining:'Left',reserve:'Care reserve',total:'Land investment',saving:'Saving…'
+    }
+};
+export function parcelName(id:number){
+    return String.fromCharCode(65+id%PARCEL.columns)+(1+Math.floor(id/PARCEL.columns));
+}
+export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
+    const pane=root.querySelector<HTMLElement>('[data-hud-pane="build"]');
+    if(!pane)return;
+    const wrapper=document.createElement('section');
+    wrapper.hidden=true;
+    wrapper.dataset.parkPanel='';
+    pane.prepend(wrapper);
+    function appendControl<K extends keyof HTMLElementTagNameMap>(tag:K,parent:HTMLElement){
+        const node=document.createElement(tag);
+        parent.append(node);
+        return node;
+    }
+    const button=(parent:HTMLElement)=>{
+        const b=appendControl('button',parent);b.type='button';return b;
+    };
+    const toggle=button(wrapper);
+    toggle.dataset.parkToggle='';
+    const body=appendControl('div',wrapper);
+    body.hidden=true;
+    const title=appendControl('h4',body),grid=appendControl('div',body);
+    grid.className='park-grid';
+    grid.setAttribute('role','group');
+    const summary=appendControl('h4',body),note=appendControl('p',body),purchase=button(body),receipt=appendControl('p',body);
+    note.setAttribute('role','status');
+    purchase.dataset.parkBuy='';
+    const keys=new AbortController(),events={signal:keys.signal};
+    let active=false,busy=false,disposed=false,selected=1,last='';
+    let result:ParkCommit|null=null,displayed:Survey|null=null;
+    const cells=Array.from({length:count},(_,i)=>{
+        const id=count-1-i;
+        const b=button(grid);
+        b.dataset.parkParcel=String(id);
+        b.addEventListener('click',()=>{
+            if(busy)return;
+            selected=id;result=null;refresh();hooks.focus(id);
+        },events);
+        return {b,id,name:appendControl('strong',b),state:appendControl('span',b)};
+    });
+    function refresh(){
+        const view=hooks.view(),lang=root.lang==='en'?'en':'id',c=copy[lang];
+        const blocked=hooks.blocked();
+        const key=[view.open,view.operation,view.balance,view.reserve,view.command,lang,selected,active,busy,result,blocked].join('/');
+        if(key===last||disposed)return;
+        last=key;
+        wrapper.hidden=!view.open;
+        if(!view.open)return;
+        toggle.setAttribute('aria-expanded',String(active));
+        toggle.textContent=(active?c.back:c.expand)+' · '+view.owned.length+'/'+count;
+        body.hidden=!active;
+        if(!active)return;
+        title.textContent=c.map;
+        grid.setAttribute('aria-label',c.map);
+        for(const {id,b,name,state} of cells){
+            const {reason}=survey(view,id);
+            name.textContent=id?parcelName(id):c.home;
+            state.textContent=reason==='owned'?'✓':reason==='edge'?'–':'+';
+            b.dataset.land=reason==='owned'?'owned':reason==='edge'?'far':'link';
+            b.setAttribute('aria-label',name.textContent+' · '+(reason==='owned'?c.here:reason==='edge'?c.far:c.link));
+            b.setAttribute('aria-pressed',String(selected===id));
+            b.disabled=busy;
+        }
+        const {reason,offer}=survey(view,selected);
+        displayed=offer;
+        const owned=reason==='owned';
+        summary.textContent=(selected?c.land+' '+parcelName(selected):c.home)+' · '+PARCEL.width+' × '+PARCEL.height+' '+c.cells;
+        note.textContent=busy?c.saving:result==='ok'?c.bought:result?c[result]:
+            owned?c.owned:reason==='edge'?c.edge:reason==='funds'?c.funds:blocked?c[blocked]:
+            c.remaining+' '+(view.balance-offer.price)+' ZC · '+c.reserve+' '+view.reserve+' ZC';
+        receipt.textContent=c.total+' · '+view.paid+' ZC';
+        purchase.hidden=owned;
+        purchase.disabled=!!(busy||blocked||reason);
+        purchase.textContent=c.cost+' · '+offer.price+' ZC';
+    }
+    function close(){
+        if(!active)return;
+        active=false;result=null;
+        delete wrapper.dataset.open;
+        refresh();hooks.focus(null);
+    }
+    toggle.addEventListener('click',()=>{
+        if(active)return close();
+        const view=hooks.view();
+        if(!view.open||busy)return;
+        if(!view.owned.includes(selected))selected=view.owned[1]??1;
+        root.dispatchEvent(new Event('hud-input-cancel'));
+        active=true;result=null;wrapper.dataset.open='';
+        refresh();hooks.focus(selected);
+    },events);
+    purchase.addEventListener('click',async()=>{
+        if(!displayed||busy||!active||purchase.disabled)return;
+        const offer=displayed;
+        busy=true;refresh();
+        try{
+            const status=await hooks.buy(offer);
+            if(active&&!disposed)result=status;
+        }finally{busy=false;refresh()}
+    },events);
+    root.addEventListener('zoo-ui-navigate',close,events);
+    root.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&active){event.preventDefault();close();toggle.focus()}
+    },events);
+    return {
+        refresh,close,active:()=>active,selection:()=>active?selected:null,
+        dispose(){disposed=true;keys.abort();wrapper.remove()}
+    };
+}

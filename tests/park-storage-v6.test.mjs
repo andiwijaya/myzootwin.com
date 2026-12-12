@@ -1,3 +1,4 @@
+import { acquire } from './helpers/park-land.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
@@ -87,7 +88,7 @@ test('opening and migrating an existing V5 store preserves exact revision and hi
     assert.deepEqual(await b.read(),original);
     assert.deepEqual(await records(f),before);
     const s=codec.parse(original.payload).value;
-    s.park.parcels.push(1);
+    Object.assign(s,acquire(s,[1]));
     const winner=await write(a,s,1);
     await assert.rejects(write(b,s,1),{code:'conflict'});
     await assert.rejects(old.commit(1,serializeSaveV5(v5),'stale',12),{code:'unreadable'});
@@ -189,7 +190,7 @@ test('legacy format 1 is only migrated on a matching recovery quote, preserving 
 
 test('V6 transaction abort, retry, restart generation, stale writer and undo keep the exact park',async()=>{
     const f=new IDBFactory(),a=dbFor(f),b=dbFor(f);
-    const current=make();current.park.parcels.push(4,5);
+    const current=acquire(make(),[4,5]);
     const prior=await write(a,current);
     await b.read();
     const before=await records(f);
@@ -389,7 +390,7 @@ test('each corrupted primary is rejected without mutation, then readable after a
     const sim=preparedZebraCare();
     const s=codec.parse(JSON.stringify(sim.snapshot())).value;
     sim.dispose();
-    s.park.parcels=Array.from({length:16},(_,i)=>i);
+    Object.assign(s,acquire(s,Array.from({length:15},(_,i)=>i+1)));
     const f=new IDBFactory(),db=dbFor(f);
     // A mature zoo has a real V5 source. It cannot be manufactured from a brand new empty store.
     await assert.rejects(write(db,s),{code:'unreadable'});

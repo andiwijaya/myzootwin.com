@@ -17,6 +17,7 @@ import {zebraRecoveryView} from '../economy/zebra-recovery.ts';
 import {GIRAFFE_MISSION_RULES,GIRAFFE_PRICES} from '../animals/giraffes/rules.ts';
 import {stepGiraffeCare} from '../animals/giraffes/care-simulation.ts';
 import {giraffeGrantView,prepareGiraffeGrant,type GiraffeGrantQuote} from '../economy/giraffe-grant.ts';
+import {describeLand,prepareLand,type Survey} from '../park/land.ts';
 import {zebraGrantView,prepareZebraGrant,type ZebraGrantQuote} from '../economy/zebra-grant.ts';
 import {giraffeHabitatView,prepareGiraffeConstruction} from '../economy/giraffe-construction.ts';
 import {zebraHabitatView,prepareZebraConstruction} from '../economy/zebra-construction.ts';
@@ -140,6 +141,20 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     setVisualSettings(value:unknown){if(disposed||!isVisualSettings(value)||state.preferences.graphics===value.graphics&&state.preferences.reducedMotion===value.reducedMotion)return false;state.preferences.graphics=value.graphics;state.preferences.reducedMotion=value.reducedMotion;publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     setLocale(value:unknown){if(disposed||(value!=='en'&&value!=='id')||state.preferences.locale===value)return false;state.preferences.locale=value;publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     localeView:()=>state.preferences.locale,
+    landView:()=>describeLand(state),
+    prepareLand:(q:Survey)=>disposed||clock.inspect().paused?{ok:false as const,reason:'paused' as const}:prepareLand(state,q),
+    acceptCommittedLand(candidate:ZooSave,offer:Survey){
+      if(disposed||candidate.schemaVersion!==5||!validateState(candidate).ok)return false;
+      const prepared=prepareLand(state,offer);
+      if(!prepared.ok)return false;
+      const next=structuredClone(candidate);
+      next.preferences={...state.preferences};
+      if(serializeZooSave(next)!==serializeZooSave(prepared.state))return false;
+      state=next;
+      invalidateEdit();compactNow();
+      publish(Object.freeze({type:'economy-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));
+      return true;
+    },
     worldSize:()=>({width:state.world.width,height:state.world.height}),
     zebraGrantView:()=>zebraGrantView(state),
     prepareZebraGrant:(q:ZebraGrantQuote)=>disposed||clock.inspect().paused?{ok:false as const,reason:'stale' as const}:prepareZebraGrant(state,q),

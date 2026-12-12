@@ -1,0 +1,51 @@
+/* Shared by phone and desktop. Use real buttons for plots, including previews of locked land. */
+section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] {
+    margin-block:10px;
+    container-type:inline-size;
+}
+section[data-play-entry] [data-park-panel][data-open] ~ fieldset {display:none}
+section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] :is([data-park-toggle],[data-park-buy]) {
+    width:100%;
+    color:#fff9dc;
+    background:#205843;
+    border-color:#326048;
+    font-size:14px;
+}
+section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [data-park-toggle][aria-expanded="true"] {
+    background:#f0ebcb;
+    color:#365337;
+}
+[data-park-panel] .park-grid {
+    --gap:4px;
+    display:grid;
+    max-width:340px;
+    margin:auto;
+    gap:var(--gap);
+    grid-template-columns:repeat(4,minmax(0,1fr));
+}
+section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [data-park-parcel] {
+    background:#e2eee2;
+    min-width:0;
+    padding:4px 0;
+    color:#315443;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:3px;
+    border-color:#bed5c0;
+}
+section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [data-land="owned"] {
+    background:#387754;
+    color:#fff;
+}
+section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [data-land="far"] {
+    background:#eef2f1;
+    border-style:dashed;
+    color:#5e6a62;
+}
+section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [aria-pressed="true"] {
+    box-shadow:inset 0 0 0 2px #ad5c1f;
+    color:#673d1d;
+    background:#ffe394;
+}

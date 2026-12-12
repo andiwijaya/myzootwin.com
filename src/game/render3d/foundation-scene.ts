@@ -71,6 +71,9 @@ import type {ConservationGrantQuote} from '../economy/conservation-grant.ts';
 import { createPlacementPreview } from './placement-preview.ts';
 import { createScenePicker } from './scene-picking.ts';
 import { BufferGeometry, Group, OrthographicCamera, Scene, SRGBColorSpace, WebGLRenderer, type Material } from 'three';
+import { createParkLandscape,parcelFrame } from './park-landscape.ts';
+import { mountParkPanel,type ParkCommit } from '../../game-entry/park-panel.ts';
+import type { Survey } from '../park/land.ts';
 import { createTropicalDiorama } from './tropical-diorama.ts';
 import { mountCameraControls } from './camera-controls.ts';
 import {createHabitatRenderMask,habitatForSelection,habitatKind,habitatFocusArea,habitatFocusBounds,habitatUndoAllowed,type FocusHabitat,type HabitatFocusView} from './habitat-focus.ts';
@@ -151,7 +154,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   function enterHabitatFocus(id?:string){
     if(disposed||lost||grantBusy||macaw?.view().active||!diorama)return;
     const world=simulation.worldSnapshot(),home=id?world.habitats.find(h=>h.id===id):habitatForSelection(world,picker?.selection()??null);if(!home)return;
-    cancelFocusPreviews();focusedHabitat=home;refreshPixelRatio();focusWorld=world;focusWorldRevision='';habitatMask.set(home,world);controls?.setHabitatView({bounds:habitatFocusBounds(home,world,diorama.catalog),area:habitatFocusArea(home,world)});picker?.setFilter((identity,point)=>habitatMask.allows(identity,focusWorld!,point));picker?.clear();lighting?.invalidate();announceHabitatFocus();updateRunning();render();
+    parkPanel?.close();cancelFocusPreviews();focusedHabitat=home;refreshPixelRatio();focusWorld=world;focusWorldRevision='';habitatMask.set(home,world);controls?.setHabitatView({bounds:habitatFocusBounds(home,world,diorama.catalog),area:habitatFocusArea(home,world)});picker?.setFilter((identity,point)=>habitatMask.allows(identity,focusWorld!,point));picker?.clear();lighting?.invalidate();announceHabitatFocus();updateRunning();render();
   }
   let macaw:ReturnType<typeof createMacawStudio>|undefined;
   let lighting:ReturnType<typeof createSanctuaryLighting>|undefined;
@@ -306,6 +309,23 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   delete host.dataset.commonEngineVersion;
   const simulation = createSimulation(options.stateStore?.read(),options.stateStore?.readEditor(),options.createClock);
   const parkEnabled='park' in simulation.snapshot();
+  let parkPanel:ReturnType<typeof mountParkPanel>,meadow:ReturnType<typeof createParkLandscape>|undefined;
+  const landBlocked=()=>disposed||lost||paused||grantBusy||assetsWaiting||document.hidden||macaw?.view().active?'paused' as const:
+    !options.stateStore?.canCommit?.()?'storage' as const:null;
+  async function buyLand(offer:Survey):Promise<ParkCommit>{
+    const failure=landBlocked();
+    if(failure)return failure;
+    const prepared=simulation.prepareLand(offer);
+    if(!prepared.ok)return 'stale';
+    if(!options.stateStore?.commitCandidate)return 'storage';
+    grantBusy=true;updateRunning();
+    try{
+      const committed=await options.stateStore.commitCandidate(prepared.state,{tick:prepared.state.tick,command:offer.command});
+      if(!committed||disposed||!simulation.acceptCommittedLand(committed,offer))return 'storage';
+      saveSession();return 'ok';
+    }catch{return 'storage'}
+    finally{grantBusy=false;if(!disposed){updateRunning();announceEdit();render()}}
+  }
   const viewReadKeys=new Map<string,string>();
   function viewChanged(name:string,frame:ReturnType<typeof simulation.inspect>,extra:unknown[]=[]){
     const key=JSON.stringify([frame.tick,frame.commandRevision,frame.editorRevision,paused,lost,grantBusy,options.stateStore?.canCommit?.(),simulation.localeView(),...extra]);
@@ -521,8 +541,12 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       birdsDirty=true;careDirty=true;lighting?.invalidate();
     }
     lighting?.setLowGraphics(policy.low);diorama?.setLowGraphics(policy.low);surroundings?.setLowGraphics(policy.low);visitors?.setVisibleCap(policy.low?1:3);
+    if(meadow){
+      parkPanel?.refresh();
+      meadow.update(simulation.landView().owned,parkPanel?.selection()??null);
+    }
     if (surroundings){
-      surroundings.group.visible = worldLayer.visible;
+      surroundings.group.visible = worldLayer.visible&&!meadow?.expanded();
       surroundings.setDaylight(sky.night,sky.warmth,sky.cloud);
     }
     const night=worldLayer.visible?sky.night:0;
@@ -642,6 +666,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     zebraCarePreview?.setEnabled(!shouldPause&&!model?.active&&!foodPreview&&!waterPreview&&!perchPreview);
     elephantCarePreview?.setEnabled(!shouldPause&&!model?.active&&!foodPreview&&!waterPreview&&!perchPreview);
     const stopped=shouldPause||assetsWaiting||Boolean(model?.active&&model.motionPaused);macaw?.setRunning(!stopped);
+    parkPanel?.refresh();
     if (stopped) loop.stop();
     else loop.start();
   }
@@ -694,6 +719,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     safe(()=>feeder?.dispose());safe(()=>waterStation?.dispose());safe(()=>restKit?.dispose());
     safe(()=>birds?.dispose());safe(()=>visitors?.dispose());
     safe(()=>lighting?.dispose());
+    safe(()=>parkPanel?.dispose());safe(()=>meadow?.dispose());
     safe(()=>surroundings?.dispose());
     delete host.dataset.landscapeReady;delete host.dataset.residentDetail;
     delete host.dataset.birdModels;
@@ -770,11 +796,25 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     elephantCarePreview=createElephantCarePreview(()=>simulation.worldSnapshot(),camera,()=>canvas.getBoundingClientRect(),{command:()=>simulation.commandRevision(),defaultCell:kind=>simulation.defaultElephantCareCell(kind),validate:(kind,cell)=>simulation.elephantCarePlacementView(kind,cell),commit:quote=>{const result=simulation.placeElephantCare(quote);if(result.ok){careFailure=null;careResult='placed';saveSession();announceEdit();}else careFailure=result.reason;return result;}},()=>{careDirty=true;announceElephantCare();});
     giraffePreview=createGiraffeCarePreview(()=>simulation.worldSnapshot(),camera,()=>canvas.getBoundingClientRect(),{command:()=>simulation.commandRevision(),defaultCell:kind=>simulation.defaultGiraffeCareCell(kind),validate:(kind,cell)=>simulation.validateGiraffeCarePlacement(kind,cell),commit:quote=>{const result=simulation.placeGiraffeCare(quote);if(result.ok){giraffeFailure=null;saveSession();}else giraffeFailure=result.reason;return result;}},()=>{careDirty=true;announceGiraffe();});
     lionPreview=createLionCarePreview(()=>simulation.worldSnapshot(),camera,()=>canvas.getBoundingClientRect(),{command:()=>simulation.commandRevision(),defaultCell:kind=>simulation.defaultLionCareCell(kind),validate:(kind,cell)=>simulation.validateLionCarePlacement(kind,cell),commit:quote=>{const result=simulation.placeLionCare(quote);if(result.ok){lionFailure=null;saveSession();}else lionFailure=result.reason;return result;}},()=>{careDirty=true;announceLion();});
-    controls=mountCameraControls(host,canvas,camera,diorama.bounds,initialWorld,point=>{if(!macaw?.view().active){if(zebraCarePreview?.view().active)zebraCarePreview.pick(point);else if(giraffePreview?.view().active)giraffePreview.pick(point);else if(lionPreview?.view().active)lionPreview.pick(point);else if(elephantCarePreview?.view().active)elephantCarePreview.pick(point);else if(placement?.active())placement.pick(point);else picker?.pick(point,identity=>{const home=habitatForSelection(focusWorld??simulation.worldSnapshot(),identity);return !!home&&!host.dispatchEvent(new CustomEvent('scene-habitat-tap',{bubbles:true,cancelable:true,detail:{habitatId:home.id}}));});}},()=>zebraCarePreview?.view().active?zebraCarePreview.cancel():giraffePreview?.view().active?giraffePreview.cancel():lionPreview?.view().active?lionPreview.cancel():elephantCarePreview?.view().active?elephantCarePreview.cancel():placement?.active()?placement.command('cancel'):focusedHabitat?(exitHabitatFocus(),render()):picker?.clear(),{requestFrame:()=>loop.requestFrame(),onTapStart:point=>picker?.prepareTap(point)});
+    if(parkEnabled){
+      meadow=createParkLandscape(initialWorld);
+      worldLayer.add(meadow.group);
+      if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
+        view:simulation.landView,blocked:landBlocked,buy:buyLand,
+        focus(id){
+          if(disposed||lost)return;
+          if(id!==null){exitHabitatFocus();cancelFocusPreviews();picker?.clear()}
+          controls?.setHabitatView(id===null?null:parcelFrame(id,initialWorld));
+          lighting?.invalidate();updateRunning();render();
+        }
+      });
+    }
+    controls=mountCameraControls(host,canvas,camera,diorama.bounds,initialWorld,point=>{if(parkPanel?.active())return;if(!macaw?.view().active){if(zebraCarePreview?.view().active)zebraCarePreview.pick(point);else if(giraffePreview?.view().active)giraffePreview.pick(point);else if(lionPreview?.view().active)lionPreview.pick(point);else if(elephantCarePreview?.view().active)elephantCarePreview.pick(point);else if(placement?.active())placement.pick(point);else picker?.pick(point,identity=>{const home=habitatForSelection(focusWorld??simulation.worldSnapshot(),identity);return !!home&&!host.dispatchEvent(new CustomEvent('scene-habitat-tap',{bubbles:true,cancelable:true,detail:{habitatId:home.id}}));});}},()=>zebraCarePreview?.view().active?zebraCarePreview.cancel():giraffePreview?.view().active?giraffePreview.cancel():lionPreview?.view().active?lionPreview.cancel():elephantCarePreview?.view().active?elephantCarePreview.cancel():placement?.active()?placement.command('cancel'):focusedHabitat?(exitHabitatFocus(),render()):picker?.clear(),{requestFrame:()=>loop.requestFrame(),onTapStart:point=>picker?.prepareTap(point)});
     host.addEventListener('camera-view-change',onCameraView);
     if(gameRoot&&typeof MutationObserver!=='undefined'){
       let lastMode='';
       modeObserver=new MutationObserver(()=>{
+        if(gameRoot.dataset.hudTab!=='build'||gameRoot.dataset.zooToolsOpen==='false')parkPanel?.close();
         const mode=gameRoot.dataset.hudTab+'|'+gameRoot.dataset.zooToolsOpen;
         if(lastMode!==mode){lastMode=mode;onCameraView();}
       });
@@ -850,7 +890,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       saveSession();render();return true;
     },
     birds:command=>{if(!focusAllows('macaw-aviary')||disposed||paused||grantBusy||lost||document.hidden||macaw?.view().active)return;controls?.setEnabled(false);controls?.setEnabled(true);placement?.command('cancel');zebraCarePreview?.cancel();if(simulation.birds(command)){if(command==='welcome')birds?.welcomed(simulationTimeMs);picker?.clear();saveSession();render();announceEdit();}},
-    studio:(command,value)=>{if(disposed||paused||grantBusy||lost||document.hidden)return;try{if(command==='open'){exitHabitatFocus();perchPreview=false;perchPreviewHabitat=null;perchDirty=true;waterPreview=false;waterPreviewHabitat=null;waterDirty=true;foodPreview=false;foodPreviewHabitat=null;foodDirty=true;placement?.command('cancel');zebraCarePreview?.cancel();elephantCarePreview?.cancel();lionPreview?.cancel();giraffePreview?.cancel();picker?.clear();}macaw?.command(command,value);}catch{onFailure('render');}},
+    studio:(command,value)=>{if(disposed||paused||grantBusy||lost||document.hidden)return;try{if(command==='open'){parkPanel?.close();exitHabitatFocus();perchPreview=false;perchPreviewHabitat=null;perchDirty=true;waterPreview=false;waterPreviewHabitat=null;waterDirty=true;foodPreview=false;foodPreviewHabitat=null;foodDirty=true;placement?.command('cancel');zebraCarePreview?.cancel();elephantCarePreview?.cancel();lionPreview?.cancel();giraffePreview?.cancel();picker?.clear();}macaw?.command(command,value);}catch{onFailure('render');}},
     camera: value => controls?.command(value),
     clearSelection:()=>picker?.clear(),
     beginElephantCare:kind=>{

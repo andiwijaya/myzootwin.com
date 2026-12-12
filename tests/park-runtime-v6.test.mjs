@@ -1,3 +1,4 @@
+import { acquire,buy } from './helpers/park-land.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialState } from '../src/game/core/initial-state.ts';
@@ -22,7 +23,6 @@ test('checkpoint input stays strict despite the in-memory park extension',()=>{
 test('beginning a new career, paying for paths, claiming Q01 and reloading preserve the exact park and currency',()=>{
     const codec=parkCodec('career');
     const decoded=codec.prepare(createInitialState());
-    decoded.park.parcels=[0,1,4,5];
     decoded.park.nextOperation=10;
     const sim=createSimulation(decoded);
     try{
@@ -35,13 +35,17 @@ test('beginning a new career, paying for paths, claiming Q01 and reloading prese
         assert.equal(i,5);
         assert.ok(sim.claimMission({id:'Q01',command:sim.commandRevision()}).ok);
         assert.equal(sim.snapshot().currency,1145);
+        const savedLand=buy(sim,[1,4,5]);
+        assert.equal(savedLand.currency,985);
+        assert.deepEqual(savedLand.park.parcels,[0,1,4,5]);
+        assert.equal(savedLand.park.nextOperation,13);
         sim.birds('welcome');
         for(let i=0;i<6;i++)sim.advance(100);
         sim.setPaused(true);
         const frozen=sim.snapshot(),wire=codec.serialize(frozen);
         sim.advance(60_000);
         assert.equal(codec.serialize(sim.snapshot()),wire);
-        assert.deepEqual(frozen.park,decoded.park);
+        assert.deepEqual(frozen.park,savedLand.park);
         assert.equal(frozen.animals.filter(a=>a.position).length,2);
         const reopened=codec.parse(wire);
         assert.ok(reopened.ok);
@@ -88,7 +92,7 @@ test('V6 Common Engine and native agree on care, time partitions, suspended fram
     const source=readBaselineStates().find(f=>f.id==='v1-midQ02').state;
     const codec=parkCodec('career');
     const seed=codec.parse(JSON.stringify(source)).value;
-    seed.park.parcels=[0,1,5,9];
+    Object.assign(seed,acquire(seed,[1,5,9]));
     const native=createSimulation(seed);
     const engine=createSimulation(seed,undefined,createCommonEngineClock);
     try{
