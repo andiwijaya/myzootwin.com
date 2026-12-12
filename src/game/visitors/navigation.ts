@@ -1,3 +1,4 @@
+import {guardian} from '../park/parties.ts';
 import {visitTargetForState,selectVisitTarget} from './graph.ts';
 import {admitTicket} from '../economy/tickets.ts';
 import {VISITOR_STEP,visitorCell,visitorPaths,visitorRoute} from './graph.ts';
@@ -72,7 +73,8 @@ export function stepJourneys(s:RuntimeState,allow?:(s:RuntimeState,next:Point)=>
  if(s.visitorFlow.open&&target&&!s.visitors.some(ownsCorridor)){
   const centerGuest=s.visitors.find(v=>v.arrival?.slot===1&&!v.journey),eligible=s.visitors.filter(v=>v.phase==='queued').sort((a,b)=>a.arrival!.serial-b.arrival!.serial);
   const chosen=centerGuest?undefined:eligible.find(v=>v.arrival!.slot===1)??eligible[0];
-  const assigned=chosen?selectVisitTarget(s):null;if(chosen&&assigned){chosen.journey!.habitatId=assigned.habitatId;chosen.journey!.startedTick=s.tick;setRoute(chosen,assigned.route.map(p=>({...p})),'entering');}
+  const family=chosen?.arrival&&guardian(s,chosen.arrival.serial);
+  const assigned=family&&visitTargetForState(s,family.habitat)|| (chosen?selectVisitTarget(s):null);if(chosen&&assigned){chosen.journey!.habitatId=assigned.habitatId;chosen.journey!.startedTick=s.tick;setRoute(chosen,assigned.route.map(p=>({...p})),'entering');}
  }
  return viewed;
 }

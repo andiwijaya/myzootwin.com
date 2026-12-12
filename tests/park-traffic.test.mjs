@@ -140,7 +140,7 @@ test('a controlled burst protects both ends, the full queue, crossing lanes and 
     }
     assert.ok(minimum>=.18,String(minimum));
     assert.ok(full&&paired);
-    assert.deepEqual(phases,new Set(['approach','watch','walk','line','serve','home']));
+    assert.deepEqual(phases,new Set(['approach','watch','walk','line','serve','home','meet']));
     assert.equal(visitView(s).actors.length,0);
     assert.equal(s.visitors.length,0);
     assert.equal(seen.size,s.admissions.length);

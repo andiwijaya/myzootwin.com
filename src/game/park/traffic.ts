@@ -4,7 +4,7 @@ import {sameCell,step,tag} from './catalog.ts';
 import {findWay,lanes,type Network} from './paths.ts';
 
 export const EDGE_TICKS=12,MAX_PARK_GUESTS=100;
-export const WATCH=4,SEAT=5,LINE=6;
+export const WATCH=4,SEAT=5,LINE=6,MEET=7;
 export const WAIT_LIMIT=120,TOUR_LIMIT=2400;
 export const slotKey=(p:Point,lane:number)=>tag(p)+'/'+lane;
 export type Book=Map<string,number>&{guests:ParkGuest[]};
@@ -76,6 +76,11 @@ const offset=[
 ] as const;
 type Motion=Pick<ParkGuest,'at'|'lane'|'next'|'toLane'|'progress'>;
 export function streetPosition(v:Motion,future=0){
+    if(v.lane>=MEET){
+        // Waiting bays beside the entrance, clear of both gate lanes.
+        const slot=v.lane-MEET;
+        return {x:v.at.x-.3-slot%19*.308,z:v.at.z+.24+Math.floor(slot/19)*.263};
+    }
     const [ax,az]=offset[v.lane],next=v.next??v.at,[bx,bz]=offset[v.next?v.toLane:v.lane];
     const t=Math.min(1,(v.progress+future)/EDGE_TICKS);
     return {x:v.at.x+.5+ax+(next.x+bx-v.at.x-ax)*t,

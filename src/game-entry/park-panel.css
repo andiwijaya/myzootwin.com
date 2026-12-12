@@ -108,3 +108,12 @@ section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-pa
 [data-park-editor] input {border:1px solid #bbc8b2;background:#fffef7;color:#164b39;padding:4px;font-size:16px;width:4em;min-height:44px;border-radius:8px;flex:auto}
 [data-park-editor] select {width:100%}
 section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] p[data-park-hint]:not([data-issue=""]) {color:#933418;font-weight:700}
+
+[data-park-history] {padding:10px 12px;background:#f4f6e9;border:1px solid #d4dec7;border-radius:12px;margin-block:8px;min-width:0}
+[data-park-history] h4 {margin:0 0 6px;font-size:15px}
+[data-park-history] p {margin:5px 0;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+[data-park-history] [data-park-roster] {width:100%;max-width:100%;font-size:16px;min-height:44px;color:#204938;background:#fffef7;border:1px solid #bbc8b2;border-radius:8px}
+[data-guest-thought] {background:#fffdf3;padding:7px 9px;border-left:3px solid #9ba75c;border-radius:3px 9px 9px 3px}
+[data-guest-needs] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}
+[data-guest-needs] label {display:grid;grid-template-columns:1fr;min-width:0;font-size:12px}
+[data-guest-needs] meter {width:100%;height:12px}

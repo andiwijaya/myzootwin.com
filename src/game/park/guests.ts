@@ -6,20 +6,22 @@ import {admissionProofs,totals} from '../economy/journal.ts';
 import {TICKET_RULES} from '../economy/tickets.ts';
 import {bridge,dimensions,front,safe,sameCell,shape,step,tag,type Lot} from './catalog.ts';
 import {lanes,network,pathMask,type Network} from './paths.ts';
-import {amenities,amenityList,benefit,condition,isAmenity,receive,validCondition,type Amenity,type Vitals} from './amenities.ts';
+import {amenities,amenityList,benefit,isAmenity,receive,validCondition,type Amenity,type Vitals} from './amenities.ts';
 
 import {visitTargetsForState,visitorCell} from '../visitors/graph.ts';
 import {look,faceHabitat,interrupt} from './observation.ts';
 import {
-    EDGE_TICKS,MAX_PARK_GUESTS,WAIT_LIMIT,TOUR_LIMIT,SEAT,WATCH,LINE,
+    EDGE_TICKS,MAX_PARK_GUESTS,WAIT_LIMIT,TOUR_LIMIT,SEAT,WATCH,LINE,MEET,
     reservations,slotKey,changeBay,goTo,advanceEdge,streetPosition,type Book
 } from './traffic.ts';
 
+import {appeal,homeReasons,joinParty,needsTick,profileFor,roleOf,thought,validParty,type Reason,type Role} from './parties.ts';
 export { EDGE_TICKS } from './traffic.ts';
-type Phase='approach'|'watch'|'walk'|'line'|'serve'|'home';
+type Phase='approach'|'watch'|'walk'|'line'|'serve'|'home'|'meet';
 export interface ParkGuest {
     serial:number;paid:number;started:number;habitat:string;animal:number;
     occupied:number;welfare:number;wait:number;lane:number;toLane:number;
+    party:number;wallet:number;reason:Reason|null;
     at:Point;next:Point|null;progress:number;direction:number;
     phase:Phase;lot:number;elapsed:number;needs:Vitals;score:number;
 }
@@ -30,29 +32,38 @@ export const guestId=(v:ParkGuest)=>'arrival-'+v.serial;
 type Stand=Lot & {kind:Amenity};
 export function isStand(l:Lot):l is Stand{return isAmenity(l.kind)}
 export const standFor=(p:ParkState,v:ParkGuest)=>p.layout?.lots.find((l):l is Stand=>l.id===v.lot&&isStand(l));
-export function pickStop(p:ParkState,v:Vitals){
+export function pickStop(p:ParkState,v:Vitals,role?:Role){
     const reserved=(l:Stand)=>p.flow?.guests.filter(g=>g.lot===l.id).length??0;
     const available=p.layout?.lots.filter(isStand).filter(l=>!l.closed&&benefit(v,l.kind)>0&&reserved(l)<2);
     if(!available?.length)return;
     const popularity=(l:Stand)=>p.flow?.usage.find(u=>u.kind===l.kind)?.count??0;
-    return available.sort((a,b)=>reserved(a)-reserved(b)||popularity(a)-popularity(b)||a.id-b.id)[0];
+    return available.sort((a,b)=>reserved(a)-reserved(b)||appeal(v,role,b.kind)-appeal(v,role,a.kind)||popularity(a)-popularity(b)||a.id-b.id)[0];
 }
 function welcome(s:RuntimeState,p:ParkState,v:Visitor){
     if(!v.arrival||!v.journey?.habitatId||v.entry?.status!=='paid'||v.entry.tick!==s.tick)return;
     const flow=p.flow??=initial(),next=visitorCell(v);
+    const plans=joinParty(s,v.arrival.serial);
+    if(profileFor(v.arrival.serial)==='family')s.visitorFlow.cooldownTicks=Math.min(8,s.visitorFlow.cooldownTicks);
     flow.entered++;
     flow.guests.push({
         serial:v.arrival.serial,paid:v.entry.tick,started:s.tick,habitat:v.journey.habitatId,
         animal:0,occupied:0,welfare:0,wait:0,lane:0,toLane:0,
         at:{...s.world.gate},next,progress:EDGE_TICKS/2,direction:next.z<s.world.gate.z?0:2,
-        phase:'approach',lot:0,elapsed:0,needs:condition(46),score:0
+        phase:'approach',lot:0,elapsed:0,...plans,reason:null,score:0
     });
     s.visitors=s.visitors.filter(other=>other!==v);
 }
 function setPhase(v:ParkGuest,phase:Phase){
     v.phase=phase;v.wait=v.occupied=v.welfare=v.elapsed=0;
 }
-function returnHome(v:ParkGuest){setPhase(v,'home');v.lot=0}
+function returnHome(v:ParkGuest,reason:Reason){setPhase(v,'home');v.lot=0;v.reason=reason}
+function departure(p:ParkState,v:Vitals):Reason{
+    const sites=p.layout?.lots.filter(isStand);
+    if(!sites?.length)return 'noService';
+    const open=sites.filter(l=>!l.closed);
+    if(!open.length)return 'closed';
+    return open.some(l=>benefit(v,l.kind))?'full':'satisfied';
+}
 function serve(flow:Flow,v:ParkGuest,stand:Stand){
     if(++v.elapsed<amenities[stand.kind].duration)return;
     const gain=receive(v.needs,stand.kind);
@@ -61,7 +72,7 @@ function serve(flow:Flow,v:ParkGuest,stand:Stand){
         if(!stats){stats={kind:stand.kind,count:0,gain:0};flow.usage.push(stats)}
         stats.count++;stats.gain+=gain;v.score=Math.min(100,v.score+gain);
     }
-    returnHome(v);
+    returnHome(v,'refreshed');
 }
 
 function queue(flow:Flow,v:ParkGuest,book:Book){
@@ -86,30 +97,31 @@ export function stepParkVisits(s:RuntimeState):Viewed[]{
     const targets=new Map(needTargets?visitTargetsForState(s).map(t=>[t.habitatId,t.cell]):[]);
     const done=new Set<number>();
     for(const v of f.guests){
-        if(v.paid===s.tick)continue;
+        if(v.paid===s.tick||v.phase==='meet'||done.has(v.serial))continue;
+        needsTick(v,s.tick);
         const target=targets.get(v.habitat);
         const observing=v.phase==='watch'||v.phase==='approach';
         if(v.phase!=='home'&&v.phase!=='serve'&&(!s.visitorFlow.open||v.wait>=WAIT_LIMIT||
             s.tick-v.started>=TOUR_LIMIT||observing&&!target)){
             interrupt(s,v,!s.visitorFlow.open?'closed':!target&&observing?'access-lost':'time-limit');
-            returnHome(v);
+            returnHome(v,!s.visitorFlow.open?'closed':!target&&observing?'lost':'expired');
         }
         if(v.next){advanceEdge(v,book);continue}
         if(v.phase==='watch'){
             if(!target||!sameCell(v.at,target)){
-                interrupt(s,v,'access-lost');returnHome(v);continue;
+                interrupt(s,v,'access-lost');returnHome(v,'lost');continue;
             }
             const result=look(s,v);
             if(!result)continue;
             viewed.push(result);
-            const stop=pickStop(p,v.needs);
+            const stop=pickStop(p,v.needs,roleOf(v));
             if(stop){v.lot=stop.id;setPhase(v,'walk')}
-            else returnHome(v);
+            else returnHome(v,departure(p,v.needs));
             continue;
         }
         const site=standFor(p,v);
         if(v.phase==='serve'&&site){serve(f,v,site);continue}
-        if(site?.closed){returnHome(v);continue}
+        if(site?.closed){returnHome(v,'closed');continue}
         const goal=v.phase==='approach'&&target?target:site?front(site):nav.gate;
         if(!sameCell(v.at,goal)){
             if(!goTo(v,goal,nav,book))v.wait++;
@@ -119,6 +131,17 @@ export function stepParkVisits(s:RuntimeState):Viewed[]{
         }else if(site){
             if(!queue(f,v,book))v.wait++;
         }else{
+            const companion=v.party?f.guests.find(g=>g.serial!==v.serial&&g.party===v.party):null;
+            if(companion&&companion.phase!=='meet'){
+                for(let lane=MEET;lane<MEET+MAX_PARK_GUESTS/2;lane++){
+                    if(changeBay(v,lane,book)){setPhase(v,'meet');break}
+                }
+                continue;
+            }
+            if(companion){
+                book.delete(slotKey(companion.at,companion.lane));
+                done.add(companion.serial);
+            }
             book.delete(slotKey(v.at,v.lane));
             done.add(v.serial);
         }
@@ -155,13 +178,18 @@ export function validFlow(core:ZooSaveV5,park:ParkState){
     };
     const inUse=new Map<number,number>();
     for(const v of f.guests){
-        if(!shape(v,'animal,at,direction,elapsed,habitat,lane,lot,needs,next,occupied,paid,phase,progress,score,serial,started,toLane,wait,welfare')||
+        if(!shape(v,'animal,at,direction,elapsed,habitat,lane,lot,needs,next,occupied,paid,party,phase,progress,reason,score,serial,started,toLane,wait,wallet,welfare')||
             !safe(v.serial,1,core.visitorFlow.nextSerial-1)||!safe(v.paid,0,core.tick)||!safe(v.started,v.paid,core.tick)||
             !safe(v.animal,0,100)||!safe(v.score,0,100)||!validCondition(v.needs)||!safe(v.direction,0,3)||
             typeof v.habitat!=='string'||!/^[-a-z0-9]{1,48}$/.test(v.habitat)||
             !validPoint(v.at,nav)||!safe(v.progress,0,EDGE_TICKS-1)||!safe(v.elapsed)||!safe(v.lot)||
-            !['approach','watch','walk','line','serve','home'].includes(v.phase))return false;
-        if(v.started!==v.paid||!safe(v.lane,0,LINE)||!safe(v.toLane,0,3)||!safe(v.wait,0,core.tick)||
+            !['approach','watch','walk','line','serve','home','meet'].includes(v.phase))return false;
+        if(!validParty(v,f.guests))return false;
+        if(v.phase==='meet'){
+            if(v.next||!sameCell(v.at,nav.gate)||!safe(v.lane,MEET,MEET+MAX_PARK_GUESTS/2-1))return false;
+        }else if(!safe(v.lane,0,LINE))return false;
+        if(v.phase==='home'||v.phase==='meet'?v.reason===null||!homeReasons.includes(v.reason):v.reason!==null)return false;
+        if(v.started!==v.paid||!safe(v.toLane,0,3)||!safe(v.wait,0,core.tick)||
             !safe(v.occupied,0,v.elapsed)||!safe(v.welfare,0,v.occupied*10000)||!claim(v.at,v.lane)||
             v.lane<WATCH&&v.lane>=lanes(nav,v.at)*2)return false;
         if(ids.has(guestId(v)))return false;
@@ -211,7 +239,7 @@ export function visitView(s:RuntimeState){
             heading:Math.PI-v.direction*Math.PI/2,height:span ? .173 : .086,
             site:site?{id:site.id,kind:site.kind,x:site.x+width/2,z:site.z+depth/2,turn:site.turn}:null,
             use:served?v.elapsed/amenities[served.kind].duration:0,
-            needs:{...v.needs}
+            needs:{...v.needs},role:roleOf(v),party:v.party,wallet:v.wallet,thought:thought(v,site?.kind)
         };
     });
     return {entered:f?.entered??0,departed:f?.departed??0,usage:f?structuredClone(f.usage):[],actors};
@@ -223,7 +251,7 @@ export function countVisitors(s:RuntimeState,view:ArrivalView){
     if(s.park)view.capacity+=MAX_PARK_GUESTS;
     if(!guests?.length)return view;
     for(const v of guests){
-        const site=standFor(s.park!,v),done=v.phase==='home',id=guestId(v);
+        const site=standFor(s.park!,v),done=v.phase==='home'||v.phase==='meet',id=guestId(v);
         const activity=site?amenities[site.kind]:null;
         view.active++;
         view.ids.push(id);

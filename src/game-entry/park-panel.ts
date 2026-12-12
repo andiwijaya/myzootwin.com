@@ -1,3 +1,4 @@
+import { profiles } from '../game/park/parties.ts';
 import { amenities } from '../game/park/amenities.ts';
 import { catalog } from '../game/park/catalog.ts';
 import type { VisitView } from '../game/park/guests.ts';
@@ -80,28 +81,73 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     history.dataset.parkHistory='';
     history.hidden=true;
     visitorPane?.prepend(history);
-    let summaryKey='';
+    const guestTitle=appendControl('h4',history),roster=appendControl('select',history);
+    roster.dataset.parkRoster='';
+    const personal=appendControl('div',history);
+    const facts=appendControl('p',personal),quote=appendControl('p',personal);
+    quote.dataset.guestThought='';
+    const grades=appendControl('p',personal),gauges=appendControl('div',personal);
+    gauges.dataset.guestNeeds='';
+    const rows=Array.from({length:6},()=>{
+        const row=appendControl('label',gauges),text=appendControl('span',row),level=appendControl('meter',row);
+        level.min=0;level.max=100;
+        return {text,level};
+    });
+    const record=appendControl('p',history);
+    let summaryKey='',lineup='',picked=0,latest:VisitView|undefined;
+    roster.addEventListener('change',()=>{
+        picked=Number(roster.value);if(latest)visits(latest);
+    },events);
     function visits(view:VisitView){
+        latest=view;
         const lang=root.lang==='en'?'en':'id',id=lang==='id';
-        const actor=view.actors[0],site=actor?.site;
+        const actor=view.actors.find(a=>a.serial===picked)??view.actors[0],site=actor?.site;
+        const labels=profiles,options=view.actors.map(a=>'#'+a.serial+' · '+labels[a.role][lang]+
+            (a.party?(id?' · Grup ':' · Group ')+a.party:''));
+        const list=lang+options.join('/');
+        if(list!==lineup){
+            lineup=list;
+            roster.replaceChildren();
+            view.actors.forEach((a,i)=>{
+                const o=appendControl('option',roster);o.value=String(a.serial);o.textContent=options[i];
+            });
+        }
         const counts=view.usage.map(row=>catalog[row.kind][lang]+' × '+row.count+' (+'+row.gain+')');
         const current=actor?('#'+actor.serial+' · '+(actor.phase==='approach'?(id?'Menuju habitat':'To the habitat'):
             actor.phase==='watch'?(id?'Mengamati satwa':'Watching wildlife'):
+            actor.phase==='meet'?(id?'Titik kumpul':'Meeting point'):
             actor.phase==='line'?(id?'Mengantre':'In line'):
             site?actor.phase==='serve'?amenities[site.kind][lang]:
             (id?'Menuju ':'Visiting ')+catalog[site.kind][lang]:(id?'Pulang':'Going home'))+' · '+
-            (id?'Satwa ':'Wildlife ')+actor.animal+' · '+(id?'Fasilitas +':'Facilities +')+actor.score):'';
-        const key=[lang,current,...counts].join('/');
+            (id?'Satwa ':'Wildlife ')+(actor.phase==='approach'||actor.phase==='watch'?'…':actor.animal)+' · '+
+            (id?'Fasilitas +':'Facilities +')+actor.score):'';
+        const key=[lang,list,current,actor?.wallet,actor?.thought[0],...Object.values(actor?.needs??{}),...counts].join('/');
         if(summaryKey===key)return;
         summaryKey=key;
         log.hidden=!current;log.textContent=current;
         log.dataset.phase=actor?.phase??'';
         history.hidden=!current&&!counts.length;
-        history.replaceChildren();
+        roster.hidden=personal.hidden=!actor;
+        record.hidden=!counts.length;
         if(history.hidden)return;
-        appendControl('h4',history).textContent=id?'Kunjungan taman':'Park visits';
-        if(current)appendControl('p',history).textContent=current;
-        if(counts.length)appendControl('p',history).textContent=(id?'Pemakaian dan manfaat · ':'Use and benefit · ')+counts.join(' · ');
+        guestTitle.textContent=(id?'Kunjungan taman':'Park visits')+' · '+view.actors.length;
+        roster.setAttribute('aria-label',id?'Ikuti kabar tamu':'Follow a visitor');
+        if(actor){
+            roster.value=String(actor.serial);
+            const pref=catalog[profiles[actor.role].favourite][lang];
+            facts.textContent=actor.wallet+' ZC · '+(id?'Favorit ':'Favourite ')+pref;
+            quote.textContent='“'+actor.thought[id?0:1]+'”';
+            grades.textContent=current;
+            const n=actor.needs;
+            const names=id?['Lapar','Haus','Energi','Bahagia','Nyaman','Hiburan']:
+                ['Hunger','Thirst','Energy','Happiness','Comfort','Fun'];
+            [100-n.satiety,100-n.hydration,n.energy,n.joy,n.comfort,n.fun].forEach((v,i)=>{
+                const row=rows[i];
+                row.text.textContent=names[i]+' '+v;
+                row.level.value=v;row.level.low=25;row.level.high=75;row.level.optimum=i<2?0:100;
+            });
+        }
+        if(counts.length)record.textContent=(id?'Pemakaian dan manfaat · ':'Use and benefit · ')+counts.join(' · ');
     }
     function refresh(){
         const view=hooks.view(),lang=root.lang==='en'?'en':'id',c=copy[lang];
