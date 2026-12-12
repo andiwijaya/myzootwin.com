@@ -1,3 +1,6 @@
+import {parkRuntime} from '../persistence/save-v6.ts';
+import {validAnimalNames,type AnimalName} from './park-state.ts';
+import {careOffer,prepareCareOffer,type CareChoice,type CareOffer} from '../economy/macaw-starter.ts';
 import {zooOverview} from './zoo-overview.ts';
 import{prepareZebraEdit,type ZebraEditRequest}from'../economy/zebra-editing.ts';
 import{zebraWelfareExplanation}from'../animals/zebras/welfare.ts';
@@ -37,6 +40,7 @@ import {elephantCareView,elephantCareSnapshot,defaultElephantCareCell,validateEl
 import {elephantResidentsView,prepareElephantWelcome} from '../animals/elephants/residents.ts';
 import {elephantHabitatView,prepareElephantConstruction} from '../economy/elephant-construction.ts';
 import {isVisualSettings} from './visual-settings.ts';
+import {quoteStarter,alternativeStarter,prepareStarter,type StarterQuote} from '../economy/starter.ts';
 import {firstMissionGuide} from '../missions/onboarding.ts';
 import {MISSION_RULES,evaluateMissions as evaluateMacawMissions,missionView,claimMission,type MissionQuote} from '../missions/engine.ts';
 import {recoveryView,supportTransaction,type RecoveryQuote} from '../economy/recovery.ts';
@@ -224,6 +228,46 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
       if(disposed||clock.inspect().paused)return {ok:false as const,reason:'stale' as const};const result=prepareLionRefill(state,quote);if(!result.ok)return result;state=result.state;invalidateEdit();compactNow();publish(Object.freeze({type:'lion-care-changed',resourceId:result.resourceId,tick:state.tick,gameTimeMs:state.gameTimeMs}));return {ok:true as const,resourceId:result.resourceId};
     },
     onboardingView:()=>firstMissionGuide(macawRuntimeView(state)),
+    careOffer:(choice:CareChoice)=>disposed?null:careOffer(state,editor.revision,choice),
+    prepareCareOffer:(quote:CareOffer)=>disposed||clock.inspect().paused
+      ?{ok:false as const,reason:'stale' as const}
+      :prepareCareOffer(state,editor.revision,quote),
+    acceptCommittedCareOffer(candidate:ZooSave,q:CareOffer){
+      if(disposed||candidate.schemaVersion!==5||!validateState(candidate).ok)return false;
+      const prepared=prepareCareOffer(state,editor.revision,q);
+      if(!prepared.ok)return false;
+      const next=structuredClone(candidate);
+      next.preferences={...state.preferences};
+      prepared.state.preferences={...state.preferences};
+      if(serializeZooSave(next)!==serializeZooSave(prepared.state))return false;
+      state=next;
+      invalidateEdit();
+      for(const kind of new Set(q.lines.map(line=>line.kind))){
+        const type=kind==='food'?'food-changed':kind==='water'?'water-changed':'perch-changed';
+        publish(Object.freeze({type,tick:state.tick,gameTimeMs:state.gameTimeMs}));
+      }
+      return true;
+    },
+    starterQuote:(anchor?:Point)=>disposed?null:quoteStarter(state,editor.revision,anchor),
+    starterAlternative:(q:StarterQuote)=>disposed?null:alternativeStarter(state,editor.revision,q),
+    prepareStarter:(q:StarterQuote)=>disposed||clock.inspect().paused
+      ?{ok:false as const,reason:'stale' as const}
+      :prepareStarter(state,editor.revision,q),
+    acceptCommittedStarter(candidate:ZooSave,q:StarterQuote){
+      if(disposed||candidate.schemaVersion!==5||!validateState(candidate).ok)return false;
+      const plan=prepareStarter(state,editor.revision,q);
+      if(!plan.ok)return false;
+      const next=structuredClone(candidate);
+      next.preferences={...state.preferences};
+      plan.state.preferences={...state.preferences};
+      if(serializeZooSave(next)!==serializeZooSave(plan.state))return false;
+      state=next;
+      topology=reconcilePathAccess(state.world).topology;
+      invalidateEdit();
+      if(q.habitatCost)publish(Object.freeze({type:'habitat-built',habitatId:q.habitatId,tick:state.tick,gameTimeMs:state.gameTimeMs}));
+      for(const cell of q.missing)publish(Object.freeze({type:'path-built',cell:{...cell},tick:state.tick,gameTimeMs:state.gameTimeMs}));
+      return true;
+    },
     missionView:()=>missionView(macawRuntimeView(state)),
     conservationGrantView:()=>conservationGrantView(state),
     elephantMissionView:()=>elephantMissionView(state),
@@ -323,7 +367,28 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     food(action:FoodAction,revision:number,expectedCommand?:number){if(disposed||clock.inspect().paused||!authorized(expectedCommand)||!Number.isSafeInteger(revision)||revision<0)return {ok:false as const,reason:'invalid' as const};const next=structuredClone(state),reason=macawTransaction(next,view=>foodTransaction(view,action,revision,state.economy.nextCommand));if(reason!=='ok')return {ok:false as const,reason};const resource=action==='remove'?state.world.resources.find(r=>r.kind==='food'):next.world.resources.find(r=>r.kind==='food');if(!resource)return {ok:false as const,reason:'invalid' as const};
       if(action==='remove'){const items=refundable(state,resource.id).map(r=>({kind:'refund' as const,relatedId:r.paidId,amount:r.amount}));const transaction=editLedger(state,`care-remove-${resource.kind}-${state.ledger.length}`,items);if(!transaction)return {ok:false as const,reason:'invalid' as const};next.currency=transaction.currency;next.ledger=transaction.ledger;}
       else{const fee=action==='place'?PRICES.food:PRICES.foodRefill,failure=debit(next,fee,action==='place'?'build':'supplies',`care-food-${state.ledger.length}-${action}`,resource.id);if(failure)return {ok:false as const,reason:failure==='duplicate'?'stale' as const:failure};}next.economy.nextCommand++;const checked=validateState(next);if(!checked.ok)return {ok:false as const,reason:'invalid' as const};state=reconcileWelfare(checked.value);invalidateEdit();compactNow();publish(Object.freeze({type:'food-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return {ok:true as const};},
-    birdsView:()=>birdsView(macawRuntimeView(state)),
+    birdsView:()=>{
+      const view=birdsView(macawRuntimeView(state));
+      if(state.schemaVersion===5&&parkRuntime(state)&&state.park.names){
+        for(const bird of view.birds){
+          const name=state.park.names.find(n=>n.id===bird.id);
+          if(name)bird.nickname=name.label;
+        }
+      }
+      return view;
+    },
+    renameMacaws(names:AnimalName[]){
+      if(disposed||clock.inspect().paused||state.schemaVersion!==5||!parkRuntime(state)||!validAnimalNames(names))return false;
+      const birds=macawRuntimeView(state).animals;
+      if(birds.length!==2||birds.some(b=>!b.habitatId)||names.some(n=>!birds.some(b=>b.id===n.id)))return false;
+      const kept=(state.park.names??[]).filter(n=>!birds.some(b=>b.id===n.id));
+      const labels=[...kept,...structuredClone(names)];
+      if(!validAnimalNames(labels))return false;
+      if(JSON.stringify(state.park.names??[])===JSON.stringify(labels))return true;
+      state.park.names=labels;
+      publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));
+      return true;
+    },
     birds(command:BirdCommand){
       if(disposed||clock.inspect().paused)return false;
       const next=structuredClone(state);

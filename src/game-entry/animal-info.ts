@@ -14,7 +14,7 @@ export function mountAnimalInfo(root:HTMLElement,signal:AbortSignal){
  if(list){list.setAttribute('data-zoo-animal-list','');root.querySelector('h3')?.after(list);if(panel)list.after(panel);}list?.replaceChildren();if(panel){panel.hidden=true;panel.removeAttribute('data-animal-id');}set(announcement,'');const oldAlerts=root.querySelector('[data-care-alerts]');oldAlerts?.replaceChildren();oldAlerts?.removeAttribute('data-signature');oldAlerts?.removeAttribute('lang');
  let view:BirdsView={habitat:false,placed:0,birds:[],tick:0},locale:EntryLocale='en',active=false,selected:string|null=null,lastSignature='',lastAnnouncedTick=-100;
  const nodes=new Map<string,{row:HTMLLIElement;summary:HTMLHeadingElement;status:HTMLParagraphElement;consumption:HTMLParagraphElement;button:HTMLButtonElement}>();
- const name=(b:BirdInfo)=>entryMessages[locale].birdName.replace('{n}',formatNumber(b.ordinal,locale));
+ const name=(b:BirdInfo)=>b.nickname??entryMessages[locale].birdName.replace('{n}',formatNumber(b.ordinal,locale));
  function draw(){if(!isHudToolVisible(root))return;const c=entryMessages[locale];
   for(const [id,n]of nodes)if(!view.placed||!view.birds.some(b=>b.id===id)){n.row.remove();nodes.delete(id);}
   if(!view.placed){selected=null;lastSignature='';set(announcement,'');}

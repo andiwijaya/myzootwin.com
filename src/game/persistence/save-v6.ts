@@ -34,6 +34,9 @@ export function validateSaveV6(value: unknown, slot: ParkSlot): Result {
     if (value.park.slot !== slot) return invalid('$.park.slot');
     const core = validateSaveV5(value.zoo);
     if (!core.ok) return core;
+    if (value.park.names?.some(name => !core.value.animals.some(animal => animal.id === name.id))) {
+        return invalid('$.park.names');
+    }
     if (JSON.stringify(core.value).length > MAX_SAVE_CHARS
         || JSON.stringify(value.park).length > MAX_PARK_CHARS) return large();
     return {ok:true,value:{...core.value,park:structuredClone(value.park)}};

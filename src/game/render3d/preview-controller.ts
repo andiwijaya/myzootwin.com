@@ -1,9 +1,11 @@
+import type {AnimalName} from '../core/park-state.ts';
 import type {ElephantGuideFocus} from '../missions/elephant-onboarding.ts';
 import type {ElephantPathReview} from '../economy/elephant-recovery.ts';
 import type {ElephantMissionQuote} from '../missions/elephant-missions.ts';
 import type {ElephantCareKind,ElephantCareRefillQuote} from '../animals/elephants/care-resources.ts';
 import type {ElephantCareCommand} from './elephant-care-preview.ts';
 import type {VisualSettings} from '../core/visual-settings.ts';
+import type {StarterCommand} from '../missions/starter-view.ts';
 import type {GuideCommand} from '../missions/onboarding.ts';
 import type {MissionQuote} from '../missions/engine.ts';
 import type {ConservationGrantQuote} from '../economy/conservation-grant.ts';
@@ -46,6 +48,7 @@ export interface PreviewSession {
   muted?(value:boolean):void;
   locale?(value:"en"|"id"):void;
   speed?(value:1|10):void;
+  starter?(command:StarterCommand):void;
   guide?(command:GuideCommand,revision?:number):void;
   claimMission?(quote:MissionQuote):void;
   recoveryQuote?():RecoveryQuote|undefined;
@@ -53,6 +56,7 @@ export interface PreviewSession {
   dispose(): void;
   visitors?(command:'open'|'close'|'focus'|'follow'):void;
   birds?(command:BirdCommand):void;
+  renameMacaws?(names:AnimalName[]):boolean;
   food?(command:FoodCommand,revision?:number):void;
   water?(command:FoodCommand,revision?:number):void;
   perch?(command:PerchCommand,revision?:number):void;
@@ -141,8 +145,10 @@ export function createPreviewController(load: PreviewLoader, onState: (state: Pr
     perch(command:PerchCommand,revision?:number){if(!isPaused()&&state.status==='ready')session?.perch?.(command,revision);},
     water(command:FoodCommand,revision?:number){if(!isPaused()&&state.status==='ready')session?.water?.(command,revision);},
     food(command:FoodCommand,revision?:number){if(!isPaused()&&state.status==='ready')session?.food?.(command,revision);},
+    renameMacaws(names:AnimalName[]){return !isPaused()&&state.status==='ready'&&session?.renameMacaws?.(names)===true;},
     birds(command:BirdCommand){if(!isPaused()&&state.status==='ready')session?.birds?.(command);},
     studio(command:StudioCommand,value?:string){if(!isPaused()&&state.status==='ready')session?.studio?.(command,value);},
+    starter(command:StarterCommand){if(!isPaused()&&state.status==='ready')session?.starter?.(command);},
     guide(command:GuideCommand,revision?:number){if(!isPaused()&&state.status==='ready')session?.guide?.(command,revision);},
     claimMission(quote:MissionQuote){if(!isPaused()&&state.status==='ready')session?.claimMission?.(quote);},
     beginElephantCare(kind:ElephantCareKind){if(!isPaused()&&state.status==='ready')session?.beginElephantCare?.(kind);},

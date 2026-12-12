@@ -1,3 +1,5 @@
+import type {StarterQuote} from '../economy/starter.ts';
+import type {StarterCommand,StarterView} from '../missions/starter-view.ts';
 import type{ZebraEditRequest}from'../economy/zebra-editing.ts';
 import type {ZebraGrantQuote} from '../economy/zebra-grant.ts';
 import type {ZebraGrantSceneView} from '../../game-entry/zebra-grant-panel.ts';
@@ -152,6 +154,122 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   let placementHabitatKind:HabitatKind='macaw-aviary';
   let grove:ReturnType<typeof createElephantHabitatScene>|undefined;
   let elephantModels:ReturnType<typeof createElephantResidentsScene>|undefined;
+  let starterPlan:StarterQuote|null=null;
+  let starterCare:StarterView['care']=null;
+  let starterError:StarterView['error']=null,starterSaving=false,starterKey='';
+  function resetStarter(){
+    starterPlan=null;
+    starterError=null;
+    placement?.showStarter(null);
+  }
+  function announceStarter(guide:import('../missions/onboarding.ts').FirstMissionGuide,command:number,revision:number,missions:ReturnType<typeof simulation.missionView>){
+    if(!parkEnabled)return;
+    const active=Boolean(placement?.active()||foodPreview||waterPreview||perchPreview||macaw?.view().active||focusedHabitat);
+    if(starterPlan&&!starterSaving&&(active||starterPlan.command!==command||
+        starterPlan.revision!==revision||starterPlan.before!==guide.coins)){
+      resetStarter();
+      if(!active)starterError='stale';
+    }
+    const mission=guide.stage==='done'?missions:null;
+    const placed=mission?.care.placed??0;
+    const stage=guide.stage==='done'?(mission?.currentId!=='Q02'?'done':placed===0&&guide.habitat?'welcome':'care'):guide.stage;
+    const caring=stage==='care'&&mission;
+    const food=caring?simulation.foodView():null;
+    const water=caring?simulation.waterView():null;
+    const perch=caring?simulation.perchView():null;
+    const progress=mission?.care;
+    const streak=Math.floor((progress?.comfortableTicks??0)/10);
+    const key=[stage,command,revision,guide.coins,starterPlan?.anchor.x,starterPlan?.anchor.z,
+      starterSaving,starterError,active,food?.stock,water?.stock,food?.canPlace,water?.canPlace,perch?.canPlace,
+      progress?.fed,progress?.watered,streak,mission?.rows[1].status].join('/');
+    if(key===starterKey)return;
+    starterKey=key;
+    starterCare=null;
+    if(caring&&food&&water){
+      const supplies=simulation.careOffer('essentials');
+      if(supplies)starterCare={
+        offers:{essentials:supplies,food:simulation.careOffer('food')!,water:simulation.careOffer('water')!,perch:simulation.careOffer('perch')!},
+        fed:caring.care.fed,watered:caring.care.watered,food:food.stock,water:water.stock,
+        streak,seconds:caring.care.durationTicks/10,threshold:caring.care.threshold,ready:caring.rows[1].status==='ready',
+        names:simulation.birdsView().birds.map(b=>b.nickname??'')
+      };
+    }
+    const view:StarterView={stage,command,quote:starterPlan??(guide.kind?simulation.starterQuote():null),care:starterCare,
+      reward:caring?caring.rows[1].coins:guide.reward,preview:Boolean(starterPlan),saving:starterSaving,error:starterError};
+    host.dispatchEvent(new CustomEvent<StarterView|null>('scene-starter-change',{detail:active?null:structuredClone(view)}));
+  }
+  async function starterAction(action:StarterCommand){
+    if(disposed||lost||grantBusy||starterSaving||!parkEnabled||!placement)return;
+    if(action==='cancel'){resetStarter();render();return;}
+    if(paused||document.hidden||macaw?.view().active||focusedHabitat)return;
+    if(action==='essentials'||action==='water'||action==='food'||action==='perch'){
+      const offer=starterCare?.offers[action];
+      if(!offer)return;
+      const result=simulation.prepareCareOffer(offer);
+      if(!result.ok){starterError=result.reason;render();return;}
+      const store=options.stateStore;
+      if(!store?.commitCandidate||store.canCommit?.()!==true){
+        starterError='storage';render();return;
+      }
+      starterError=null;grantBusy=starterSaving=true;
+      updateRunning();render();
+      try{
+        const committed=await store.commitCandidate(result.state,{tick:result.state.tick,command:offer.command});
+        if(disposed)return;
+        if(!committed||!simulation.acceptCommittedCareOffer(committed,offer)){
+          starterError='storage';return;
+        }
+        foodDirty=waterDirty=perchDirty=birdsDirty=true;
+        saveSession();announceEdit();
+      }catch{starterError='storage';}
+      finally{
+        grantBusy=starterSaving=false;
+        if(!disposed){updateRunning();render();}
+      }
+      return;
+    }
+    if(action==='review'||action==='another'){
+      const plan=action==='another'&&starterPlan?simulation.starterAlternative(starterPlan):simulation.starterQuote();
+      if(!plan){resetStarter();starterError='access';render();return;}
+      cancelFocusPreviews();
+      picker?.clear();
+      starterError=null;
+      starterPlan=plan;
+      placement.showStarter(plan);
+      const origin=sceneOrigin(simulation.worldSnapshot());
+      const entrance=plan.route[0]??plan.anchor;
+      controls?.focus({x:(plan.anchor.x+1)*.7+(entrance.x+.5)*.3-origin.x,
+        z:(plan.anchor.z+1)*.7+(entrance.z+.5)*.3-origin.z});
+      render();
+      return;
+    }
+    if(action!=='confirm'||!starterPlan)return;
+    const q=starterPlan,result=simulation.prepareStarter(q);
+    if(!result.ok){resetStarter();starterError=result.reason;render();return;}
+    const store=options.stateStore;
+    if(!store?.commitCandidate||store.canCommit?.()!==true){
+      starterError='storage';render();return;
+    }
+    starterError=null;
+    grantBusy=starterSaving=true;
+    updateRunning();render();
+    try{
+      const committed=await store.commitCandidate(result.state,{tick:result.state.tick,command:q.command});
+      if(disposed)return;
+      if(!committed||!simulation.acceptCommittedStarter(committed,q)){
+        starterError='storage';return;
+      }
+      placementCommand=simulation.commandRevision();
+      resetStarter();
+      saveSession();announceHabitat();
+      const origin=sceneOrigin(simulation.worldSnapshot());
+      controls?.focus({x:q.anchor.x+1-origin.x,z:q.anchor.z+1-origin.z});
+    }catch{starterError='storage';}
+    finally{
+      grantBusy=starterSaving=false;
+      if(!disposed){updateRunning();render();}
+    }
+  }
   let placementCommand=0,foodCommand=0,waterCommand=0,perchCommand=0,editCommand=0;
   let habitatDirty=true,pathDirty=true,birdsDirty=true,foodDirty=true,waterDirty=true,perchDirty=true;
   let feeder:ReturnType<typeof createFeederScene>|undefined,foodPreview=false,foodPreviewHabitat:string|null=null,foodReason:FoodReason=null,previousFoodView='';
@@ -169,6 +287,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   host.dataset.simulationRuntime = 'native';
   delete host.dataset.commonEngineVersion;
   const simulation = createSimulation(options.stateStore?.read(),options.stateStore?.readEditor(),options.createClock);
+  const parkEnabled='park' in simulation.snapshot();
   const viewReadKeys=new Map<string,string>();
   function viewChanged(name:string,frame:ReturnType<typeof simulation.inspect>,extra:unknown[]=[]){
     const key=JSON.stringify([frame.tick,frame.commandRevision,frame.editorRevision,paused,lost,grantBusy,options.stateStore?.canCommit?.(),simulation.localeView(),...extra]);
@@ -329,7 +448,9 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     if (surroundings) surroundings.group.visible = worldLayer.visible;
     scenery?.sync(policy.low);announceZebraCare(frame);announceSpeed(false,frame);announceLion();announceGiraffe();announceGrant(frame);announceElephantCare(frame);announceElephantMissions(frame);announceElephantRecovery(frame);announceElephantGuide(frame);
     const guide=readGuide(frame),guideKey=JSON.stringify(guide);if(guideKey!==previousGuide){previousGuide=guideKey;host.dispatchEvent(new CustomEvent('scene-onboarding-change',{detail:guide}));}
-    const missions=simulation.missionView(),missionKey=JSON.stringify(missions);if(missionKey!==previousMission){previousMission=missionKey;host.dispatchEvent(new CustomEvent('scene-missions-change',{detail:missions}));}
+    const missions=simulation.missionView(),missionKey=JSON.stringify(missions);
+    announceStarter(guide,frame.commandRevision,frame.editorRevision,missions);
+    if(missionKey!==previousMission){previousMission=missionKey;host.dispatchEvent(new CustomEvent('scene-missions-change',{detail:missions}));}
     const recoveryKey=[frame.tick,frame.commandRevision,frame.editorRevision,simulation.visitorView().open].join(':');if(recoveryKey!==recoveryReadKey){recoveryReadKey=recoveryKey;recoveryRead=simulation.recoveryView();}const nextRecovery=JSON.stringify(recoveryRead);if(nextRecovery!==previousRecovery){previousRecovery=nextRecovery;host.dispatchEvent(new CustomEvent('scene-recovery-change',{detail:recoveryRead}));}
     announceZebraAccess();
     const money=simulation.economyView(),moneyKey=JSON.stringify(money);if(moneyKey!==previousEconomy){previousEconomy=moneyKey;placement?.refresh();host.dispatchEvent(new CustomEvent('scene-economy-change',{detail:money}));}
@@ -434,7 +555,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     catch { onFailure('render'); }
   }
   function onMotionChange(){if(visual().reducedMotion)macaw?.pauseForReducedMotion();updateRunning();}
-  function onStudioKey(event:KeyboardEvent){if(event.key==='Escape'&&perchPreview){event.preventDefault();event.stopImmediatePropagation();perchPreview=false;perchPreviewHabitat=null;perchDirty=true;updateRunning();render();return;}if(event.key==='Escape'&&waterPreview){event.preventDefault();event.stopImmediatePropagation();waterPreview=false;waterPreviewHabitat=null;waterDirty=true;updateRunning();render();return;}if(event.key==='Escape'&&foodPreview){event.preventDefault();event.stopImmediatePropagation();foodPreview=false;foodPreviewHabitat=null;foodDirty=true;updateRunning();render();return;}if(event.key==='Escape'&&!event.repeat&&macaw?.view().active){event.preventDefault();event.stopImmediatePropagation();macaw.command('close');}}
+  function onStudioKey(event:KeyboardEvent){if(starterPlan&&event.key==='Escape'&&!starterSaving){event.preventDefault();event.stopImmediatePropagation();resetStarter();render();return;}if(event.key==='Escape'&&perchPreview){event.preventDefault();event.stopImmediatePropagation();perchPreview=false;perchPreviewHabitat=null;perchDirty=true;updateRunning();render();return;}if(event.key==='Escape'&&waterPreview){event.preventDefault();event.stopImmediatePropagation();waterPreview=false;waterPreviewHabitat=null;waterDirty=true;updateRunning();render();return;}if(event.key==='Escape'&&foodPreview){event.preventDefault();event.stopImmediatePropagation();foodPreview=false;foodPreviewHabitat=null;foodDirty=true;updateRunning();render();return;}if(event.key==='Escape'&&!event.repeat&&macaw?.view().active){event.preventDefault();event.stopImmediatePropagation();macaw.command('close');}}
   function onLost(event: Event) { event.preventDefault(); notifyContextLoss(); }
   function safe(action: () => void) { try { action(); } catch { cleanupErrors++; } }
   function dispose() {
@@ -546,6 +667,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       if(disposed||paused||grantBusy||lost||document.hidden||macaw?.view().active||!placement)return;exitHabitatFocus();const v=simulation.elephantRecoveryView();if(!quote||!quote.cell||v.kind!=='path'||!v.path||quote.command!==v.command||quote.cell.x!==v.path.cell.x||quote.cell.z!==v.path.cell.z){host.dispatchEvent(new CustomEvent('scene-elephant-recovery-stale'));return;}
       controls?.setEnabled(false);controls?.setEnabled(true);placement.command('cancel');zebraCarePreview?.cancel();elephantCarePreview?.cancel();lionPreview?.cancel();giraffePreview?.cancel();picker?.clear();foodPreview=false;waterPreview=false;perchPreview=false;foodDirty=true;waterDirty=true;perchDirty=true;placementCommand=simulation.commandRevision();placementHabitatKind='macaw-aviary';placement.guide('path',v.path.cell);const w=simulation.snapshot().world;controls?.focus({x:v.path.cell.x+.5-sceneOrigin(w).x,z:v.path.cell.z+.5-sceneOrigin(w).z});render();
     },
+    starter:action=>{void starterAction(action);},
     guide:(command,revision)=>{
       if(disposed||paused||grantBusy||lost||document.hidden||macaw?.view().active||!placement)return;
       if(command==='cancel'){placement.command('cancel');zebraCarePreview?.cancel();}
@@ -583,6 +705,11 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       else if(command==='confirm'&&(!foodPreview||h?.id!==foodPreviewHabitat)){foodPreview=false;foodReason='stale';}
       else {const action=command==='confirm'?'place':command==='refill'?'refill':command==='remove'?'remove':null;if(action){const result=simulation.food(action,revision,command==='confirm'?foodCommand:simulation.commandRevision());foodReason=result.ok?null:result.reason;if(result.ok){foodPreview=false;foodPreviewHabitat=null;saveSession();announceEdit();}}}
       foodDirty=true;updateRunning();render();announceFood();},
+    renameMacaws:names=>{
+      if(disposed||paused||grantBusy||lost||document.hidden||!simulation.renameMacaws(names))return false;
+      birdsDirty=true;starterKey='';
+      saveSession();render();return true;
+    },
     birds:command=>{if(!focusAllows('macaw-aviary')||disposed||paused||grantBusy||lost||document.hidden||macaw?.view().active)return;controls?.setEnabled(false);controls?.setEnabled(true);placement?.command('cancel');zebraCarePreview?.cancel();if(simulation.birds(command)){picker?.clear();saveSession();render();announceEdit();}},
     studio:(command,value)=>{if(disposed||paused||grantBusy||lost||document.hidden)return;try{if(command==='open'){exitHabitatFocus();perchPreview=false;perchPreviewHabitat=null;perchDirty=true;waterPreview=false;waterPreviewHabitat=null;waterDirty=true;foodPreview=false;foodPreviewHabitat=null;foodDirty=true;placement?.command('cancel');zebraCarePreview?.cancel();elephantCarePreview?.cancel();lionPreview?.cancel();giraffePreview?.cancel();picker?.clear();}macaw?.command(command,value);}catch{onFailure('render');}},
     camera: value => controls?.command(value),
@@ -638,7 +765,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       announceEdit(result.ok?null:result.reason,result.ok?(command==='undo'?'restored':'removed'):null);
     },
     cancelInput() {zebraRemoval=null;zebraCarePreview?.cancel();lionPreview?.cancel();giraffePreview?.cancel();lionRemoval=null;giraffeRemoval=null; controls?.setEnabled(false); updateRunning(); },
-    setPaused(value) {if(paused!==value)controls?.setEnabled(false);paused = value; updateRunning(); announceLion();announceGiraffe();announceZebraAccess();announceZebraCare(); },
+    setPaused(value) {if(paused!==value)controls?.setEnabled(false);paused = value;if(paused&&!starterSaving)resetStarter(); updateRunning(); announceLion();announceGiraffe();announceZebraAccess();announceZebraCare(); },
     inspect: () => {
       // One coherent read per diagnostic call; never repeat full finance/views/clones for each field.
       const simulationState=simulation.inspect(),stateSnapshot=simulation.snapshot(),missionView=simulation.missionView(),perchView=simulation.perchView(),foodView=simulation.foodView(),waterView=simulation.waterView(),visitorView=simulation.visitorView(),birdsView=simulation.birdsView(),policy=visual(),guide=readGuide(simulationState);

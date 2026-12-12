@@ -1,3 +1,4 @@
+import {mountStarterDock} from './starter-dock.ts';
 import {mountMacawBuilder} from './macaw-builder.ts';
 import {zooUiCopy} from './zoo-ui-copy.ts';
 import {ZEBRA_PRICES} from '../game/animals/zebras/rules.ts';
@@ -110,6 +111,31 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
   const speedPanel=mountSpeedPanel(root.querySelector('[data-speed-tools]'),events.signal,value=>controller.speed(value));
   host.addEventListener('scene-speed-change',event=>speedPanel.update((event as CustomEvent<SpeedView>).detail),{signal:events.signal});
   let guidedStart=false;
+  const starterDock=mountStarterDock(root,host,events.signal,(command,view)=>{
+    if(root.querySelector('dialog[open]'))return;
+    if(command==='claim-care'){controller.claimMission({id:'Q02',command:view.command});return;}
+    if(command==='look'){root.querySelector<HTMLButtonElement>('[data-zoo-destination="macaw-aviary"]')?.click();return;}
+    if(command==='names'){
+      const toggle=root.querySelector<HTMLButtonElement>('[data-zoo-tools-toggle]');
+      if(toggle?.getAttribute('aria-expanded')==='false')toggle.click();
+      root.querySelector<HTMLButtonElement>('[data-hud-tab="care"]')?.click();
+      const editor=root.querySelector<HTMLDetailsElement>('[data-bird-names]');
+      if(editor){editor.open=true;editor.querySelector<HTMLInputElement>('input')?.focus();}
+      return;
+    }
+    if(command==='claim'){controller.claimMission({id:'Q01',command:view.command});return;}
+    if(command==='welcome'){controller.birds('welcome');return;}
+    if(command==='manual'){
+      root.dataset.guided='false';
+      const toggle=root.querySelector<HTMLButtonElement>('[data-zoo-tools-toggle]');
+      if(toggle?.getAttribute('aria-expanded')==='false')toggle.click();
+      root.querySelector<HTMLButtonElement>('[data-hud-tab="build"]')?.click();
+      controller.placement(view.stage==='path'?'begin-path':'begin');
+      host.focus({preventScroll:true});
+      return;
+    }
+    controller.starter(command);
+  });
   const onboardingPanel=mountOnboardingPanel(root.querySelector('[data-onboarding-tools]'),events.signal,(c,r)=>controller.guide(c,r),()=>reviewRecovery(),()=>{root.dataset.guided='false';revealHudTarget(root.querySelector('[data-placement-tools]'));host.focus({preventScroll:true});scrollHudTarget(host);});
   host.addEventListener('scene-onboarding-change',event=>onboardingPanel.update((event as CustomEvent<FirstMissionGuide>).detail),{signal:events.signal});
   const careAction=(target:import('./care-mission-panel.ts').CareDestination)=>{
@@ -252,12 +278,35 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
     for(const button of root.querySelectorAll<HTMLButtonElement>('[data-camera-command^="drag-"]'))button.setAttribute('aria-pressed',String(button.dataset.cameraCommand==='drag-'+(host?.dataset.cameraDragMode??'rotate')));
   }
 
+  const names=root.querySelector<HTMLDetailsElement>('[data-bird-names]');
+  const nameFields=Array.from(root.querySelectorAll<HTMLInputElement>('[data-bird-name]'));
+  const nameResult=root.querySelector<HTMLElement>('[data-names-result]');
+  const nameAction=root.querySelector<HTMLButtonElement>('[data-names-save]');
+  names?.addEventListener('toggle',()=>{
+    if(!names.open)return;
+    nameFields.forEach((el,i)=>{el.value=birds.birds[i]?.nickname??'';});
+    setText(nameResult,'');
+  },{signal:events.signal});
+  nameAction?.addEventListener('click',()=>{
+    if(birds.placed!==2||nameFields.length!==2)return;
+    const labels=nameFields.map((el,i)=>({id:birds.birds[i].id,label:el.value.trim().normalize('NFC')})).filter(n=>n.label);
+    const ok=controller.renameMacaws(labels);
+    setText(nameResult,ok?(locale==='id'?'Nama diperbarui.':'Names updated.'):
+      (locale==='id'?'Gunakan huruf atau angka, maksimal 24 karakter.':'Use letters or numbers, up to 24 characters.'));
+  },{signal:events.signal});
   function renderBirds(){
     const tools=root.querySelector<HTMLElement>('[data-bird-tools]');if(!tools)return;const copy=entryMessages[locale];tools.hidden=state.status!=='ready'||studio.active;
     for(const el of tools.querySelectorAll<HTMLElement>('[data-entry-text]'))setText(el,copy[el.dataset.entryText as EntryMessage]);
     const welcome=tools.querySelector<HTMLButtonElement>('[data-birds-command="welcome"]'),reserve=tools.querySelector<HTMLButtonElement>('[data-birds-command="reserve"]');
     if(welcome){welcome.hidden=birds.placed>0;welcome.disabled=!birds.habitat;welcome.textContent=copy.birdsWelcome;}if(reserve){reserve.hidden=birds.placed===0;reserve.textContent=copy.birdsReserve;}
     setText(tools.querySelector('[data-birds-status]'),copy[birds.placed?'birdsPlaced':birds.habitat?'birdsWaiting':'birdsNeedHabitat']);
+    if(names){
+      names.hidden=birds.placed!==2;
+      if(names.hidden)names.open=false;
+      setText(names.querySelector('[data-name-heading]'),locale==='id'?'Beri nama makaw':'Name your macaws');
+      setText(nameAction,locale==='id'?'Simpan nama':'Save names');
+      names.querySelectorAll('[data-name-title]').forEach((el,i)=>setText(el,copy.birdName.replace('{n}',String(i+1))));
+    }
     animalInfo.update(birds,locale,state.status==='ready'&&!studio.active);
   }
   function renderFood(){const tools=root.querySelector<HTMLElement>('[data-food-tools]');if(!tools)return;const c=entryMessages[locale];tools.hidden=state.status!=='ready'||studio.active;
@@ -311,6 +360,7 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
     speedPanel.show(next.status==='ready'&&!studio.active,locale);
     const previous = state.status;
     state = next;
+    starterDock.sync(next.status==='ready'&&!studio.active,locale);
     if (!panel || !illustration || !host || !feedback || !title || !detail || !caption || !open || !close || !retry || !reload) return;
     const copy = entryMessages[locale];
     for(const el of root.querySelectorAll<HTMLElement>('[data-guide-toolbar] [data-entry-text]'))el.textContent=copy[el.dataset.entryText as EntryMessage];

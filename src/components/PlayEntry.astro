@@ -2,6 +2,7 @@
 import { entryMessages } from '../game-entry/locale';
 import '../game-entry/habitat-focus.css';
 import '../game-entry/farm-ui.css';
+import '../game-entry/starter-dock.css';
 import ZooUiIcon from './ZooUiIcon.astro';
 const copy=entryMessages.id;
 const destinations=[['zoo','zoo','Zoo'],['macaw-aviary','macaw','Makaw'],['elephant-grove','elephant','Gajah'],['lion-savanna','lion','Singa'],['giraffe-plains','giraffe','Jerapah'],['zebra-grasslands','zebra','Zebra']] as const;
@@ -72,7 +73,18 @@ const destinations=[['zoo','zoo','Zoo'],['macaw-aviary','macaw','Makaw'],['eleph
         <strong data-preview-title>{copy.previewLoading}</strong>
         <p data-preview-detail>{copy.previewLoadingDetail}</p>
       </div>
-      </div><div class="zoo-world-controls" data-zoo-controls hidden>
+      </div>
+      <aside class="creek-starter" data-starter-dock hidden aria-labelledby="creek-starter-title">
+        <div class="creek-medallion" aria-hidden="true"><ZooUiIcon name="macaw"/></div>
+        <div aria-live="polite" aria-atomic="true">
+          <span data-starter-tag></span>
+          <strong id="creek-starter-title" data-starter-title></strong>
+          <p data-starter-info></p>
+          <p data-starter-note hidden></p>
+        </div>
+        <div data-starter-actions></div>
+      </aside>
+      <div class="zoo-world-controls" data-zoo-controls hidden>
   <div class="zoo-panel-toggles">
     <button type="button" data-zoo-tools-toggle aria-expanded="false" aria-controls="zoo-tool-panels" hidden>Buka menu</button>
     <button type="button" data-zoo-bottom-toggle aria-expanded="true" aria-controls="zoo-bottom-panel" hidden>Sembunyikan panel bawah</button>
@@ -125,6 +137,15 @@ const destinations=[['zoo','zoo','Zoo'],['macaw-aviary','macaw','Makaw'],['eleph
         <fieldset class="hud-control-gate" data-hud-controls aria-labelledby="birds-title"><button type="button" data-birds-command="welcome" disabled>{copy.birdsWelcome}</button>
         <button type="button" data-birds-command="reserve" hidden>{copy.birdsReserve}</button></fieldset>
         <p data-birds-status role="status" aria-live="polite"></p>
+        <details class="bird-names" data-bird-names hidden>
+          <summary data-name-heading>Beri nama makaw</summary>
+          <fieldset class="hud-control-gate" data-hud-controls>
+            <label><span data-name-title></span><input type="text" maxlength="48" autocomplete="off" data-bird-name="1" /></label>
+            <label><span data-name-title></span><input type="text" maxlength="48" autocomplete="off" data-bird-name="2" /></label>
+            <button type="button" data-names-save>Simpan nama</button>
+          </fieldset>
+          <p data-names-result role="status" aria-live="polite"></p>
+        </details>
         <p data-entry-text="careHint">{copy.careHint}</p>
         <ul data-birds-list aria-live="off"></ul>
         <section id="animal-details" class="animal-details" data-animal-detail hidden aria-labelledby="animal-info-title">

@@ -1,0 +1,64 @@
+/* The action row sits outside the canvas, so pointer captures never include the buttons. */
+[data-play-entry] .creek-starter[hidden],
+[data-play-entry] .creek-starter [hidden]{display:none!important}
+[data-play-entry] .creek-starter{
+    --creek-pine:#164b39;--creek-sun:#ffe0a0;
+    display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:14px;align-items:center;
+    flex:none;margin:10px 0 0;padding:12px 14px;min-width:0;box-sizing:border-box;
+    color:#193e32;background:#fffaf0;border:1px solid #decfae;border-radius:16px;
+    box-shadow:0 2px 0 #6348100b;font-family:'DM Sans',system-ui,sans-serif;
+}
+[data-play-entry] .creek-starter[data-preview="true"]{background:#f6f9ee;border-color:#80ae82}
+.creek-starter .creek-medallion{
+    width:50px;aspect-ratio:1;display:grid;place-items:center;
+    border-radius:50% 50% 44% 50%;color:#184837;background:var(--creek-sun)
+}
+.creek-starter .creek-medallion svg{width:34px;height:34px}
+.creek-starter [data-starter-tag]{display:block;font:800 10px/1.35 'DM Sans',system-ui,sans-serif;letter-spacing:.14em;color:#78572c}
+.creek-starter [data-starter-title]{display:block;font-size:18px;line-height:1.25;margin:1px 0 3px;letter-spacing:-.025em}
+.creek-starter [data-starter-info],.creek-starter [data-starter-note]{font-size:13px;line-height:1.35;margin:0;color:#3d5b46;font-variant-numeric:tabular-nums}
+.creek-starter [data-starter-note]{color:#903d2d;font-weight:700;margin-top:5px}
+.creek-starter [data-starter-actions]{display:flex;flex-wrap:wrap;gap:7px;align-items:stretch;justify-content:flex-end}
+[data-play-entry] .creek-starter button{
+    padding:8px 15px;min-height:46px;min-width:46px;border:1px solid #b2c4a7;
+    background:#fffef8;color:var(--creek-pine);border-radius:12px;
+    font:700 14px/1.18 'DM Sans',system-ui,sans-serif;letter-spacing:-.01em;
+    cursor:pointer;touch-action:manipulation
+}
+[data-play-entry] .creek-starter button[data-main="true"]{background:var(--creek-pine);border-color:var(--creek-pine);color:white;box-shadow:inset 0 -3px #082c2059}
+[data-play-entry] .creek-starter button:enabled:hover{filter:brightness(.94)}
+[data-play-entry] .creek-starter button:focus-visible{outline:3px solid #a65417;outline-offset:3px}
+[data-play-entry] .creek-starter button:disabled{cursor:default;box-shadow:none;background:#e1e6da;color:#505c4f;border-color:#cbd4c4}
+@media(max-width:899px){
+    [data-play-entry] .creek-starter{grid-template-columns:40px minmax(0,1fr);gap:10px;margin-top:8px;padding:11px 10px}
+    .creek-starter .creek-medallion{width:40px}
+    .creek-starter .creek-medallion svg{width:28px;height:28px}
+    .creek-starter [data-starter-actions]{grid-column:1/-1;gap:6px}
+    [data-play-entry] .creek-starter button{flex:1 1 auto;font-size:13px;padding-inline:9px}
+    [data-play-entry] .creek-starter [data-main="true"]{flex-grow:2}
+}
+@media(max-width:899px) and (orientation:portrait){
+    section[data-play-entry].play-shell[data-hud-active="true"][data-enhanced="true"][data-starter-open="true"] .hud-world .preview-frame{
+        flex:none;height:clamp(235px,calc(100svh - var(--hud-chrome-height,84px) - 265px - env(safe-area-inset-bottom)),58svh);
+        min-height:235px
+    }
+}
+@media(max-height:500px) and (min-width:640px) and (orientation:landscape){
+    section[data-play-entry].play-shell[data-hud-active="true"][data-enhanced="true"][data-starter-open="true"] .hud-world{
+        display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,36%);gap:0 10px;align-items:start;
+    }
+    section[data-play-entry].play-shell[data-hud-active="true"][data-enhanced="true"][data-starter-open="true"] .hud-world .preview-frame{
+        height:clamp(208px,calc(100svh - var(--hud-chrome-height,74px) - 28px - env(safe-area-inset-bottom)),78svh);
+        min-height:208px
+    }
+    .hud-world:has(.creek-starter:not([hidden])) .zoo-world-controls{grid-column:1/-1}
+    [data-play-entry] .creek-starter{margin:0;grid-template-columns:1fr;gap:8px}
+    .creek-starter .creek-medallion{display:none}
+    .creek-starter [data-starter-actions]{grid-column:1}
+    [data-play-entry] .creek-starter button[data-main="true"]{flex-basis:100%}
+}
+
+[data-play-entry] .bird-names summary{display:list-item;cursor:pointer;padding:12px 4px;font-weight:700;color:#205b41;min-height:44px}
+[data-play-entry] .bird-names fieldset{display:grid;gap:8px}
+[data-play-entry] .bird-names label{display:grid;font-size:13px;gap:4px;min-width:0}
+[data-play-entry] .bird-names input{font:inherit;font-size:16px;background:#fffef7;color:#1a3e30;border:1px solid #afc090;border-radius:9px;padding:8px;min-width:0;min-height:44px}

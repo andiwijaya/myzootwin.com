@@ -1,4 +1,4 @@
-import type {Point,WorldState} from '../core/state.ts';
+import type {Point,WorldState,Tile} from '../core/state.ts';
 import {cellKey,type PlacementProposal,type PlacementReason} from './placement-preview.ts';
 import {habitatBlockerKeys} from './build-habitat.ts';
 const blockers=habitatBlockerKeys();
@@ -25,13 +25,20 @@ export function analyzePaths(world:PathWorld):PathTopology{
 }
 export function reconcilePathAccess<W extends PathWorld>(world:W){const topology=analyzePaths(world),next=structuredClone(world);for(const h of next.habitats)h.viewingCell=topology.habitats.find(a=>a.habitatId===h.id)?.viewingCell??null;return {world:next,topology};}
 export function accessSummary(topology:PathTopology):AccessSummary{return {habitats:topology.habitats.length,connected:topology.habitats.filter(h=>h.connected).length,pathTiles:topology.pathTiles,reachablePathTiles:topology.reachable.length,routeCells:topology.habitats.find(h=>h.connected)?.route.length??0};}
+export function pathTileReason(tile:Tile|undefined):PlacementReason{
+  if(!tile)return 'outside';
+  if(tile.terrain==='creek')return 'creek';
+  if(tile.occupantId!==null)return 'occupied';
+  if(tile.path)return 'path';
+  return blockers.has(cellKey(tile.cell))?'scenery':'ready';
+}
 export function validatePathPlacement(world:PathWorld,anchor:Point|null):{proposal:PlacementProposal|null;reason:PlacementReason}{
   if(!anchor)return {proposal:null,reason:'choose'};
   if(!Number.isSafeInteger(anchor.x)||!Number.isSafeInteger(anchor.z))return {proposal:null,reason:'outside'};
   const proposal:PlacementProposal={kind:'path',anchor:{...anchor},width:1,height:1,cells:[{...anchor}]};
   if(anchor.x<0||anchor.z<0||anchor.x>=world.width||anchor.z>=world.height)return {proposal,reason:'outside'};
   const tile=world.tiles.find(t=>cellKey(t.cell)===cellKey(anchor));
-  return {proposal,reason:!tile?'outside':tile.terrain==='creek'?'creek':tile.occupantId!==null?'occupied':tile.path?'path':blockers.has(cellKey(anchor))?'scenery':'ready'};
+  return {proposal,reason:pathTileReason(tile)};
 }
 /** A path cell is its own stable idempotent target; pricing/transaction ledger comes in M3. */
 export function preparePath<W extends PathWorld>(world:W,cell:Point){
