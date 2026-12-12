@@ -1,6 +1,6 @@
 import {ridePassenger} from './ride-motion.ts';
 import {isRide} from './rides.ts';
-import {requestRide,attendRide,stepRides} from './ride-service.ts';
+import {RAIL_INTERVAL,requestRide,attendRide,stepRides} from './ride-service.ts';
 import {passenger} from './transit-view.ts';
 import {stepTrain,requestTrain,handleTrip} from './train.ts';
 import {commuting,PLATFORM,validTravel,type Trip} from './fares.ts';
@@ -78,7 +78,7 @@ function departure(p:ParkState,v:Vitals):Reason{
     return open.some(l=>benefit(v,l.kind))?'full':'satisfied';
 }
 function afterVisit(s:RuntimeState,v:ParkGuest,reason:Reason){
-    if(v.serial%3===0&&s.park?.train?.run==='open'&&requestTrain(s,v))return;
+    if(v.serial%RAIL_INTERVAL===0&&s.park?.train?.run==='open'&&requestTrain(s,v))return;
     if(!requestRide(s,v)&&!requestTrain(s,v))returnHome(s.park!,v,reason);
 }
 function serve(s:RuntimeState,flow:Flow,v:ParkGuest,stand:Stand){

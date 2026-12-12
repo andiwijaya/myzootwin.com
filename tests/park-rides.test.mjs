@@ -7,7 +7,8 @@ import {front} from '../src/game/park/catalog.ts';
 import {returnDoor} from '../src/game/park/ride-layout.ts';
 import {withRide,lotCommand,rideCommand,service,street} from './helpers/park-rides.mjs';
 import {advance,operate,checkSave,badSave,railwaySeed} from './helpers/park-train.mjs';
-import {construct} from './helpers/park-visits.mjs';
+import {requestRide} from '../src/game/park/ride-service.ts';
+import {seed,construct} from './helpers/park-visits.mjs';
 import {expansionSeed} from './helpers/park-expansion.mjs';
 import {manage} from './helpers/park-staff.mjs';
 import {seatAt,worldSeat,rideProgress} from '../src/game/park/ride-motion.ts';
@@ -216,4 +217,28 @@ test('technician respects zones, budget and player repair races for working vehi
         assert.equal(s.park.train.run,'closed');assert.equal(s.park.train.fault,false);
         assert.equal(s.park.train.repairs,1);assert.equal(s.park.staff.team[0].last.subject,'rail-repair');
     }finally{rail.dispose()}
+});
+
+// Hold other constraints constant. Train-first parties already have
+// their seats, every ride is idle, all remaining guests can pay.
+function rotation(size,open){
+    const s=seed();
+    s.visitorFlow.open=true;
+    const units=rideKinds.slice(0,size).map((kind,i)=>({lot:i+1,kind,wear:0,fault:false}));
+    s.park.layout={lots:units.map(u=>({kind:u.kind,id:u.lot}))};
+    s.park.fair={units};s.park.flow={guests:[]};s.park.train={run:open?'open':'closed'};
+    const counts=Array(size).fill(0);
+    for(let serial=1;serial<=size*3;serial++){
+        if(open&&serial%3===0)continue;
+        const v={serial,started:s.tick,wallet:30};
+        assert.equal(requestRide(s,v),true);
+        counts[v.trip.place-1]++;
+    }
+    return counts;
+}
+test('all three, six, nine, twelve and fifteen ride rotations receive guests alongside the train',()=>{
+    for(const size of [3,6,9,12,15]){
+        assert.deepEqual(rotation(size,false),Array(size).fill(3));
+        assert.deepEqual(rotation(size,true),Array(size).fill(2));
+    }
 });

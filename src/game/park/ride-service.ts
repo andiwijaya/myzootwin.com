@@ -15,12 +15,20 @@ export const canRun=(u:Unit,lot:Lot)=>!lot.closed&&!u.fault&&u.wear<SERVICE_INTE
 export function rideGate(s:RuntimeState,u:Unit){
     return s.currency-rides[u.kind].operating>=landReserve(s)+(s.park?.staff?.reserve??0);
 }
+export const RAIL_INTERVAL=3;
 export function requestRide(s:RuntimeState,v:ParkGuest){
     const p=s.park!,units=p.fair?.units;
     if(!units?.length||!s.visitorFlow.open||v.next||v.trip||s.tick-v.started>=TOUR_LIMIT)return false;
     const guests=p.flow!.guests;
+    // Every third guest tries the train first. If that interval divides
+    // the number of rides, indexing by raw arrival ID starves entire lots.
+    // Compress those reserved turns, without consuming a random draw or
+    // changing the single-ride, train-closed or coprime schedules.
+    const offset=p.train?.run==='open'&&units.length%RAIL_INTERVAL===0?
+        v.serial-Math.floor(v.serial/RAIL_INTERVAL):v.serial;
+    const first=offset%units.length;
     for(let i=0;i<units.length;i++){
-        const u=units[(v.serial+i)%units.length],r=rides[u.kind];
+        const u=units[(first+i)%units.length],r=rides[u.kind];
         const lot=p.layout!.lots.find(l=>l.id===u.lot)!;
         if(v.wallet<r.fare||!canRun(u,lot)||!rideGate(s,u))continue;
         const slots=new Set(guests.filter(g=>matches(g,u)&&waiting(g)).map(g=>g.trip!.slot));
