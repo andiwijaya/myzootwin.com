@@ -1,3 +1,4 @@
+import {prideMotion} from '../lion/pride-motion.ts';
 import {Box3,Group} from 'three';
 import type {ZebraAnimal} from '../../core/zebra-state.ts';
 import type {GiraffeAnimal} from '../../core/giraffe-state.ts';
@@ -34,13 +35,21 @@ function createResidents(species:Species,limit:number,catalog:SceneCatalog,libra
    catalog.identities.set(a.id,identity);
   }
  }
- function update(alpha:number,timeMs=0,reduced=false){if(disposed)return;const t=Math.max(0,Math.min(1,Number.isFinite(alpha)?alpha:0));for(const [id,m]of models){
+ function update(alpha:number,timeMs=0,reduced=false){if(disposed)return;const t=Math.max(0,Math.min(1,Number.isFinite(alpha)?alpha:0));
+  const pride=species==='lion'?[...models.values()].map(m=>m.current as LionAnimal):[];
+  for(const [id,m]of models){
   const a=m.current,p=m.previous,mesh=m.rig.mesh,elevation=species==='lion'?(p as LionAnimal).motion.elevation+((a as LionAnimal).motion.elevation-(p as LionAnimal).motion.elevation)*t:0;
   mesh.position.set(p.position.x+(a.position.x-p.position.x)*t-origin.x,.079+elevation,p.position.z+(a.position.z-p.position.z)*t-origin.z);mesh.rotation.y=p.motion.heading+Math.atan2(Math.sin(a.motion.heading-p.motion.heading),Math.cos(a.motion.heading-p.motion.heading))*t;
   if(species==='lion'&&terrain){const x=mesh.position.x,z=mesh.position.z,dx=Math.sin(mesh.rotation.y)*.1,dz=Math.cos(mesh.rotation.y)*.1,grade=Math.max(-.4,Math.min(.4,(groundHeight(x+dx,z+dz)-groundHeight(x-dx,z-dz))/.2));mesh.rotation.set(-Math.atan(grade),mesh.rotation.y,0,'YXZ');}
   const step=Math.hypot(a.position.x-p.position.x,a.position.z-p.position.z),turn=Math.abs(Math.atan2(Math.sin(a.motion.heading-p.motion.heading),Math.cos(a.motion.heading-p.motion.heading))),linear=step>1e-8||Math.hypot(a.motion.lastStep.x,a.motion.lastStep.z)>1e-8,moving=linear||turn>1e-8,trot=species==='zebra'&&(a.currentBehavior==='trot'||a.currentBehavior==='follow-herd'&&Math.hypot(a.motion.lastStep.x,a.motion.lastStep.z)>ZEBRA_GROUND.speed+.005),distance=p.motion.distanceWalked+(a.motion.distanceWalked-p.motion.distanceWalked)*t+m.previousPivot+(m.pivot-m.previousPivot)*t;
   m.rig.setFrame({behavior:a.currentBehavior,timeMs,reduced,moving,trot,distance,strength:linear?1:.35,groundHeight:species==='lion'&&terrain?groundHeight:undefined,reverse:(a.position.x-p.position.x)*Math.sin(mesh.rotation.y)+(a.position.z-p.position.z)*Math.cos(mesh.rotation.y)<-1e-8});
-  m.rig.apply(species==='zebra'?zebraPose(p as ZebraAnimal,a as ZebraAnimal,t,timeMs,reduced):species==='giraffe'?giraffePose(p as GiraffeAnimal,a as GiraffeAnimal,t,timeMs,reduced):lionPose(p as LionAnimal,a as LionAnimal,t,timeMs,reduced));
+  if(species==='lion'){
+   const current=a as LionAnimal,prior=p as LionAnimal;
+   const pose=lionPose(prior,current,t,timeMs,reduced);
+   const impulse=prideMotion(prior,current,pride,t,timeMs,reduced);
+   m.rig.apply({...pose,headYaw:(pose.headYaw??0)+impulse.turn,bodyBreath:(pose.bodyBreath??0)+impulse.breath,
+       earLeft:impulse.earLeft,earRight:impulse.earRight,weightShift:impulse.shift,weightRoll:impulse.roll});
+  }else m.rig.apply(species==='zebra'?zebraPose(p as ZebraAnimal,a as ZebraAnimal,t,timeMs,reduced):giraffePose(p as GiraffeAnimal,a as GiraffeAnimal,t,timeMs,reduced));
   catalog.bounds.set(id,new Box3().copy(mesh.boundingBox!).applyMatrix4(mesh.matrixWorld));
  }}
  function dispose(){if(disposed)return;disposed=true;terrain=undefined;for(const id of [...models.keys()])remove(id);group.clear();}

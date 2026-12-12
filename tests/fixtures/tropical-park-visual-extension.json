@@ -72,6 +72,56 @@
       "review": "Original gradient surface, boulders, folded leaves, grass, wooden stems and boards in unindexed static batches."
     },
     {
+      "path": "src/game/render3d/glb/animal-library.ts",
+      "sha256": "c4725453656c26e8649f9b5f4c11da01469d8628c0c3a1c10c211a587917e36f",
+      "moduleDigest": "de9d6798d5d48eb5dba2b9e16c053cc93dbff1502367580b3fcc755148513449",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "a50033912a1c15732ce767201e6c720eaa75b529850a2968b2f6c9c9de8814d1",
+      "review": "Split original rigid eye and lion ear weights before the first skeleton clone. Shared geometry is kept intact for all instances."
+    },
+    {
+      "path": "src/game/render3d/glb/articulation.ts",
+      "sha256": "970d3676dc0e1d10795ce0eb9d893c7716c2eff8afe89bbaa37c450a03882d8f",
+      "moduleDigest": "0c4e94a913c2631b8cf9afdb5af165e5ac405c4932c015929faf342ac089d41b",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "d9217625fa495f48350516d6a9e7e31729bd81ebff08a8e65dd8a431866b8a74",
+      "review": "Apply directional ear swivel, blink scale and thoracic weight shift above four independently planted feet."
+    },
+    {
+      "path": "src/game/render3d/glb/expressions.ts",
+      "sha256": "11ad4c6c88e6f8175c4d1389b52cd472a318e589a28a9c59a193d730b59cbefa",
+      "moduleDigest": "d42e2a13a7191e0ca7f502d368b979b84d4ebf9c1d96200509e8963ccfefc636",
+      "assetsDigest": "6b62cd770466e9e5adb8d15cc8a6f348684f0fc9feb04cc45b34c119bce0ad2a",
+      "sites": [
+        "Bone",
+        "Skeleton"
+      ],
+      "predecessor": null,
+      "review": "Attach independent ear and blink joints to existing v01 facial detail at template load without additional surfaces or draws."
+    },
+    {
+      "path": "src/game/render3d/glb/resident-rig.ts",
+      "sha256": "d7469ce70cd9e5a22dac12e45d2cf6d76615ca0e6fc5821cbc7c345969051f60",
+      "moduleDigest": "415d30732943d486fcb1e4bd6cc66dac7cf1c170a04e1b1a2f80e777b8f6dcea",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "5ed9060ebb83dd2f1c4465d5dd2cabdb5af280ead108df014b32fdccf3a906c7",
+      "review": "Sample a deterministic blink on the simulation clock with full motion preference support."
+    },
+    {
+      "path": "src/game/render3d/glb/residents-scene.ts",
+      "sha256": "7a7525725131fab3bdc28b73927267f07f61aed8524f18c624e538656d132eaf",
+      "moduleDigest": "2f8dc52c19f6840d481760f16d40ec7b58083e1b93e6bd0a46cc83f20bf0ac14",
+      "assetsDigest": "b69d3e0e05ee886fd3f8a170d204c7f3425caeece44cad165c0a42347969a21d",
+      "sites": [
+        "Group"
+      ],
+      "predecessor": "ac732a0ee3a162ad37b0b028c675f638cde80d464bd8c23531a121b96b46b3ce",
+      "review": "Pass the real pride and terrain motion to each lion with separate responses for listeners and the caller."
+    },
+    {
       "path": "src/game/render3d/habitat-focus.ts",
       "sha256": "4929b90c7bc2d7bf8ed6b02ad61fc283b2005fa43dfbcadc1877efa6613a8a04",
       "moduleDigest": "b435d908db59a852582c57d86488bcba2da1f5b907a28892c0dc4cb3c4cc90b3",
@@ -93,6 +143,15 @@
       ],
       "predecessor": null,
       "review": "Five distinct habitat gardens, exterior beds and waterside verge, separate from collision and tile ownership."
+    },
+    {
+      "path": "src/game/render3d/lion/pride-motion.ts",
+      "sha256": "219b855c374cb34495c77535fd134d0af38f193eddb1d1b7b8365323b80efe5b",
+      "moduleDigest": "9266f0d42c11ad64f5fe44c6153e6f7e7345d75075d55d636c1e9b95d08842d2",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Listener swivel and weight transfer use real caller, terrain and phase. Do not modify pathing or timers."
     },
     {
       "path": "src/game/render3d/macaw/autonomous-birds.ts",

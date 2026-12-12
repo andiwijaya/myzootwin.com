@@ -22,6 +22,8 @@ export function applyAnimalPose(species: AnimalSpecies, mesh: SkinnedMesh, bones
         b.scale.set(1, 1, 1);
     }
     const rawDrop = n(p, 'bodyDrop'), drop = species === 'lion' && rawDrop <= -.16 ? -.245 : rawDrop;
+    const eyes=bones.get('eyeline');
+    if(eyes)eyes.scale.y=1-.94*cap(n(p,'blink'),0,1);
     if (species === 'macaw') {
         bone('motion').position.y = n(p, 'lift');
         bone('body').position.y = .16 + n(p, 'bob');
@@ -83,6 +85,12 @@ export function applyAnimalPose(species: AnimalSpecies, mesh: SkinnedMesh, bones
     }
     else if (species === 'lion') {
         bone('body').position.y = .4 + drop;
+        bone('body').position.z = n(p,'weightShift');
+        bone('body').rotation.z = n(p,'weightRoll');
+        for (const name of ['earLeft','earRight']){
+            const ear=bones.get(name);
+            if(ear)ear.rotation.set(-Math.abs(n(p,name))*.35,n(p,name),-.48*n(p,name));
+        }
         bone('body').scale.set(1 + n(p, 'bodyBreath'), 1 + n(p, 'bodyBreath'), 1);
         bone('head').position.y = .19 + n(p, 'headDrop');
         bone('head').rotation.set(n(p, 'headPitch'), n(p, 'headYaw'), 0);

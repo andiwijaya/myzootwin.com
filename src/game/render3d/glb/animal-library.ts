@@ -1,3 +1,4 @@
+import {bindFace} from './expressions.ts';
 import { LoadingManager, Mesh, SkinnedMesh, type BufferGeometry, type Material, type Texture, type Group } from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -191,6 +192,7 @@ export function createAnimalLibrary(options: Options = {}) {
                 } | undefined; return !image?.width || !image.height; }))
                     throw Error('Incomplete animal textures');
                 check();
+                gltf.scene.traverse(o=>{if(o instanceof SkinnedMesh)bindFace(o,entry.species);});
                 const owned = new Set<string>(), dropped = new Set<Texture>();
                 const bindings: Array<{ material: Material; property: string; texture: Texture; key: string }> = [];
                 gltf.scene.traverse(o => { if (!(o instanceof Mesh))
