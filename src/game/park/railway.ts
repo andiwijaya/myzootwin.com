@@ -114,6 +114,21 @@ export function alignment(route:Route):Geometry{
             add(v,0,Math.atan2(tangent.x,tangent.z),0,i);
         }
     }
+    // A roof of earth needs a tile of clearance on both sides. Keep
+    // approaches outside the retaining walls, even underneath foliage.
+    for(let i=0;i<n;i++){
+        if(nodes[i].span!==-1)continue;
+        const d=axis[i];
+        for(let j=turnRadius;j<=lens[i]-turnRadius;j++){
+            const p=plus(nodes[i],d,j);
+            for(const side of [-1,1]){
+                const v={x:p.x+side*d.z,z:p.z-side*d.x};
+                // The rounded approach already reserves part of an end tile.
+                if(taken.has(tag(v))||j>turnRadius&&j<lens[i]-turnRadius&&cells.has(tag(v)))return fail('clearance');
+                reserve(v);
+            }
+        }
+    }
     if(platforms.some((_,i)=>!stops[i]))return fail('platform');
     for(const station of stops){
         for(let j=-2;j<=2;j++){

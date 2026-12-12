@@ -78,6 +78,8 @@ test('three-dimensional train climbs the bridge and returns through a flat cover
         const rails=art.group.getObjectByName('Safari track and platforms');
         const model=art.group.getObjectByName('Safari locomotive');
         assert.ok(rails.geometry.attributes.position.array.every(Number.isFinite));
+        rails.geometry.computeBoundingBox();
+        assert.ok(rails.geometry.boundingBox.max.y>3.5);
         const seen=new Set();
         for(let i=0;i<line.length;i++){
             const p=railPoint(line,i),q=railPoint(line,i+1);
@@ -128,7 +130,7 @@ test('staged access, quote replacement, collision protection, roof clearance, re
         assert.equal(built.park.train.open.length,3);
         const door=g.stops[2].door,l=built.park.layout.lots.find(n=>n.x===door.x&&n.z===door.z);
         assert.equal(sim.previewEdit({...brush('dirt',l),source:l.id,tool:'remove'}).reason,'access');
-        for(const point of [{x:-15,z:24},{x:-20,z:5},{x:-30,z:17},{x:-31,z:17}])
+        for(const point of [{x:-15,z:24},{x:-20,z:5},{x:-20,z:4},{x:-20,z:6},{x:-30,z:17},{x:-31,z:17}])
             assert.equal(sim.previewEdit(brush('palm',point)).reason,'occupied');
         assert.ok(g.cells.get('-15,24').cross);
         assert.equal(sim.previewEdit(brush('river',{x:-15,z:24})).reason,null);

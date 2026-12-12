@@ -43,6 +43,33 @@ function station(b:Builder,stop:Station,n:number,open:boolean){
         const p=at(-1.977+i*.123,1.47);oval(sand,p.x,1.639,p.z,.046,.047,.045);
     }
 }
+function tunnelMouth(b:Builder,line:Alignment,at:number,sign:number){
+    const p=railPoint(line,at),d=along(p.angle);
+    const piece=(colour:string,side:number,y:number,w:number,h:number,depth:number,offset=0)=>{
+        b.box(colour,p.x+d.z*side+d.x*offset*sign,y,p.z-d.x*side+d.z*offset*sign,w,h,depth,p.angle);
+    };
+    // Two masonry piers and a radial band of sandstone voussoirs. Leave
+    // the whole train profile clear, including the chimney and the crown.
+    for(const side of [-1,1]){
+        for(let k=0;k<5;k++)
+            piece(k%2?'#bf8d62':'#d9ae7c',side*.792,.205+.335*k,.567,.317,.59);
+        piece('#7c503d',side*.853,.122,.67,.219,.671);
+        piece('#ffdb91',side*.82,1.637,.641,.148,.711);
+        piece('#45352c',side*.848,1.084,.158,.36,.26,.342);
+        piece('#fff2a1',side*.848,1.073,.115,.243,.26,.359);
+    }
+    const arc=(t:number,r:number)=>({
+        x:p.x+d.z*r*Math.cos(t)+d.x*sign*.188,
+        y:1.67+r*Math.sin(t),
+        z:p.z-d.x*r*Math.cos(t)+d.z*sign*.188
+    });
+    for(let j=0;j<11;j++){
+        const angle=(j+.5)*Math.PI/11,u=arc(angle,.672),v=arc(angle,j===5?1.214:1.086);
+        b.beam(j===5?'#ffe4a1':j%2?'#b97849':'#dfab72',u.x,u.y,u.z,v.x,v.y,v.z,.115,.188);
+    }
+    piece('#825236',0,2.009,1.412,.478,.475,-.093);
+    piece('#654230',0,2.304,.822,.224,.365);
+}
 function structures(b:Builder,r:Route,line:Alignment){
     const {beam,box,oval}=b;
     r.nodes.forEach((p,i)=>{
@@ -50,6 +77,10 @@ function structures(b:Builder,r:Route,line:Alignment){
         const begin=line.blocks[i],finish=(line.blocks[i+1]??line.length)-32;
         const extent=finish-begin;
         const start=railPoint(line,begin),d=along(start.angle);
+        if(p.span===-1){
+            tunnelMouth(b,line,begin,-1);
+            tunnelMouth(b,line,finish,1);
+        }
         for(let j=0;j<extent;j+=10){
             const mid=railPoint(line,begin+j+5);
             if(p.span===1){
@@ -76,7 +107,26 @@ function structures(b:Builder,r:Route,line:Alignment){
                         oval('#ffe498',lantern.x+d.z*.277,1.667,lantern.z-d.x*.277,.081,.096,.081);
                     }
                 }
-                oval(j%20?'#578557':'#72a152',mid.x,1.969,mid.z,.661,.388+.18*Math.cos(j),.679);
+                // Faceted shoulders and a variable tree line break up the long retaining wall.
+                const h=Math.sin((j+5)*Math.PI/extent),a=Math.cos(j*1.7);
+                for(const side of [-1,1]){
+                    const point=(v:number)=>[mid.x+side*d.z*v,mid.z-side*d.x*v];
+                    const [x,z]=point(.842);
+                    oval(j%20?'#726e58':'#8b8a71',x,.53,z,.637,1.046+h*.423,.841,mid.angle);
+                    const [u,v]=point(.672);
+                    oval(j%30?'#5b8251':'#82a74f',u,1.532+h*.433,v,.642,.599+.14*a,.892,mid.angle);
+                    if((j/10+(side+1))%3===1){
+                        const [x,z]=point(1.163);
+                        oval('#b6ac87',x,.35,z,.315,.482,.44,mid.angle);
+                    }
+                }
+                oval(j%20?'#6a984a':'#91af52',mid.x,1.933+h*.237,mid.z,.905,.47+h*.425+.144*a,.923,mid.angle);
+                if(h>.45&&j%40===20){
+                    const x=mid.x+.55*d.z,z=mid.z-.55*d.x,y=2.61+h*.467+.23*a;
+                    beam(teak,x,2.135,z,x,y,z,.074,.053);
+                    oval('#316548',x,y,z,.555,.669,.518);
+                    oval('#50864b',x+.17,y+.271,z,.431,.446,.413);
+                }
             }
         }
     });
