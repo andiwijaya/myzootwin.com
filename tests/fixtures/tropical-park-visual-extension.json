@@ -57,9 +57,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "7d1f860638245b5bf277cca47bc3f8fe0d1d0725e4315aadb24ec20fbcc179ef",
-      "moduleDigest": "903d7c26ec8fed12ed51328d03269b5da4a2413581dbf2bc5aae4956045fe861",
-      "assetsDigest": "da4e3a039d9953c4371a143a4126f02db92b31bf57305584470a988957954c21",
+      "sha256": "15d19ba614db12a1f6cf8f3efc0fd7a3e9a83dbf6602fb9203c6c36bda86dd43",
+      "moduleDigest": "c4a3868eb780fcd72a7f7e5736eb1be3ab0a74558ec967bf39171b8f1dafb034",
+      "assetsDigest": "6cd104bede122cb633ff934db7c7b6383fce82994cb906d03f714129cfd3a703",
       "sites": [
         "Scene",
         "Group",
@@ -67,7 +67,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Wait for the remaining template queue before publishing the next full frame instead of redrawing incomplete terrain on every callback."
+      "review": "Forward only successful care completions plus throttled zone and motion accents from the visible camera. Remove caption and subscription on disposal."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -321,16 +321,16 @@
     },
     {
       "path": "src/game/render3d/zebra/residents-scene.ts",
-      "sha256": "48dca6b0c8b17a657114e3ea57be97aeeef298d87b455549ee2cfa0361cf2eaf",
-      "moduleDigest": "2bc6ad49c1e81b9d86c50d1566e52320be72168ab7d1362f96f196090fb5af72",
-      "assetsDigest": "47d7555450f243fe994fb499c7d4d817e024ec12c6ca9c4fe804f5954f2f2c59",
+      "sha256": "56b52176e12015073b57fe7b000d0c6356388591351709777195a6e955fca6a6",
+      "moduleDigest": "1baace94f7c2756f34c9ad9bbfb8878229c483638b5cf6a07962e7dcc22d769d",
+      "assetsDigest": "7c8a3ea87cc740235b25b85b7775c00ae3be92b25485312a1155369ba6e629c4",
       "sites": [
         "Group",
         "MeshStandardMaterial",
         null
       ],
       "predecessor": "42b680d75ec3f1b9cab0253b4ce54e4f81e56a8762bd68ee79d727bb5e6ae2a2",
-      "review": "Stagger tail flicks, chewing, ears and gaze during a canonical bend while keeping the root and hooves on route."
+      "review": "Pin the lowered grazing target to the actual vertical and forward feeding anchors in both rigs. Keep the independent jaw, ears and tail beats."
     }
   ]
 }

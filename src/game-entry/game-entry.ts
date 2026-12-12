@@ -1,7 +1,8 @@
 import {containDialogFocus} from './dialog-focus.ts';
 import type {PreviewLoader} from '../game/render3d/preview-controller.ts';
 import {createAmbience} from '../game/audio/ambience.ts';
-import {readMutedPreference} from '../game/core/audio-settings.ts';
+import type {Signal} from '../game/audio/signals.ts';
+import {readVolume,readMutedPreference} from '../game/core/audio-settings.ts';
 import {readVisualSettings,type VisualSettings} from '../game/core/visual-settings.ts';
 import {mountVisualSettings} from './visual-settings-panel.ts';
 import {chooseGameLocale} from './i18n-format.ts';
@@ -61,6 +62,7 @@ export function mountGameEntry(root: HTMLElement, options: {
     let locale: EntryLocale = initial.locale;
     let manualLocale = initial.source === 'saved';
     let visualChoice:VisualSettings|null=readVisualSettings(storage);
+    let volumeChoice=readVolume(storage);
     let mutedChoice:boolean|null=readMutedPreference(storage);
     const ambience=createAmbience({factory:options.audioFactory,changed:()=>visualPanel?.render()});
     let visualPanel:ReturnType<typeof mountVisualSettings>|undefined;
@@ -84,6 +86,11 @@ export function mountGameEntry(root: HTMLElement, options: {
             if (mapFirst && !durable.view().active && preview?.getState().status === 'ready') renderPause();
         }, committed: (revision, generation) => channel?.postMessage({ writer, revision, generation }) });
     const currentVisual=()=>visualChoice??durable.savedVisualSettings()??{graphics:'auto' as const,reducedMotion:false};
+    ambience.setVolume(volumeChoice);
+    root.addEventListener('scene-nature-signal',e=>{
+        const signal=(e as CustomEvent<Signal>).detail;
+        if(signal)ambience.cue(signal);
+    },{signal:events.signal});
     const currentMuted=()=>mutedChoice??durable.savedMuted()??true;
     // A recovery/reset can replace the checkpoint after the renderer cached defaults.
     // Refresh its preferences before opening the recovered state, retaining explicit menu choices.
@@ -377,7 +384,7 @@ export function mountGameEntry(root: HTMLElement, options: {
             },
         });
         preview.setPaused(pauseGate.paused());
-        visualPanel=mountVisualSettings(root,storage,{locale:()=>locale,current:currentVisual,currentMuted,audioStatus:()=>ambience.inspect().status,apply:(value,muted)=>{visualChoice={...value};mutedChoice=muted;preview?.setVisualSettings(value);preview?.setMuted(muted);ambience.setMuted(muted);}});
+        visualPanel=mountVisualSettings(root,storage,{locale:()=>locale,current:currentVisual,currentMuted,currentVolume:()=>volumeChoice,audioStatus:()=>ambience.inspect().status,apply:(value,muted,volume)=>{volumeChoice=volume;ambience.setVolume(volume);visualChoice={...value};mutedChoice=muted;preview?.setVisualSettings(value);preview?.setMuted(muted);ambience.setMuted(muted);}});
         syncEffectivePreferences();
         for(const button of root.querySelectorAll<HTMLButtonElement>('[data-open-dialog="play-settings"]'))button.disabled=false;
         render(locale);

@@ -24,8 +24,9 @@ export function zebraPose(previous:ZebraAnimal,a:ZebraAnimal,alpha:number,timeMs
  // weaken clearance, introduce sliding hooves and shift feeding contacts.
  const lag=(1-blend*.6)*(.42+(beat%550)/1000);
  const glance=follow?-Math.atan2(Math.sin(angle),Math.cos(angle))*lag:Math.sin(clock/1160)*.032;
- const bite=grazing&&!reduced&&lower===1?.012+.008*Math.sin(clock/107):0;
- return{headYaw:reduced||contact||groomAmount>0?0:glance,mouth:groomAmount>0?{x:S.mouthX*groomAmount,y:1.31+(S.mouthY-1.31)*groomAmount,z:.8+(S.mouthZ-.8)*groomAmount}:contact?{y:1.31+((drinking||sniffing?N.waterHeight:N.feedHeight)-1.31)*lower+bite,z:.8+(N.feedReach-.8)*lower}:undefined,bodyDrop:-.05*lower,neckPitch:resting?.025:!reduced&&a.currentBehavior==='idle'?.012*Math.sin(clock/2200):0,headPitch:resting?.035:0,jaw:grooming?(reduced?.015:.015+Math.sin(clock/190)*.01):contact&&!sniffing&&lower>=1?(reduced?.02:grazing?.064+.049*Math.sin(clock/107):.02+Math.sin(clock/150)*.015):0,legs:gait(),knees:gait(true),tail:reduced?0:Math.sin(clock/1550)*(resting?.03:.09)+swish*(resting?.12:.41),
+ // Once down, the lip target stays on the actual port in both rig families.
+ // Chewing rotates the jaw independently of the head and planted legs.
+ return{headYaw:reduced||contact||groomAmount>0?0:glance,mouth:groomAmount>0?{x:S.mouthX*groomAmount,y:1.31+(S.mouthY-1.31)*groomAmount,z:.8+(S.mouthZ-.8)*groomAmount}:contact?{y:1.31+((drinking||sniffing?N.waterHeight:N.feedHeight)-1.31)*lower,z:.8+(N.feedReach-.8)*lower}:undefined,bodyDrop:-.05*lower,neckPitch:resting?.025:!reduced&&a.currentBehavior==='idle'?.012*Math.sin(clock/2200):0,headPitch:resting?.035:0,jaw:grooming?(reduced?.015:.015+Math.sin(clock/190)*.01):contact&&!sniffing&&lower>=1?(reduced?.02:grazing?.064+.049*Math.sin(clock/107):.02+Math.sin(clock/150)*.015):0,legs:gait(),knees:gait(true),tail:reduced?0:Math.sin(clock/1550)*(resting?.03:.09)+swish*(resting?.12:.41),
  earLeft:reduced?0:Math.sin(clock/820)*.055+Math.abs(swish)*.17,earRight:reduced?0:Math.sin(clock/970)*.05-Math.abs(swish)*.16};
 }
 /** Render-only canonical residents. No spawning, counters, RNG or behavior invention. */

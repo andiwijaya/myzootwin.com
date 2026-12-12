@@ -32,6 +32,13 @@ for(const high of [true,false]){
         for(let i=0;i<10;i++){
             const ms=1000+90*i;
             const pose=sampling(a,a,.5,ms);
+            if(!high){
+                for(const reduce of [false,true]){
+                    const target=sampling(a,a,.5,ms,reduce).mouth;
+                    assert.ok(Math.abs(target.y-lip)<1e-7,'Pinned muzzle while the jaw moves');
+                    assert.ok(Math.abs(target.z-reach)<1e-7);
+                }
+            }
             c.rig.apply(pose);scene.update(ms,false);
             const p=boneContact(c.rig.mesh,c.rig.bones,species);
             assert.ok(p.distanceTo(new Vector3(0,lip,reach))<=.026,JSON.stringify(p));

@@ -31,7 +31,7 @@ const dictionarySizes = {
   'starter-dock.ts': [45],
   'thriving-mission-panel.ts': [20],
   'visitor-mission-panel.ts': [21],
-  'visual-settings-panel.ts': [20],
+  'visual-settings-panel.ts': [21],
   'zebra-access-panel.ts': [14],
   'zebra-behavior-copy.ts': [14],
   'zebra-care-panel.ts': [31, 13],
@@ -60,6 +60,10 @@ test('every paired game panel dictionary has matching keys and placeholder contr
       }
       if(!langs.en||!langs.id)return;
       const keys=Object.keys(langs.en);
+      if(file==='visual-settings-panel.ts'){
+        assert.equal(langs.id.volume,'Volume permainan');
+        assert.equal(langs.en.volume,'Game volume');
+      }
       (seen[file]??=[]).push(keys.length);
       assert.deepEqual(keys.sort(),Object.keys(langs.id).sort(),file);
       for(const k of keys){

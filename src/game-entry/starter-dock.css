@@ -167,3 +167,22 @@ section[data-play-entry].play-shell[data-hud-active="true"][data-enhanced="true"
     section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]) .zoo-stat strong{white-space:normal;overflow-wrap:anywhere;font-size:14px}
     section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]) .zoo-world-bottom{align-items:flex-start}
 }
+
+[data-preview-stage] .creek-field-note:not([hidden]){
+    position:absolute;inset:10px 10px auto auto;
+    max-width:min(24rem,54%);padding:7px 11px;z-index:2;
+    border:1px solid #b5dfbb;border-radius:13px;
+    color:#fffaf0;background:rgba(19,63,49,.94);
+    line-height:1.36;font-size:13px;font-weight:650;
+    overflow-wrap:anywhere;pointer-events:none;user-select:none;
+    box-sizing:border-box;box-shadow:0 2px 5px #16392229;
+}
+@media(max-width:500px){
+    [data-preview-stage] .creek-field-note:not([hidden]){
+        font-size:12px;padding:5px 7px;right:6px;top:6px;max-width:52%
+    }
+}
+
+[data-watching="true"] [data-preview-stage] .creek-field-note:not([hidden]){
+    inset:auto 10px 66px auto;
+}
