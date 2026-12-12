@@ -1,3 +1,4 @@
+import {HANDOFF_TICK,termsFor} from '../park/menu.ts';
 import { Color,Group,InstancedMesh,Matrix4,MeshLambertMaterial,Object3D,type BufferGeometry } from 'three';
 import { profiles } from '../park/parties.ts';
 import { sculpt } from './park-sculpt.ts';
@@ -8,16 +9,23 @@ type Person=VisitView['actors'][number];
 const tau=Math.PI*2;
 const smooth=(t:number)=>t*t*(3-2*t);
 export function servicePose(actor:Person,time:number,reduced=false){
-    const site=actor.site,kind=site?.kind;
+    const shop=actor.merchant,site=actor.site??shop,kind=actor.site?.kind;
     const serving=actor.phase==='serve'&&!!site;
-    const t=serving?actor.use:0;
+    const elapsed=shop?.elapsed??0;
+    const duration=shop?termsFor[shop.shop].duration:0;
+    const t=serving?(shop?elapsed/duration:actor.use):0;
     const enter=serving?smooth(Math.min(1,t*4,(1-t)*4)):0;
+    const collect=serving&&shop&&shop.number>0;
+    const reach=collect?smooth(Math.max(0,Math.min(1,(elapsed-12)/8,(34-elapsed)/8))):0;
+    const carry=!!collect&&elapsed>=HANDOFF_TICK;
+    const cross=carry?smooth(Math.min(1,(elapsed-HANDOFF_TICK)/10)):0;
     const turn=site?-site.turn*Math.PI/2:0;
     const sit=kind==='bench'||kind==='picnic'||kind==='lounge';
     const inside=kind==='wc'||kind==='prayer'||kind==='aid';
     const forward=kind==='picnic' ? .332:kind==='lounge' ? .395:kind==='bench' ? .023:inside ? .02:kind==='plaza'||kind==='deck'||kind==='tower'?0:.44;
-    const x=actor.at.x+(site?site.x+forward*Math.sin(turn)-actor.at.x:0)*enter;
-    const z=actor.at.z+(site?site.z+forward*Math.cos(turn)-actor.at.z:0)*enter;
+    const right=shop?-.164+.984*cross:0,along=shop ? .491-.135*cross:forward;
+    const x=actor.at.x+(site?site.x+along*Math.sin(turn)+right*Math.cos(turn)-actor.at.x:0)*enter;
+    const z=actor.at.z+(site?site.z+along*Math.cos(turn)-right*Math.sin(turn)-actor.at.z:0)*enter;
     const facing=turn+(kind==='bench'||kind==='deck'?0:Math.PI);
     const angle=actor.heading+Math.atan2(Math.sin(facing-actor.heading),Math.cos(facing-actor.heading))*enter;
     const dayStep=reduced?0:Math.sin(time*.011+actor.serial);
@@ -25,7 +33,8 @@ export function servicePose(actor:Person,time:number,reduced=false){
     const camera=actor.role==='photographer'&&actor.phase==='watch'?1:0;
     const moving=still?0:(1-enter)*dayStep,breath=reduced?0:Math.sin(time*.006+actor.serial);
     const effect=Math.sin(t*Math.PI),wave=reduced?0:Math.sin(t*tau*2);
-    const seated=sit?enter:0;
+    const seated=sit?enter:shop?enter*smooth(Math.max(0,Math.min(1,(elapsed-32)/5))):0;
+    const bite=carry&&!reduced?seated*Math.sin(Math.PI*(elapsed-33)/13)**2:0;
     const sip=kind==='spring'?effect:0,toss=kind==='bin'?effect:0;
     const celebrate=kind==='plaza'?enter:0;
     const stepUp=enter*(kind==='tower'?1.585:kind==='deck' ? .201:kind==='plaza' ? .067:0);
@@ -37,17 +46,29 @@ export function servicePose(actor:Person,time:number,reduced=false){
         hidden:inside&&enter>.7,
         pitch:sip*.52+toss*.23+.27*bag+(kind==='lounge'?-.18*seated:0)+breath*.018,
         leftArm:-2.08*camera-2.26*view-1.68*sign-1.06*bag-.51*moving-.94*seated-1.63*sip+celebrate*(-2.51+wave*.3),
-        rightArm:-2.08*camera-2.29*view+photo*(-2.62+wave*.36)-.83*bag+.51*moving-.98*seated-1.52*toss+celebrate*(-2.61+wave*.38),
+        rightArm:-1.55*reach-1.25*bite-2.08*camera-2.29*view+photo*(-2.62+wave*.36)-.83*bag+.51*moving-.98*seated-1.52*toss+celebrate*(-2.61+wave*.38),
         thighs:[.52*moving,-.52*moving].map(a=>a-seated*Math.PI/2),
         knee:seated*1.53,
-        badge:serving&&enter>.3,
+        carry:carry&&elapsed<duration-8?(shop!.item?'corn' as const:'coconut' as const):null,
+        exchange:!!collect&&elapsed<HANDOFF_TICK?reach:0,
+        badge:serving&&enter>.3&&(!shop||carry),
         raised:inside?2.17:kind==='lounge'?2:1.33+stepUp
     };
 }
-type Part='body'|'shirt'|'arm'|'thigh'|'shin'|'note'|'camera'|'crowd';
+type Part='body'|'shirt'|'arm'|'thigh'|'shin'|'note'|'camera'|'crowd'|'corn'|'coconut'|'payment';
 function figure(part:Part){
-    const {oval,drum,box,finish}=sculpt(),skin='#cf8757',hair='#452f28',navy='#355363';
-    if(part==='camera'){
+    const {oval,drum,box,beam,finish}=sculpt(),skin='#cf8757',hair='#452f28',navy='#355363';
+    if(part==='coconut'){
+        oval('#78b837',0,.05,0,.118,.122,.118);
+        drum('#fff9d5',0,.123,0,.086,.023);
+        beam('#e24c39',0,.127,0,0,.24,-.056,.011);
+    }else if(part==='corn'){
+        drum('#f9b523',0,.081,0,.062,.232,.052);
+        for(const y of [.03,.08,.13])drum('#ffdd5a',0,y,0,.064,.026);
+        oval('#6ca348',.034,.016,0,.062,.123,.052,.3);
+    }else if(part==='payment'){
+        drum('#ffbd23',0,.013,0,.089,.042);
+    }else if(part==='camera'){
         box('#293e41',0,0,0,.238,.167,.122);
         drum('#ebcd81',.067,.088,0,.024,.035);
         oval('#56999b',0,0,.063,.071,.068,.071);
@@ -106,7 +127,7 @@ export function createParkPeople(map:MapSize){
         if(color)mesh.setColorAt(mesh.count,tint.set(color));
         mesh.count++;
     }
-    const torso=new Matrix4(),knee=new Matrix4();
+    const torso=new Matrix4(),knee=new Matrix4(),hand=new Matrix4();
     function update(view:VisitView,time:number,reduced:boolean){
         for(const m of parts.values())m.count=0;
         let detailed=0;
@@ -129,6 +150,10 @@ export function createParkPeople(map:MapSize){
             if(a.role==='photographer')place('camera',torso,0,a.phase==='watch' ? .464:.199,.212,0);
             for(const side of [-1,1]){
                 place('arm',torso,side*.175,.293,0,side<0?pose.leftArm:pose.rightArm);
+                if(side===1&&(pose.carry||pose.exchange>.28)){
+                    hand.copy(matrix);
+                    place(pose.carry??'payment',hand,0,-.326,.023,-pose.rightArm-pose.pitch);
+                }
                 place('thigh',root.matrix,side*.079,0,0,pose.thighs[side<0?0:1]);
                 knee.copy(matrix);
                 place('shin',knee,0,-.245,0,pose.knee);

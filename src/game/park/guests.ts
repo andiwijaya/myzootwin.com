@@ -1,3 +1,5 @@
+import {type Order,saleStop,serveOrder,cancelOrder,offerOrder,footfall,validOrder} from './market.ts';
+import {termsFor,isBranch,type ShopKind,recipe} from './menu.ts';
 import type { ArrivalView } from '../visitors/arrivals.ts';
 import type {Point,RuntimeState,Visitor} from '../core/state.ts';
 import type {ZooSaveV5} from '../core/zebra-state.ts';
@@ -21,12 +23,12 @@ type Phase='approach'|'watch'|'walk'|'line'|'serve'|'home'|'meet';
 export interface ParkGuest {
     serial:number;paid:number;started:number;habitat:string;animal:number;
     occupied:number;welfare:number;wait:number;lane:number;toLane:number;
-    party:number;wallet:number;reason:Reason|null;
+    party:number;wallet:number;reason:Reason|null;order?:Order;passed?:ShopKind[];
     at:Point;next:Point|null;progress:number;direction:number;
     phase:Phase;lot:number;elapsed:number;needs:Vitals;score:number;
 }
 export interface Use {kind:Amenity;count:number;gain:number}
-export interface Flow {entered:number;departed:number;guests:ParkGuest[];usage:Use[]}
+export interface Flow {entered:number;departed:number;guests:ParkGuest[];usage:Use[];trail?:Point[]}
 const initial=():Flow=>({entered:0,departed:0,guests:[],usage:[]});
 export const guestId=(v:ParkGuest)=>'arrival-'+v.serial;
 type Stand=Lot & {kind:Amenity};
@@ -56,7 +58,9 @@ function welcome(s:RuntimeState,p:ParkState,v:Visitor){
 function setPhase(v:ParkGuest,phase:Phase){
     v.phase=phase;v.wait=v.occupied=v.welfare=v.elapsed=0;
 }
-function returnHome(v:ParkGuest,reason:Reason){setPhase(v,'home');v.lot=0;v.reason=reason}
+function returnHome(p:ParkState,v:ParkGuest,reason:Reason){
+    cancelOrder(p,v,reason==='closed'?'closed':'cancel');
+    setPhase(v,'home');v.lot=0;v.reason=reason}
 function departure(p:ParkState,v:Vitals):Reason{
     const sites=p.layout?.lots.filter(isStand);
     if(!sites?.length)return 'noService';
@@ -64,7 +68,7 @@ function departure(p:ParkState,v:Vitals):Reason{
     if(!open.length)return 'closed';
     return open.some(l=>benefit(v,l.kind))?'full':'satisfied';
 }
-function serve(flow:Flow,v:ParkGuest,stand:Stand){
+function serve(p:ParkState,flow:Flow,v:ParkGuest,stand:Stand){
     if(++v.elapsed<amenities[stand.kind].duration)return;
     const gain=receive(v.needs,stand.kind);
     if(gain){
@@ -72,7 +76,7 @@ function serve(flow:Flow,v:ParkGuest,stand:Stand){
         if(!stats){stats={kind:stand.kind,count:0,gain:0};flow.usage.push(stats)}
         stats.count++;stats.gain+=gain;v.score=Math.min(100,v.score+gain);
     }
-    returnHome(v,'refreshed');
+    returnHome(p,v,'refreshed');
 }
 
 function queue(flow:Flow,v:ParkGuest,book:Book){
@@ -104,24 +108,34 @@ export function stepParkVisits(s:RuntimeState):Viewed[]{
         if(v.phase!=='home'&&v.phase!=='serve'&&(!s.visitorFlow.open||v.wait>=WAIT_LIMIT||
             s.tick-v.started>=TOUR_LIMIT||observing&&!target)){
             interrupt(s,v,!s.visitorFlow.open?'closed':!target&&observing?'access-lost':'time-limit');
-            returnHome(v,!s.visitorFlow.open?'closed':!target&&observing?'lost':'expired');
+            returnHome(p,v,!s.visitorFlow.open?'closed':!target&&observing?'lost':'expired');
         }
-        if(v.next){advanceEdge(v,book);continue}
+        if(v.next){
+            advanceEdge(v,book);
+            if(!v.next)footfall(p,v);
+            continue;
+        }
         if(v.phase==='watch'){
             if(!target||!sameCell(v.at,target)){
-                interrupt(s,v,'access-lost');returnHome(v,'lost');continue;
+                interrupt(s,v,'access-lost');returnHome(p,v,'lost');continue;
             }
             const result=look(s,v);
             if(!result)continue;
             viewed.push(result);
-            const stop=pickStop(p,v.needs,roleOf(v));
+            const stop=offerOrder(s,v,nav)??pickStop(p,v.needs,roleOf(v));
             if(stop){v.lot=stop.id;setPhase(v,'walk')}
-            else returnHome(v,departure(p,v.needs));
+            else returnHome(p,v,departure(p,v.needs));
             continue;
         }
-        const site=standFor(p,v);
-        if(v.phase==='serve'&&site){serve(f,v,site);continue}
-        if(site?.closed){returnHome(v,'closed');continue}
+        const site=saleStop(p,v)??standFor(p,v);
+        if(v.phase==='serve'&&site){
+            if(isBranch(site)){
+                const outcome=serveOrder(s,v,site);
+                if(outcome!=='busy')returnHome(p,v,outcome==='done'?'refreshed':site.closed?'closed':'full');
+            }else serve(p,f,v,site);
+            continue;
+        }
+        if(site?.closed){returnHome(p,v,'closed');continue}
         const goal=v.phase==='approach'&&target?target:site?front(site):nav.gate;
         if(!sameCell(v.at,goal)){
             if(!goTo(v,goal,nav,book))v.wait++;
@@ -158,7 +172,9 @@ function validPoint(p:Point,nav:Network){
 export function validFlow(core:ZooSaveV5,park:ParkState){
     const f=park.flow;
     if(!f)return !Object.hasOwn(park,'flow');
-    if(!shape(f,'departed,entered,guests,usage')||!Array.isArray(f.guests)||f.guests.length>MAX_PARK_GUESTS||
+    if(!shape(f,f.trail===undefined?'departed,entered,guests,usage':'departed,entered,guests,trail,usage')||
+        f.trail!==undefined&&(!Array.isArray(f.trail)||f.trail.length>128||
+            f.trail.some(c=>!shape(c,'x,z')||!safe(c.x,-72,23)||!safe(c.z,-78,25)))||!Array.isArray(f.guests)||f.guests.length>MAX_PARK_GUESTS||
         !safe(f.entered,1,totals(core).counts.ticket)||!safe(f.departed)||f.entered!==f.departed+f.guests.length||
         !Array.isArray(f.usage)||f.usage.length>amenityList.length)return false;
     const used=new Set<Amenity>();
@@ -168,7 +184,7 @@ export function validFlow(core:ZooSaveV5,park:ParkState){
             !safe(u.gain,u.count,u.count*amenities[u.kind].points))return false;
         used.add(u.kind);count+=u.count;
     }
-    if(count>f.entered)return false;
+    if(count+(park.market?.serial??0)>f.entered)return false;
     if(!f.guests.length)return true;
     const nav=network({...core,park}),ids=new Set(core.visitors.map(v=>v.id));
     const held=new Set<string>(),claim=(p:Point,lane:number)=>{
@@ -178,13 +194,15 @@ export function validFlow(core:ZooSaveV5,park:ParkState){
     };
     const inUse=new Map<number,number>();
     for(const v of f.guests){
-        if(!shape(v,'animal,at,direction,elapsed,habitat,lane,lot,needs,next,occupied,paid,party,phase,progress,reason,score,serial,started,toLane,wait,wallet,welfare')||
+        if(!v||!shape(v,'animal,at,direction,elapsed,habitat,lane,lot,needs,next,occupied,'+
+            (v.order!==undefined?'order,':'')+'paid,party,'+(v.passed!==undefined?'passed,':'')+
+            'phase,progress,reason,score,serial,started,toLane,wait,wallet,welfare')||
             !safe(v.serial,1,core.visitorFlow.nextSerial-1)||!safe(v.paid,0,core.tick)||!safe(v.started,v.paid,core.tick)||
             !safe(v.animal,0,100)||!safe(v.score,0,100)||!validCondition(v.needs)||!safe(v.direction,0,3)||
             typeof v.habitat!=='string'||!/^[-a-z0-9]{1,48}$/.test(v.habitat)||
             !validPoint(v.at,nav)||!safe(v.progress,0,EDGE_TICKS-1)||!safe(v.elapsed)||!safe(v.lot)||
             !['approach','watch','walk','line','serve','home','meet'].includes(v.phase))return false;
-        if(!validParty(v,f.guests))return false;
+        if(!validOrder(core,park,v)||!validParty(v,f.guests))return false;
         if(v.phase==='meet'){
             if(v.next||!sameCell(v.at,nav.gate)||!safe(v.lane,MEET,MEET+MAX_PARK_GUESTS/2-1))return false;
         }else if(v.lane===SIDE){
@@ -206,11 +224,11 @@ export function validFlow(core:ZooSaveV5,park:ParkState){
                 (v.toLane===SIDE?!sameCell(v.next,nav.gate):v.toLane>=lanes(nav,v.next)*2)||v.at.x+d.x!==v.next.x||v.at.z+d.z!==v.next.z||
                 !(pathMask(v.at,nav)&(1<<v.direction)))return false;
         }else if(v.next!==null||v.progress!==0||v.toLane!==0)return false;
-        const site=standFor(park,v);
+        const site=saleStop(park,v)??standFor(park,v);
         if(['walk','line','serve'].includes(v.phase)){
             if(!site)return false;
             const n=1+(inUse.get(site.id)??0);
-            if(n>2)return false;
+            if(n>(isBranch(site)?termsFor[site.kind].places:2))return false;
             inUse.set(site.id,n);
         }else if(v.lot!==0)return false;
         if(v.phase==='approach'&&(v.lane>=WATCH||v.animal||v.score))return false;
@@ -221,7 +239,7 @@ export function validFlow(core:ZooSaveV5,park:ParkState){
                 !h?.cells.some(c=>Math.abs(v.at.x-c.x)+Math.abs(v.at.z-c.z)===1))return false;
         }else if(v.phase==='serve'){
             if(!site||v.next||v.lane!==SEAT||!sameCell(v.at,front(site))||v.wait||
-                v.elapsed>=amenities[site.kind].duration)return false;
+                v.elapsed>=(isBranch(site)?termsFor[site.kind]:amenities[site.kind]).duration)return false;
         }else if(v.elapsed!==0)return false;
         if(v.phase==='line'&&(!site||v.next||v.lane!==LINE||!sameCell(v.at,front(site))))return false;
     }
@@ -232,14 +250,16 @@ export function visitView(s:RuntimeState){
     const f=s.park?.flow;
     const actors=(f?.guests??[]).map(v=>{
         const site=standFor(s.park!,v);
+        const shop=saleStop(s.park!,v),dest=site??shop;
         const served=v.phase==='serve'&&site;
-        const {width,depth}=site?dimensions(site):{width:0,depth:0};
+        const {width,depth}=dest?dimensions(dest):{width:0,depth:0};
         const span=s.park?.layout?.lots.some(l=>bridge(l.kind)&&sameCell(v.at,l));
         return {
             serial:v.serial,id:guestId(v),phase:v.phase,score:v.score,animal:v.animal,
             at:streetPosition(v),wait:v.wait,habitat:v.habitat,
             heading:Math.PI-v.direction*Math.PI/2,height:span ? .173 : .086,
             site:site?{id:site.id,kind:site.kind,x:site.x+width/2,z:site.z+depth/2,turn:site.turn}:null,
+            merchant:shop&&v.order?{...v.order,x:shop.x+width/2,z:shop.z+depth/2,turn:shop.turn,elapsed:v.elapsed}:null,
             use:served?v.elapsed/amenities[served.kind].duration:0,
             needs:{...v.needs},role:roleOf(v),party:v.party,wallet:v.wallet,thought:thought(v,site?.kind)
         };
@@ -254,7 +274,7 @@ export function countVisitors(s:RuntimeState,view:ArrivalView){
     if(!guests?.length)return view;
     for(const v of guests){
         const site=standFor(s.park!,v),done=v.phase==='home'||v.phase==='meet',id=guestId(v);
-        const activity=site?amenities[site.kind]:null;
+        const activity=site?amenities[site.kind]:v.order?recipe(v.order.shop,v.order.item):null;
         view.active++;
         view.ids.push(id);
         if(done)view.returning++;

@@ -1,3 +1,5 @@
+import {counter,eligible,syncMarket} from './market.ts';
+import {isBranch,MOVE_FEE,type Branch} from './menu.ts';
 import type {Point,RuntimeState} from '../core/state.ts';
 import type {ZooSaveV5} from '../core/zebra-state.ts';
 import type {ParkState} from '../core/park-state.ts';
@@ -73,7 +75,7 @@ export function stroke(d:Draft):Point[]{
     }
     return cells;
 }
-type Change={layout:Layout;ghost:Lot[];price:number};
+type Change={layout:Layout;ghost:Lot[];price:number;moved?:Branch};
 type Failure={reason:Reason;ghost?:Lot[];price?:number};
 function change(s:RuntimeState,d:Draft):Change|Failure{
     if(!validDraft(d))return {reason:'invalid'};
@@ -107,8 +109,11 @@ function change(s:RuntimeState,d:Draft):Change|Failure{
     const taken=layout.lots.filter(it=>remove.includes(it.id));
     const lots=patchLots(layout,{remove,restore});
     const ghost=restore.length?restore:taken;
-    const amount=price(restore)-price(taken);
+    const moved=d.tool==='move'&&source&&isBranch(source)&&!sameCell(d,source)?source:undefined;
+    const fee=moved&&counter(s.park,moved.kind)?.moves?MOVE_FEE:0;
+    const amount=price(restore)-price(taken)+fee;
     const failure=(reason:Reason)=>({reason,ghost,price:amount});
+    if(restore.some(l=>isBranch(l)&&!eligible(s,l.kind)))return failure('locked');
     if(!safe(next)||lots.length>LOT_LIMIT)return failure('limit');
     if(restore.some(l=>parcelAt(l)<0))return failure('bounds');
     if(d.tool!=='hours'&&reserved(s,[...taken,...restore]))return failure('busy');
@@ -116,7 +121,7 @@ function change(s:RuntimeState,d:Draft):Change|Failure{
     if(reason)return failure(reason);
     if(amount>0&&s.currency-amount<landReserve(s))return failure('funds');
     const undo=d.tool==='undo'?null:{remove:restore.map(o=>o.id),restore:taken};
-    return {layout:{next,lots,undo},ghost,price:amount};
+    return {layout:{next,lots,undo},ghost,price:amount,moved};
 }
 export function plan(s:RuntimeState,draft:Draft):Plan{
     const result=change(s,draft);
@@ -134,7 +139,8 @@ export function prepareEdit(s:RuntimeState,q:Quote){
     if(result.price!==q.price)return fail('stale');
     const state=structuredClone(s) as ParkRuntime;
     state.park.layout=structuredClone(result.layout);
-    if(q.price!==0&&!transfer(state,q.price>0?'construction':'resale',Math.abs(q.price),q.operation))return fail('funds');
+    syncMarket(state,result.layout.lots,result.moved);
+    if(q.price!==0&&!transfer(state,result.moved?'moving':q.price>0?'construction':'resale',Math.abs(q.price),q.operation))return fail('funds');
     state.economy.nextCommand++;state.park.nextOperation++;
     return {ok:true,state} as const;
 }

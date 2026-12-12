@@ -40,7 +40,7 @@ export function joinParty(s:RuntimeState,serial:number){
 }
 export function validParty(v:ParkGuest,guests:ParkGuest[]){
     const role=roleOf(v);
-    if(v.wallet!==profiles[role].budget)return false;
+    if(!Number.isSafeInteger(v.wallet)||v.wallet<0||v.wallet!==profiles[role].budget-(v.order?.number?v.order.price:0))return false;
     if(v.party===0)return v.phase!=='meet';
     if(!Number.isSafeInteger(v.party)||v.party<1)return false;
     const adult=role==='family';
@@ -86,6 +86,11 @@ export function thought(v:ParkGuest,k: Amenity|undefined):[string,string]|readon
     if(v.phase==='line')return thoughts.queue;
     if(v.wait)return thoughts.waiting;
     if(v.phase==='watch')return thoughts.watching;
+    if(v.order){
+        if(v.phase==='walk')return ['Aku mau mampir ke kios.','I’m heading to the stand.'];
+        if(v.order.number)return ['Sudah kubayar.','All paid up.'];
+        return ['Aku sedang memesan.','Placing my order.'];
+    }
     if(!k)return thoughts.approaching;
     if(v.phase==='walk'&&profiles[roleOf(v)].favourite===k)return thoughts.favourite;
     const spec=amenities[k];

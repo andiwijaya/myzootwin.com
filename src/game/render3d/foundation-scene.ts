@@ -74,7 +74,8 @@ import { createPlacementPreview } from './placement-preview.ts';
 import { createScenePicker } from './scene-picking.ts';
 import { BufferGeometry, Group, OrthographicCamera, Scene, SRGBColorSpace, WebGLRenderer, type Material } from 'three';
 import { createParkObjects,pickLand,workFrame } from './park-objects.ts';
-import type { Quote,Reason } from '../park/planner.ts';
+import type { Reason } from '../park/planner.ts';
+import type { ParkCommand } from '../park/operations.ts';
 import { createParkLandscape,parcelFrame } from './park-landscape.ts';
 import { mountParkPanel,type ParkCommit } from '../../game-entry/park-panel.ts';
 import type { Survey } from '../park/land.ts';
@@ -333,7 +334,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
     }catch{return 'storage'}
     finally{grantBusy=false;if(!disposed){updateRunning();announceEdit();render()}}
   }
-  async function commitParkEdit(offer:Quote):Promise<'ok'|Reason>{
+  async function commitParkEdit(offer:ParkCommand):Promise<'ok'|Reason>{
     const blocked=landBlocked();
     if(blocked)return blocked;
     const prepared=simulation.prepareParkEdit(offer);
@@ -829,12 +830,13 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     lionPreview=createLionCarePreview(()=>simulation.worldSnapshot(),camera,()=>canvas.getBoundingClientRect(),{command:()=>simulation.commandRevision(),defaultCell:kind=>simulation.defaultLionCareCell(kind),validate:(kind,cell)=>simulation.validateLionCarePlacement(kind,cell),commit:quote=>{const result=simulation.placeLionCare(quote);if(result.ok){lionFailure=null;saveSession();}else lionFailure=result.reason;return result;}},()=>{careDirty=true;announceLion();});
     if(parkEnabled){
       meadow=createParkLandscape(initialWorld);
-      furniture=createParkObjects(initialWorld,simulation.parkRoads);
+      furniture=createParkObjects(initialWorld,simulation.parkRoads,simulation.parkCanopy);
       parkPeople=createParkPeople(initialWorld);
       worldLayer.add(meadow.group,furniture.group,parkPeople.group);
       if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
         view:simulation.landView,blocked:landBlocked,buy:buyLand,
         lots:simulation.parkLots,preview:simulation.previewEdit,submit:commitParkEdit,
+        market:simulation.parkMarket,recommend:simulation.shopSite,
         frame(point){controls?.setHabitatView(workFrame(point,initialWorld));render()},
         redraw(){if(!disposed&&!lost)render()},
         focus(id){

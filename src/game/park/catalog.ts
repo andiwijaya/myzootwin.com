@@ -44,7 +44,8 @@ export const catalog={
     carpark:design('Parkir','Parking','facility',30,3,2),
     aid:design('P3K','First aid','facility',22,2,2),
     deck:design('Dek foto','Photo deck','facility',24,2,2),
-    tower:design('Menara pandang','Lookout tower','facility',36,2,2)
+    tower:design('Menara pandang','Lookout tower','facility',36,2,2),
+    fruit:design('Warung Buah Tropis','Tropical Fruit Cart','facility',60,3,2)
 } satisfies Record<string,Design>;
 export type Kind=keyof typeof catalog;
 export const kinds=Object.keys(catalog) as Kind[];

@@ -1,3 +1,4 @@
+import type { Market } from '../park/market.ts';
 import type { Flow } from '../park/guests.ts';
 import type { Layout } from '../park/catalog.ts';
 import type { ParkAccounts } from '../park/accounts.ts';
@@ -25,6 +26,7 @@ export function validAnimalNames(values:unknown):values is AnimalName[] {
 
 export interface ParkState {
     flow?:Flow;
+    market?:Market;
     accounts?:ParkAccounts;
     layout?:Layout;
     deeds?:Deed[];
@@ -95,7 +97,7 @@ export function validPark(value: unknown): value is ParkState {
     if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return false;
     const p = value as Partial<ParkState>;
     const keys=Object.keys(p);
-    return keys.every(k=>['accounts','flow','layout','deeds','names','nextOperation','parcels','slot'].includes(k))
+    return keys.every(k=>['accounts','flow','market','layout','deeds','names','nextOperation','parcels','slot'].includes(k))
         && (!Object.hasOwn(p,'names')||validAnimalNames(p.names))
         && isParkSlot(p.slot) && connectedParcels(p.parcels)
         && typeof p.nextOperation === 'number' && Number.isSafeInteger(p.nextOperation)

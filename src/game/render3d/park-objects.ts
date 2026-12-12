@@ -1,3 +1,5 @@
+import {isShop} from '../park/menu.ts';
+import {marketModel} from './park-market-art.ts';
 import { amenityModel } from './park-amenity-art.ts';
 import { isAmenity } from '../park/amenities.ts';
 import { gardenModel } from './park-garden-art.ts';
@@ -32,7 +34,8 @@ export function pickLand(point:{x:number;y:number},canvas:HTMLCanvasElement,came
     const hit=ray.ray.intersectPlane(new Plane(new Vector3(0,1,0),-.03),new Vector3());
     if(hit)return sceneToCell(hit,map);
 }
-export function parkModel(kind:Kind,mask=10){
+export function parkModel(kind:Kind,mask=10,covered=false){
+    if(isShop(kind))return marketModel(kind,covered);
     if(isAmenity(kind)&&kind!=='bench')return amenityModel(kind);
     if(street(kind))return roadModel(kind,mask);
     if(kind==='bridge'||kind==='rope'||kind==='river')return crossing(kind);
@@ -72,7 +75,7 @@ export function parkModel(kind:Kind,mask=10){
 }
 /** Instance repeated artwork instead of rebuilding it with each brush move.
  * Ghost plates are independent of the world mesh and never become scenery. */
-export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'paths'|'sites'>){
+export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'paths'|'sites'>,canopy?:()=>boolean){
     const group=new Group(),built=new Group(),preview=new Group();
     const gardens=gardenLights(map);
     group.name='Park furniture';group.add(built,preview,gardens.group);
@@ -100,8 +103,9 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
         }
         for(const lot of lots){
             const mask=street(lot.kind)&&active?pathMask(lot,active):10;
-            const key=lot.kind+'/'+mask;
-            if(!models.has(key))models.set(key,parkModel(lot.kind,mask));
+            const covered=lot.kind==='fruit'&&!!canopy?.();
+            const key=lot.kind+'/'+mask+(covered?'/shade':'');
+            if(!models.has(key))models.set(key,parkModel(lot.kind,mask,covered));
             const list=groups.get(key)??[];
             list.push(lot);groups.set(key,list);
         }

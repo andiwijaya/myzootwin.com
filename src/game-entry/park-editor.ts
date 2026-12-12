@@ -1,7 +1,11 @@
+import {isShop,termsFor,type ShopKind} from '../game/park/menu.ts';
+import type {MarketView,Suggested} from '../game/park/recommendation.ts';
+import type {ParkCommand} from '../game/park/operations.ts';
+import {mountMarket} from './park-market.ts';
 import type {Point} from '../game/core/state.ts';
 import {catalog,dimensions,kinds,type Kind,type Lot} from '../game/park/catalog.ts';
 import {brush,lotAt,type Draft,type Plan,type Reason,type Quote,type Tool} from '../game/park/planner.ts';
-import {boundsOf,type LandView} from '../game/park/land.ts';
+import {boundsOf,parcelAt,type LandView} from '../game/park/land.ts';
 import type {ParkGhost} from '../game/render3d/park-objects.ts';
 
 export interface EditUI {
@@ -9,7 +13,9 @@ export interface EditUI {
     blocked():'paused'|'storage'|null;
     preview(d:Draft):Plan;
     lots():Lot[];
-    submit(q:Quote):Promise<'ok'|Reason>;
+    market(k:ShopKind):MarketView;
+    recommend(k:ShopKind,id:number):Suggested;
+    submit(q:ParkCommand):Promise<'ok'|Reason>;
     frame(point:Point):void;
     redraw():void;
 }
@@ -67,10 +73,21 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
     let status:Reason|'ok'|null=null,offer:Quote|null=null,ghost:ParkGhost|null=null,last='';
     const launch=button(body,'open',()=>{
         if(busy)return;
-        opened=true;mode='place';kind='dirt';turn=0;anchor=null;source=undefined;status=null;
+        opened=true;mode='place';suggestion='';kind='dirt';turn=0;anchor=null;source=undefined;status=null;
         const base=boundsOf(id);
         target=id===1||id===0?{x:0,z:7}:{x:base.x+base.width/2,z:base.z+Math.floor(base.height/2)};
         refresh(true);hooks.frame(target);editor.scrollIntoView({block:'nearest',behavior:'instant'});
+    });
+    const shortcut=button(body,'market',()=>{
+        if(busy)return;
+        const stand=hooks.lots().find(l=>l.kind==='fruit'&&parcelAt(l)===id);
+        opened=true;suggestion='';kind='fruit';turn=stand?.turn??0;source=stand;
+        anchor=null;mode=source?'pick':'place';status=null;
+        const base=boundsOf(id);
+        target=stand?{x:stand.x,z:stand.z}:id===1?{x:-4,z:5}:{x:base.x+10,z:base.z+8};
+        refresh(true);hooks.frame(target);
+        if(stand)editor.querySelector<HTMLElement>('[data-park-market]')?.scrollIntoView({block:'nearest',behavior:'instant'});
+        else choice.scrollIntoView({block:'nearest',behavior:'instant'});
     });
     const editor=el(wrapper,'div');editor.hidden=true;editor.dataset.parkEditor='';
     const top=el(editor,'div');top.className='park-tools';
@@ -95,6 +112,23 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
     choice.addEventListener('change',()=>{
         kind=choice.value as Kind;source=undefined;turn=0;mode='place';anchor=null;change();
     },events);
+    const flowBox=el(editor,'div'),traffic=el(flowBox,'p'),where=el(flowBox,'p');
+    flowBox.hidden=true;flowBox.dataset.shopLocation='';
+    let suggestion='';
+    const suggest=button(flowBox,'suggest',()=>{
+        if(!isShop(kind)||busy)return;
+        const spot=hooks.recommend(kind,id);
+        if(!spot){
+            suggestion=lang==='id'?'Perlu jalan tersambung dan lahan kosong di tepi jalan.':'Add a connected path with open land beside it.';
+            where.textContent=suggestion;return;
+        }
+        const {draft,hits,samples}=spot;
+        target={x:draft.x,z:draft.z};turn=draft.turn;mode='place';anchor=null;source=undefined;
+        change();
+        suggestion=samples?hits+'/'+samples+(lang==='id'?' langkah tamu dalam 3 petak.':' guest steps within 3 tiles.'):
+            lang==='id'?'Belum ada riwayat. Dipilih dekat gerbang.':'No history yet. Chosen near the gate.';
+        where.textContent=suggestion;hooks.frame(target);
+    });
     const bar=el(editor,'div');bar.className='park-tools';
     const actionButtons=new Map<Mode,HTMLButtonElement>();
     for(const m of ['place','sweep','pick','undo','move','copy','rotate','hours','remove'] as const){
@@ -140,6 +174,20 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
             }
         }finally{busy=false;refresh(true);hooks.redraw()}
     });
+    const report=mountMarket(editor,keys.signal,async q=>{
+        if(!opened||busy||hooks.blocked())return;
+        busy=true;refresh(true);
+        try{
+            const result=await hooks.submit(q);
+            if(opened&&!keys.signal.aborted)status=result;
+        }finally{
+            busy=false;refresh(true);hooks.redraw();
+        }
+    });
+    function business(){
+        if(!opened||keys.signal.aborted)return;
+        report(isShop(kind)?hooks.market(kind):null,lang,busy||!!hooks.blocked());
+    }
     function selectAt(p:Point){
         source=lotAt(lots,p);
         if(source){turn=source.turn;kind=source.kind}
@@ -152,7 +200,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         else if(tapped&&mode==='place'&&lotAt(lots,target)){mode='pick';selectAt(target)}
         change();
     }
-    function change(){status=null;refresh(true);hooks.redraw()}
+    function change(){status=null;suggestion='';refresh(true);hooks.redraw()}
     function hide(){opened=false;editor.hidden=true;ghost=null;offer=null;status=null;last=''}
     function refresh(force=false){
         if(!opened||keys.signal.aborted)return;
@@ -192,21 +240,40 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         const problem=issue??blocked;
         const message=saving?c.saving:status==='ok'?c.done:status?issues[status][index]:problem?issues[problem][index]:
             mode==='sweep'?(anchor?c.end:c.start):catalog[kind].family==='garden'?c.decoration:c.select;
-        hint.textContent=message;
+        const shop=isShop(kind)?hooks.market(kind):null;
+        flowBox.hidden=!shop;
+        if(shop){
+            const id=lang==='id',level=termsFor[shop.kind].level;
+            const lock='Level '+level+(shop.kind==='fruit'?(id?' · Klaim Q03 setelah tamu melihat satwa.':' · Claim Q03 once guests have watched wildlife.'):'');
+            traffic.textContent=!shop.permitted?lock:(id?'Di tepi jalur pulang · ':'Along a return path · ')+
+                (shop.move?(id?'Pindah ':'Move ')+shop.move+' ZC':id?'Satu pindah gratis':'One free move');
+            where.textContent=suggestion;
+            suggest.textContent=id?'Cari lokasi ramai':'Find a busy spot';
+            suggest.hidden=!shop.permitted||mode!=='place';
+            if(!shop.permitted&&issue==='locked')hint.textContent=lock;
+            else hint.textContent=message;
+        }else hint.textContent=message;
         hint.dataset.issue=issue??'';
         const price=plan?.price??0;
         offer=plan?.quote??null;
         for(const control of editor.querySelectorAll<HTMLButtonElement|HTMLInputElement|HTMLSelectElement>('button,input,select'))control.disabled=saving;
+        report(shop,lang,busy||!!blocked);
         submit.hidden=mode==='pick';
         submit.disabled=saving||!offer||!!blocked;
         submit.textContent=(mode==='hours'?hours[index]:mode==='pick'?c.confirm:actions[mode][index])+' · '+(price<0?c.refund:c.cost)+' '+Math.abs(price)+' ZC';
         ghost={target,lots:objects,danger:!!issue,showModel:!!plan&&mode!=='remove'&&!(mode==='undo'&&price<0)};
     }
     return {
-        pick,hide,retry(){if(hint.dataset.issue==='busy')refresh(true)},active:()=>opened,ghost:()=>ghost,
+        pick,hide,business,retry(){if(hint.dataset.issue==='busy')refresh(true)},active:()=>opened,ghost:()=>ghost,
         update(show:boolean,selected:number,language:'id'|'en',canOpen:boolean){
             id=selected;lang=language;index=lang==='id'?0:1;
             launch.hidden=!canOpen;launch.textContent=label[lang].open;launch.disabled=busy;
+            shortcut.hidden=!canOpen;
+            if(show&&canOpen){
+                const available=hooks.market('fruit');
+                shortcut.textContent=catalog.fruit[lang]+(available.permitted?'':' · Q03');
+                shortcut.disabled=busy||!available.permitted;
+            }
             if(!show&&opened)hide();
             else refresh();
         }

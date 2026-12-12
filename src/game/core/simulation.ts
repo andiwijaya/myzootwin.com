@@ -2,7 +2,10 @@ import { doorAvailable } from '../park/traffic.ts';
 import { countVisitors,stepParkVisits,visitView } from '../park/guests.ts';
 import { network } from '../park/paths.ts';
 import type {ParkState} from './park-state.ts';
-import {plan,prepareEdit,type Draft,type Quote} from '../park/planner.ts';
+import {plan,type Draft} from '../park/planner.ts';
+import {prepareCommand,type ParkCommand} from '../park/operations.ts';
+import {recommend,marketView} from '../park/recommendation.ts';
+import type {ShopKind} from '../park/menu.ts';
 import {parkRuntime} from '../persistence/save-v6.ts';
 import {validAnimalNames,type AnimalName} from './park-state.ts';
 import {careOffer,prepareCareOffer,type CareChoice,type CareOffer} from '../economy/macaw-starter.ts';
@@ -146,19 +149,22 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     setVisualSettings(value:unknown){if(disposed||!isVisualSettings(value)||state.preferences.graphics===value.graphics&&state.preferences.reducedMotion===value.reducedMotion)return false;state.preferences.graphics=value.graphics;state.preferences.reducedMotion=value.reducedMotion;publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     setLocale(value:unknown){if(disposed||(value!=='en'&&value!=='id')||state.preferences.locale===value)return false;state.preferences.locale=value;publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     localeView:()=>state.preferences.locale,
+    parkMarket:(kind:ShopKind)=>marketView(state,kind),
+    parkCanopy:()=>!!(state as RuntimeState).park?.market?.claimed,
+    shopSite:(kind:ShopKind,id:number)=>recommend(state,kind,id),
     parkVisitView:()=>visitView(state),
     parkRoads:()=>structuredClone(network(state)),
     parkLots:()=>structuredClone(('park' in state?(state.park as ParkState).layout?.lots:null)??[]),
     previewEdit:(draft:Draft)=>plan(state,draft),
-    prepareParkEdit:(q:Quote)=>{
+    prepareParkEdit:(q:ParkCommand)=>{
       if(disposed||clock.inspect().paused)return {ok:false as const,reason:'paused' as const};
-      const prepared=prepareEdit(state,q);
+      const prepared=prepareCommand(state,q);
       if(prepared.ok&&!validateState(prepared.state).ok)return {ok:false as const,reason:'invalid' as const};
       return prepared;
     },
-    acceptCommittedParkEdit(candidate:ZooSave,offer:Quote){
+    acceptCommittedParkEdit(candidate:ZooSave,offer:ParkCommand){
       if(disposed||candidate.schemaVersion!==5||!validateState(candidate).ok)return false;
-      const prepared=prepareEdit(state,offer);
+      const prepared=prepareCommand(state,offer);
       if(!prepared.ok)return false;
       const next=structuredClone(candidate);
       next.preferences={...state.preferences};

@@ -1,3 +1,4 @@
+import {productName,HANDOFF_TICK} from '../game/park/menu.ts';
 import { profiles } from '../game/park/parties.ts';
 import { amenities } from '../game/park/amenities.ts';
 import { catalog } from '../game/park/catalog.ts';
@@ -99,6 +100,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         picked=Number(roster.value);if(latest)visits(latest);
     },events);
     function visits(view:VisitView){
+        if(latest!==view&&editor.active())editor.business();
         latest=view;
         const lang=root.lang==='en'?'en':'id',id=lang==='id';
         const actor=view.actors.find(a=>a.serial===picked)??view.actors[0],site=actor?.site;
@@ -117,6 +119,10 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
             actor.phase==='watch'?(id?'Mengamati satwa':'Watching wildlife'):
             actor.phase==='meet'?(id?'Titik kumpul':'Meeting point'):
             actor.phase==='line'?(id?'Mengantre':'In line'):
+            actor.merchant?(actor.phase==='walk'?(id?'Menuju kios':'To the shop'):
+                actor.merchant.elapsed>=HANDOFF_TICK?(id?'Menikmati pesanan':'Enjoying order'):
+                actor.merchant.number?(id?'Sudah bayar':'Paid'):(id?'Memesan':'Ordering'))+
+                ' · '+productName(actor.merchant.shop,actor.merchant.item,lang):
             site?actor.phase==='serve'?amenities[site.kind][lang]:
             (id?'Menuju ':'Visiting ')+catalog[site.kind][lang]:(id?'Pulang':'Going home'))+' · '+
             (id?'Satwa ':'Wildlife ')+(actor.phase==='approach'||actor.phase==='watch'?'…':actor.animal)+' · '+

@@ -66,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "cc1224a256036e552c694c4f419d35e16e07d49a9b7842d0cdc45430531d0804",
-      "moduleDigest": "77cd4b1a5748ab3426b798f75e1c823613d50d3569d2eb5e35c3e434ecdc9996",
-      "assetsDigest": "400bf0bdb87f10fe2552eb9280bea9e2b0e597e9ec0745cd5b2a87beb3caa4b0",
+      "sha256": "32799a7dfbcddfac1a2c5a00e98a48232b2947b466fed3544ef2e4ffe051598c",
+      "moduleDigest": "2ad2621aa698ca9b750bf4fed432435df1aa05963eacd78bac30510cc36f579b",
+      "assetsDigest": "f344b92f935800dbec54330b619129b88c3fec091a691de0a18b22f5d5508954",
       "sites": [
         "Scene",
         "Group",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Route simulation visit snapshots to the park layer and activity UI. Animate using simulation time and motion preference, and release the additional geometry and buffers on teardown."
+      "review": "Pass management through the same durable park command boundary. Inject a read-only canopy state and park market panel hooks. No new asset loader or frame loop."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -302,10 +302,19 @@
       "review": "Survey corners, gate trail, water and merged ground cells are generated locally. Geography is read-only, updates are keyed by the actual selection and plot list, and obsolete GPU resources are disposed."
     },
     {
+      "path": "src/game/render3d/park-market-art.ts",
+      "sha256": "7217ec284f1450a4fb4eb919b084aa051689eccac52590c56002d792b9bb548a",
+      "moduleDigest": "476d708d1f16fe21c7f52e8bbc84a14643a1a83cb1167e6eb9f64b6b1515c011",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Original low-poly fruit stand with wheels, striped shade, fruit bins, coir mat, counter, stool, and a separate picnic setting. Uses the local sculpt geometry helpers only."
+    },
+    {
       "path": "src/game/render3d/park-objects.ts",
-      "sha256": "07f8a869abce83051d5763737c89100c790aef4e18d39c86d925935a91abbf86",
-      "moduleDigest": "24c84ebf0ce214e5c13a9ff3c529a989d1f7a9235f1daf512637978d932f5a18",
-      "assetsDigest": "09ab526abf638f5144c2d8732a6271e80ea442e3c4123c0765080e3069a702b0",
+      "sha256": "2819b71193307037e82e67bec0e2374833cd45d33530088609ab8a2f1f088701",
+      "moduleDigest": "6f1d642f0cf4cb33b0d9827b00c3d26ca1699405672414d02466c0157a6f5877",
+      "assetsDigest": "c956a04a386dd0ffbaec0362d92c58ac22689479b974e440ba2428b4c872958f",
       "sites": [
         "BoxGeometry",
         "IcosahedronGeometry",
@@ -325,13 +334,13 @@
         null
       ],
       "predecessor": null,
-      "review": "Dispatch each functioning amenity to the corresponding instanced model without changing the legacy zoo, catalogue receipts or brush visibility."
+      "review": "Batches include the earned canopy variant in the model key. The same approved local geometry draws in the preview and the committed plot, sharing disposal."
     },
     {
       "path": "src/game/render3d/park-people.ts",
-      "sha256": "fa1bb79540a12e0b9855a7dff367efe25db51a4da8214d91ed09d73b1fc9a902",
-      "moduleDigest": "4ac39c3cdb0f54c9c0f55dd1d3f2ded13f5414680a83fcbeb220fd2638b46d06",
-      "assetsDigest": "6323dcdd6377ead7c8829eaf15fe61237354115c2f1d3d1cff5d091067704564",
+      "sha256": "1493ce57bde31124ae4a7f0a3505009a095d9f35a7dd422c8829de526ee38b0b",
+      "moduleDigest": "f144bfad043b87a970a88adf909a8d9a6333d979bfa016b4c26a8846d05079b6",
+      "assetsDigest": "b4aa8a1ee49eab6d25ba7faaf7a978831a863802c01e8fe339945a51c6a96b41",
       "sites": [
         "Group",
         "MeshLambertMaterial",
@@ -340,7 +349,7 @@
         "InstancedMesh"
       ],
       "predecessor": null,
-      "review": "Six profile colours, student and child scale, camera and gesture, idle at lookout. After 24 full figures a merged visitor shape shares tinted instances for the walking crowd. Active observation and service retain articulated poses."
+      "review": "Pose visitors against the rotated counter, exchange a coin for a coconut or corn, move to the stool and eat. Item matrices remain attached to the hand and use the existing visitor instance pool."
     },
     {
       "path": "src/game/render3d/park-road-art.ts",
