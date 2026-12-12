@@ -859,7 +859,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       midway=createRideMotion(initialWorld);
       worldLayer.add(meadow.group,furniture.group,railway.group,midway.group,parkPeople.group);
       if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
-        viewport:host,train:simulation.parkTrain,railQuote:simulation.railQuote,sightings:simulation.trainNotes,
+        viewport:host,career:simulation.parkCareer,train:simulation.parkTrain,railQuote:simulation.railQuote,sightings:simulation.trainNotes,
         ride(on){
           windowSeat=on;
           if(on)gameRoot.dataset.onTrain='';else delete gameRoot.dataset.onTrain;

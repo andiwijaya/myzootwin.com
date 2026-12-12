@@ -66,8 +66,8 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "db8e996872fd5b40b7119dbf4450b00a29123172f3f311475faa4a36ca787152",
-      "moduleDigest": "3b16fc737ed2898e761c68dbcbd74ecd256a399731daf010d3dd93f316dd97d8",
+      "sha256": "dde69b6b276b92c290cf4c88603fa79be5fa6fe440b40c176f6ae08fe0b932f0",
+      "moduleDigest": "bce173c5c2a7f3e6b1312e7226411edfadf4969459dbe8878403ab0ff5d896a0",
       "assetsDigest": "69ba732649c1f35e80980a49f1a33f760ae4a32b6924afa61b4adfa600eb91fe",
       "sites": [
         "Scene",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Reviewed dispatch and lifetime. Frame, map placement and inspection use a snapshot of ride state. The attraction renderer follows visibility, motion policy and world disposal. The focus command now passes the subject and the narrow-screen hint."
+      "review": "The planning panel receives the read-only career projection of the existing simulation. It does not alter camera state, lights or the render pass."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -259,6 +259,15 @@
       "review": "Procedural sign and map in a shelter, marked parking bays with two cars, first aid room with a green cross, photo podium with flowers and camera, braced viewing tower with steps and telescope. Reviewed each primitive and shared disposal."
     },
     {
+      "path": "src/game/render3d/park-botany.ts",
+      "sha256": "e208c81ad5c15790bf116e2708aaf75159ae9432c52cc4642e666e79bffa2cf7",
+      "moduleDigest": "027f08cb1b84075e51ebdafe8eb69a5fd777af0e6395d252da91fe062b7066a8",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Reviewed the original silhouettes and plant forms, petal, leaf, drum, branch and roof topology of twelve discoverable botanical and plaza pieces. One local batch per design with shared coordinates for dusk sockets."
+    },
+    {
       "path": "src/game/render3d/park-garden-art.ts",
       "sha256": "118d74492f453def8ed1979c8af868f4589d05fe41262ddbcbb5098ea75cad7f",
       "moduleDigest": "932e196cce47687c9359d03fee2ef1bdd112609256409b63de71eefdfee377f5",
@@ -269,9 +278,9 @@
     },
     {
       "path": "src/game/render3d/park-garden-effects.ts",
-      "sha256": "f84eddd177f9b0c571d976d822cde391d2b9bb0f3acb0095bd980f0cf6d9b510",
-      "moduleDigest": "bd4be45efb7a55689a5a11d835a5ea67e01a0375a3fba534858a6ebc094e4c90",
-      "assetsDigest": "c161f603153a7bd271cb3badf5150fc85572ea5e4d4fbabb77f8cac6505c9183",
+      "sha256": "680f534c2a33697f83871304eb9b1cb5dfe50b91c9e8f7a9b5c84e8a84d23166",
+      "moduleDigest": "824a4da7810dda071e79cf8f59aad362263a235afc70185344f0ebc0eb6d3c58",
+      "assetsDigest": "79503891485c2a6e2ca5999ced688d4b2c6f400ca395f9efe99e5a2038d9dcf8",
       "sites": [
         "Group",
         "IcosahedronGeometry",
@@ -282,7 +291,7 @@
         "InstancedMesh"
       ],
       "predecessor": null,
-      "review": "Shared instanced lanterns and spray. The loop reads sky and simulation time, stops in reduced motion, reduces instance counts on low and releases both GPU buffers."
+      "review": "Night bloom, firefly tree and rattan light positions use lot centres and the same rotation as their solid models. One shared translucent glow batch, cleared and disposed on rebuild."
     },
     {
       "path": "src/game/render3d/park-landscape.ts",
@@ -321,9 +330,9 @@
     },
     {
       "path": "src/game/render3d/park-objects.ts",
-      "sha256": "f5be3b00f08475c0013b615ef941cd46fe48937507f25c60577d10689ccefe2c",
-      "moduleDigest": "f905220b7e1cb1845bd0d1207878432d929df37d7575daef4db519a005520f8b",
-      "assetsDigest": "9253ba5ec466169ed898219793a88ce96fd8a66c4c495451d919813f1704277e",
+      "sha256": "5a496d665d905f4b38d215efdb8db6c8aa3bed5a12f311db6031bb7e8035954b",
+      "moduleDigest": "64749f0f028ac65b849fb025acebb3c117c8da15a4a2d125633b42f0fa57f516",
+      "assetsDigest": "eadad685ca8721b7964efc6656a7b2044bb3af32cddb7996bb8240d67f89ace4",
       "sites": [
         "BoxGeometry",
         "IcosahedronGeometry",
@@ -344,7 +353,7 @@
         null
       ],
       "predecessor": null,
-      "review": "Reviewed batches and disposal of the additional translucent noise plates and landing access markers. Ride platforms use cached static models. Reviewed the framing heights, extents and offsets for both orientations."
+      "review": "Route the twelve level rewards through their own merged colour geometry before the older garden dispatch. Existing geometry ownership, bounds, instancing and preview disposal remain local."
     },
     {
       "path": "src/game/render3d/park-people.ts",
@@ -439,8 +448,8 @@
     },
     {
       "path": "src/game/render3d/park-sculpt.ts",
-      "sha256": "1a354ab5fb06a0e30403d10e037dc602dfb5666acf61ab94d03cf6d3d736cf63",
-      "moduleDigest": "a16585278c36a95b632677bca7896fe426f2999b82d1ce5d2f039556c82d4bdc",
+      "sha256": "32ea308dbe65dd8f38c89d25a7745c2c176e2b15f037855253d4efef35d879ba",
+      "moduleDigest": "8602654af816d903f76a1f3cc9b574b0bafa367cc4aae1f35037a6eeb90348f0",
       "assetsDigest": "d1c8e86372cb3b16e05d6b44a8a44f31d95c19b339e0adf1a0f1aa2c72843767",
       "sites": [
         "BoxGeometry",
@@ -449,7 +458,7 @@
         "CylinderGeometry"
       ],
       "predecessor": null,
-      "review": "Original multicolour box, crown, leaf and beam helpers. Every source is consumed by Batch and only the final shared geometry survives."
+      "review": "Added an optional yaw offset to a cylinder primitive. Square sections on the batik tent now meet the pillars on their diagonals. The default orientation is unchanged."
     },
     {
       "path": "src/game/render3d/park-shops.ts",

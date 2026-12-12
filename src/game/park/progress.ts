@@ -1,20 +1,34 @@
 import type {RuntimeState} from '../core/state.ts';
 
-/** Use permanent proofs only. Moving a store or closing a habitat cannot
- * lower a career, and rebuilding an item never grants a second award. */
-export function careerLevel(s:RuntimeState){
-    const claimed=new Set(s.missions.rewards.map(r=>r.missionId));
-    if(!claimed.has('Q03'))return claimed.has('Q01')?2:1;
-    if(!claimed.has('Q04'))return 3;
-    const progress=[s.elephantGrove,s.lionSavanna,s.giraffePlains];
-    let level=4;
-    for(const stage of progress){
-        const earned=stage?.missions.rewards.length??0;
-        if(earned<4)return level+(earned?1:0);
-        level+=2;
+/** Proofs survive compaction, building moves and closed attractions. Old
+ * mission rewards already paid into the ledger must never be paid again.
+ * Five points per level, including credit for work between milestones. */
+export const STEP=5,TOP=30;
+function basePoints(s:RuntimeState){
+    const earned=s.missions.rewards;
+    if(!earned.some(m=>m.missionId==='Q03'))return earned.some(m=>m.missionId==='Q02')?8:
+        earned.some(m=>m.missionId==='Q01')?5:0;
+    if(!earned.some(m=>m.missionId==='Q04'))return 10;
+    let score=15;
+    for(const stage of [s.elephantGrove,s.lionSavanna,s.giraffePlains]){
+        const count=stage?.missions.rewards.length??0;
+        if(count<4)return score+[0,5,7,9][count];
+        score+=10;
     }
-    // A completed observation contributes one point. A comfortable
-    // encounter contributes a second. The initial 60 cover the base zoo.
+    // The first 60 visit points cover the original five habitats. Zebra
+    // missions give additional credit, even if completed before migration.
     const f=s.visitorFlow.feedback;
-    return Math.min(30,level+Math.floor(Math.max(0,f.scored+f.positive-60)/5));
+    return score+Math.max(0,f.scored+f.positive-60)+(s.zebraGrasslands?.missions.rewards.length??0)*STEP;
 }
+const levelFor=(xp:number)=>Math.min(TOP,1+Math.floor(xp/STEP));
+export const careerLevel=(s:RuntimeState)=>levelFor(basePoints(s));
+export function careerView(s:RuntimeState){
+    const xp=basePoints(s),level=levelFor(xp);
+    const f=s.visitorFlow.feedback;
+    const rows=[s.missions,s.elephantGrove?.missions,s.lionSavanna?.missions,s.giraffePlains?.missions,s.zebraGrasslands?.missions];
+    const achievements=rows.map(row=>row?.rewards.map(r=>r.missionId)??[]);
+    const current=rows.find(m=>!m||m.rewards.length<4)?.currentId;
+    return {level,xp,visits:f.scored,positive:f.positive,achievements,current:current??null,
+        remaining:level<TOP?level*STEP-xp:0,credit:Math.min(60,f.scored+f.positive)};
+}
+export type CareerView=ReturnType<typeof careerView>;

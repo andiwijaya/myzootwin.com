@@ -7,8 +7,8 @@ export function sculpt(){
         b.add(new BoxGeometry(1,1,1),tint,[x,y,z],[w,h,d],angle);
     const oval=(tint:string,x:number,y:number,z:number,w:number,h:number,d:number,angle=0)=>
         b.add(new IcosahedronGeometry(1,0),tint,[x,y,z],[w,h,d],angle);
-    const drum=(tint:string,x:number,y:number,z:number,r:number,h:number,top=r,sides=10)=>
-        b.add(new CylinderGeometry(top,r,h,sides),tint,[x,y,z]);
+    const drum=(tint:string,x:number,y:number,z:number,r:number,h:number,top=r,sides=10,yaw=0)=>
+        b.add(new CylinderGeometry(top,r,h,sides),tint,[x,y,z],[1,1,1],yaw);
     const up=new Vector3(0,1,0);
     const beam=(tint:string,x:number,y:number,z:number,X:number,Y:number,Z:number,r:number,end=r)=>{
         const d=new Vector3(X-x,Y-y,Z-z),tube=new CylinderGeometry(end,r,d.length(),6);

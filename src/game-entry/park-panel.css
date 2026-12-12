@@ -174,3 +174,24 @@ section[data-play-entry][data-on-train] :is(.zoo-camera-toolbar,[data-zoo-pan-pa
 [data-park-ride] p {font-variant-numeric:tabular-nums}
 section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-ride-action="fault"] {color:#942e1b;border-color:#bd654e}
 section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] :is([data-ride-action],[data-ride-find],[data-ride-zoom]) {line-height:1.25;height:auto;min-height:44px;white-space:normal}
+
+/* Career itinerary */
+section.play-shell [data-hud-pane] [data-career] {
+    background:#e7f0e2;color:#204235;border:1px solid #c7d8be;
+    border-radius:14px;padding:0 12px;margin:8px 0 12px;overflow-wrap:anywhere;
+}
+.play-shell [data-career] summary {cursor:pointer;font-size:14px;line-height:1.4;padding-block:12px;color:#164834}
+.play-shell [data-career] summary::marker {color:#387253}
+.play-shell [data-career] summary span {display:block;font-size:13px;color:#415d51;margin-top:3px}
+.play-shell [data-career] progress {display:block;width:100%;height:9px;accent-color:#1b7150}
+.play-shell [data-career] p {margin:.55rem 0;font-size:13px;line-height:1.46}
+.play-shell [data-career] details {border-top:1px solid #c4d8bc}
+.play-shell [data-career] ol {margin:0 0 10px;list-style:none;padding:0}
+.play-shell [data-career] li {
+    display:grid;grid-template-columns:26px minmax(0,1fr) max-content;align-items:center;gap:8px;
+    font-size:13px;line-height:1.34;padding:8px 4px;color:#3c5045;
+}
+.play-shell [data-career] b {display:grid;place-items:center;background:#fcfcf6;border-radius:50%;width:26px;height:26px}
+.play-shell [data-career] [data-earned="true"] b {color:#fff;background:#21644e}
+.play-shell [data-career] [aria-current="step"] {background:#fff3d3;border-radius:8px;color:#643e11}
+.play-shell [data-career] small {font-size:11px;font-variant-numeric:tabular-nums}

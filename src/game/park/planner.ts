@@ -1,3 +1,5 @@
+import {collections,isReward} from './collections.ts';
+import {careerLevel} from './progress.ts';
 import {rideEdit,syncFair,venue,returnDoor} from './ride-layout.ts';
 import {railLine} from './train.ts';
 import {counter,eligible,syncMarket} from './market.ts';
@@ -45,6 +47,7 @@ function validUndo(park:ParkState,layout:Layout,p:Patch){
     if(!removed.length)return layout.lots.length<LOT_LIMIT&&!layout.lots.some(l=>l.id===old.id);
     return removed.length===1&&removed[0].id===old.id&&removed[0].kind===old.kind;
 }
+const lockedReward=(s:RuntimeState,l:Lot)=>isReward(l.kind)&&careerLevel(s)<collections[l.kind].level;
 export function validLayout(core:ZooSaveV5,park:ParkState){
     const layout=park.layout,account=funds(park);
     if(!layout)return !Object.hasOwn(park,'layout')&&account.construction===0&&account.resale===0;
@@ -52,11 +55,11 @@ export function validLayout(core:ZooSaveV5,park:ParkState){
         !park.deeds?.length||!core.missions.rewards.some(r=>r.missionId==='Q01'))return false;
     let previous=0;
     for(const lot of layout.lots){
-        if(!validLot(lot,layout.next)||lot.id<=previous)return false;
+        if(!validLot(lot,layout.next)||lot.id<=previous||lockedReward(core,lot))return false;
         previous=lot.id;
     }
     return account.construction-account.resale===price(layout.lots)+(railLine(park.train)?.cost??0)&&account.construction>0&&
-        (layout.undo===null||validUndo(park,layout,layout.undo))&&!invalidTerrain({...core,park},layout.lots);
+        (layout.undo===null||validUndo(park,layout,layout.undo)&&!layout.undo.restore.some(l=>lockedReward(core,l)))&&!invalidTerrain({...core,park},layout.lots);
 }
 export function validDraft(d:Draft){
     return shape(d,'kind,source,toX,toZ,tool,turn,x,z')&&tools.includes(d.tool)&&isKind(d.kind)
@@ -115,6 +118,7 @@ function change(s:RuntimeState,d:Draft):Change|Failure{
     const fee=moved&&counter(s.park,moved.kind)?.moves?MOVE_FEE:0;
     const amount=price(restore)-price(taken)+fee;
     const failure=(reason:Reason)=>({reason,ghost,price:amount});
+    if(restore.some(l=>lockedReward(s,l)))return failure('locked');
     if(restore.some(l=>isBranch(l)&&!eligible(s,l.kind)))return failure('locked');
     if(!safe(next)||lots.length>LOT_LIMIT)return failure('limit');
     if(restore.some(l=>parcelAt(l)<0))return failure('bounds');

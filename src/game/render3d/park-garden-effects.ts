@@ -1,3 +1,4 @@
+import {baubles} from './park-botany.ts';
 import { Group,IcosahedronGeometry,InstancedMesh,MeshBasicMaterial,Object3D } from 'three';
 import { toScene,type MapSize } from '../world/scene-coordinates.ts';
 import { dimensions,type Lot } from '../park/catalog.ts';
@@ -14,12 +15,19 @@ export function gardenLights(map:MapSize){
     function reset(lots:Lot[]){
         clear();
         pools=lots.filter(item=>item.kind==='waterfall'||item.kind==='fountain');
-        const lamps=lots.filter(item=>item.kind==='lantern');
+        const lamps=lots.flatMap(item=>{
+            if(item.kind!=='lantern'&&item.kind!=='fireflies'&&item.kind!=='moonGarden')return [];
+            const center=toScene(item,map,dimensions(item).width/2);
+            const angle=item.turn*Math.PI/2,u=Math.cos(angle),v=Math.sin(angle);
+            if(item.kind==='fireflies')return baubles.map(b=>({
+                x:center.x+u*b.x-v*b.z,y:b.y,z:center.z+v*b.x+u*b.z,r:.252
+            }));
+            return [{...center,y:item.kind==='moonGarden'?1.101:1.185,r:item.kind==='moonGarden'?.52:.255}];
+        });
         if(lamps.length){
             const mesh=light=new InstancedMesh(shape,glow,lamps.length);
-            lamps.forEach((l,i)=>{
-                const p=toScene(l,map);
-                holder.position.set(p.x,1.185,p.z);holder.scale.set(.255,.209,.255);
+            lamps.forEach(({x,y,z,r},i)=>{
+                holder.position.set(x,y,z);holder.scale.set(r,r*.94,r);
                 holder.updateMatrix();mesh.setMatrixAt(i,holder.matrix);
             });
             mesh.visible=false;group.add(mesh);

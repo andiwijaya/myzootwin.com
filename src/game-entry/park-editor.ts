@@ -1,3 +1,4 @@
+import {collections,isReward} from '../game/park/collections.ts';
 import {isRide,rides,type RideKind} from '../game/park/rides.ts';
 import type {RideView} from '../game/park/ride-operations.ts';
 import {ridePanel} from './park-rides.ts';
@@ -114,7 +115,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
     const choice=el(editor,'select');choice.dataset.parkKind='';
     const categories=new Map<string,HTMLOptGroupElement>();
     for(const k of kinds){
-        const family=isRide(k)?'rides':isShop(k)?'shops':catalog[k].family;
+        const family=isReward(k)?'collections':isRide(k)?'rides':isShop(k)?'shops':catalog[k].family;
         if(!categories.has(family))categories.set(family,el(choice,'optgroup'));
         el(categories.get(family)!,'option').value=k;
     }
@@ -243,10 +244,11 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         choice.setAttribute('aria-label',c.select);
         for(const family of ['garden','facility','path'] as const)categories.get(family)!.label=c[family];
         categories.get('rides')!.label=lang==='id'?'Taman hiburan':'Amusement park';
+        categories.get('collections')!.label=lang==='id'?'Koleksi karier':'Career collection';
         categories.get('shops')!.label=lang==='id'?'Makanan dan toko':'Food and shops';
         for(const option of choice.options){
             const k=option.value as Kind,spec=catalog[k];
-            option.textContent=(isRide(k)?'Lv '+rides[k].level:isShop(k)?'Lv '+termsFor[k].level:c[spec.family])+' · '+spec[lang]+' · '+spec.price+' ZC';
+            option.textContent=(isRide(k)?'Lv '+rides[k].level:isShop(k)?'Lv '+termsFor[k].level:isReward(k)?'Lv '+collections[k].level:c[spec.family])+' · '+spec[lang]+' · '+spec.price+' ZC';
         }
         choice.value=kind;
         const hours=source?.closed?['Buka kembali','Reopen']:actions.hours;
@@ -283,8 +285,8 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
             suggest.hidden=!shop.permitted||mode!=='place';
             if(!shop.permitted&&issue==='locked')hint.textContent=lock;
             else hint.textContent=message;
-        }else hint.textContent=issue==='locked'&&isRide(kind)?
-            (lang==='id'?'Terbuka di level ':'Unlocks at level ')+rides[kind].level:message;
+        }else hint.textContent=issue==='locked'&&(isRide(kind)||isReward(kind))?
+            (lang==='id'?'Terbuka di level ':'Unlocks at level ')+(isReward(kind)?collections[kind]:rides[kind]).level:message;
         hint.dataset.issue=issue??'';
         const price=plan?.price??0;
         offer=plan?.quote??null;

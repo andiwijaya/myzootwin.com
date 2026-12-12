@@ -1,3 +1,5 @@
+import {mountCareer} from './park-career.ts';
+import type {CareerView} from '../game/park/progress.ts';
 import {isRide,rides} from '../game/park/rides.ts';
 import {mountRail} from './park-train.ts';
 import type {Train,fieldNotes} from '../game/park/train.ts';
@@ -17,6 +19,7 @@ import { count,survey,type LandView,type Survey } from '../game/park/land.ts';
 export type ParkCommit = 'ok'|'stale'|'storage'|'paused';
 export interface ParkUI extends EditUI {
     viewport:HTMLElement;
+    career:()=>CareerView;
     train:()=>Train|null;
     railQuote:(d:RailDraft)=>RailQuote;
     sightings:()=>ReturnType<typeof fieldNotes>;
@@ -51,6 +54,7 @@ export function parcelName(id:number){
 export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     const pane=root.querySelector<HTMLElement>('[data-hud-pane="build"]');
     if(!pane)return;
+    const career=mountCareer(root);
     const wrapper=document.createElement('section');
     wrapper.hidden=true;
     wrapper.dataset.parkPanel='';
@@ -154,7 +158,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
             (id?'Menuju ':'Visiting ')+catalog[site.kind][lang]:(id?'Pulang':'Going home'))+' · '+
             (id?'Satwa ':'Wildlife ')+(actor.phase==='approach'||actor.phase==='watch'?'…':actor.animal)+' · '+
             (id?'Fasilitas +':'Facilities +')+actor.score):'';
-        const key=[lang,list,current,actor?.wallet,actor?.thought[0],...Object.values(actor?.needs??{}),...counts].join('/');
+        const key=[lang,view.entrance,list,current,actor?.wallet,actor?.thought[0],...Object.values(actor?.needs??{}),...counts].join('/');
         if(summaryKey===key)return;
         summaryKey=key;
         log.hidden=!current;log.textContent=current;
@@ -163,7 +167,8 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         roster.hidden=personal.hidden=!actor;
         record.hidden=!counts.length;
         if(history.hidden)return;
-        guestTitle.textContent=(id?'Kunjungan taman':'Park visits')+' · '+view.actors.length;
+        guestTitle.textContent=(id?'Di taman ':'In park ')+view.actors.length+
+            (view.entrance?(id?' · Gerbang ':' · Entrance ')+view.entrance:'');
         roster.setAttribute('aria-label',id?'Ikuti kabar tamu':'Follow a visitor');
         if(actor){
             roster.value=String(actor.serial);
@@ -185,8 +190,11 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     function refresh(){
         const view=hooks.view(),lang=root.lang==='en'?'en':'id',c=copy[lang];
         const blocked=hooks.blocked();
-        const key=[view.open,view.operation,view.balance,view.reserve,view.command,lang,selected,active,busy,result,blocked].join('/');
-        if(key===last||disposed)return;
+        if(disposed)return;
+        const rank=hooks.career();
+        career.update(rank,lang);
+        const key=[rank.level,view.open,view.operation,view.balance,view.reserve,view.command,lang,selected,active,busy,result,blocked].join('/');
+        if(key===last)return;
         last=key;
         wrapper.hidden=!view.open;
         if(!view.open)return;
@@ -250,6 +258,6 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     },events);
     return {
         refresh,visits,target:rail.target,retry:editor.retry,close,pick:editor.pick,ghost:editor.ghost,active:()=>active,selection:()=>active?selected:null,
-        dispose(){disposed=true;keys.abort();history.remove();wrapper.remove();delete root.dataset.parkOpen}
+        dispose(){disposed=true;keys.abort();career.dispose();history.remove();wrapper.remove();delete root.dataset.parkOpen}
     };
 }

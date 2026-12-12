@@ -1,3 +1,4 @@
+import {careerView} from '../park/progress.ts';
 import {findRideSite} from '../park/recommendation.ts';
 import type {RideKind} from '../park/rides.ts';
 import {driveView,animationFrame} from '../park/ride-operations.ts';
@@ -161,6 +162,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     localeView:()=>state.preferences.locale,
     rideSite:(k:RideKind,parcel:number)=>findRideSite(state,k,parcel),
     driveView:(id:number)=>driveView(state,id),
+    parkCareer:()=>careerView(state),
     parkRides:()=>animationFrame(state),
     railQuote:(d:RailDraft)=>railQuote(state,d),
     trainNotes:()=>fieldNotes(state),

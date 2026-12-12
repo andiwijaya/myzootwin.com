@@ -1,3 +1,5 @@
+import {botanicalModel} from './park-botany.ts';
+import {isReward} from '../park/collections.ts';
 import {isRide,rides} from '../park/rides.ts';
 import {returnDoor,noise,venue} from '../park/ride-layout.ts';
 import {rideModel} from './park-ride-models.ts';
@@ -59,6 +61,7 @@ export function pickLand(point:{x:number;y:number},canvas:HTMLCanvasElement,came
     if(hit)return sceneToCell(hit,map);
 }
 export function parkModel(kind:Kind,mask=10,covered=false){
+    if(isReward(kind))return botanicalModel(kind);
     if(isRide(kind))return rideModel(kind);
     if(isShop(kind))return marketModel(kind,covered);
     if(isAmenity(kind)&&kind!=='bench')return amenityModel(kind);

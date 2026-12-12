@@ -301,7 +301,7 @@ export function visitView(s:RuntimeState){
     });
     const staff=s.park?.staff?.team.flatMap(w=>w.active&&w.last&&s.tick-w.last.tick<25?
         [{role:w.role,x:w.last.x,z:w.last.z,age:s.tick-w.last.tick}]:[])??[];
-    return {staff,entered:f?.entered??0,departed:f?.departed??0,usage:f?structuredClone(f.usage):[],actors};
+    return {staff,entrance:s.visitors.length,entered:f?.entered??0,departed:f?.departed??0,usage:f?structuredClone(f.usage):[],actors};
 }
 export type VisitView=ReturnType<typeof visitView>;
 
