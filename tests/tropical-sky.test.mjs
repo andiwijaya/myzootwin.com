@@ -72,6 +72,12 @@ test('Day reference, night contrast and neutral studio use one light pair. No ne
         lights.illuminate(skyAt(760000));
         assert.ok(lights.sun.color.b>lights.sun.color.r);
         assert.ok(lights.sun.intensity>=1&&lights.sky.intensity>=1.65);
+        // A deep blue key alone obscures ears and the tip of grey trunks.
+        const red=lights.sky.color.r*lights.sky.intensity+lights.sun.color.r*lights.sun.intensity;
+        const green=lights.sky.color.g*lights.sky.intensity+lights.sun.color.g*lights.sun.intensity;
+        assert.ok(red>1.30&&red<2);
+        assert.ok(green>1.9&&green<3.2);
+        assert.ok(lights.sky.color.b>lights.sky.color.g&&lights.sky.color.g>lights.sky.color.r);
         assert.ok(renderer.toneMappingExposure>=.85&&renderer.toneMappingExposure<1);
         lights.illuminate(skyAt(760000),false);
         assert.deepEqual([lights.sky.color.getHex(),lights.sun.color.getHex(),lights.sun.intensity],original);

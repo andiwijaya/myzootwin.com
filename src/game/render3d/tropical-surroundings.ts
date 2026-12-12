@@ -169,9 +169,9 @@ export function createTropicalSurroundings(map: MapSize & { gate: Point }) {
     setDaylight(night:number,warmth:number,cloud:number){
       // Low graphics uses unlit materials. Tint those distant trees explicitly.
       lowTerrainMaterial.color.setRGB(
-        1-night*.945-(1-night)*cloud*.32,
-        1-night*.86-(1-night)*cloud*.24-warmth*.19,
-        1-night*.56-(1-night)*cloud*.09-warmth*.44
+        1-night*.856-(1-night)*cloud*.32,
+        1-night*.753-(1-night)*cloud*.24-warmth*.19,
+        1-night*.443-(1-night)*cloud*.09-warmth*.44
       );
       lowTreeMaterial.color.copy(lowTerrainMaterial.color);
     },

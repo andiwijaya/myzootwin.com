@@ -279,8 +279,8 @@
     },
     {
       "path": "src/game/render3d/sanctuary-lighting.ts",
-      "sha256": "aa1d5aa08ebb1d81fbe869ebdb2168bfdeb1fd4e9d18d43421cb3d5dcaa1ce23",
-      "moduleDigest": "5d2128e398f8c69212612059b80f99c3b5158bb7f4f260792b159084aa61f6e2",
+      "sha256": "c287c7d7eade7984fe2cda2c9cad8373e7d34c88ebad8e8675a3d11f9635e809",
+      "moduleDigest": "187613cacd4a2a2780509e3523acc690a8a0ad3b2f7ec2f0e237884fc4ffeca6",
       "assetsDigest": "8217cbddfa0c98481748a12f49ea146ced238f83a65f4b8fed492deff373f944",
       "sites": [
         "MeshDepthMaterial",
@@ -290,7 +290,7 @@
         null
       ],
       "predecessor": "21a94932f9c832b14a621f9788a965b63b6ec9c59d840dcd3f48abd5b4ab2285",
-      "review": "Interpolate sky, ground and key light colours in one persistent light pair without invalidating the shadow map."
+      "review": "Maintain readable eyes, ear edges and feet with a stronger cool fill and less saturated key at night. No added pass or light."
     },
     {
       "path": "src/game/render3d/sightlines.ts",
@@ -336,8 +336,8 @@
     },
     {
       "path": "src/game/render3d/tropical-surroundings.ts",
-      "sha256": "b17de8bcd905a6fc1a9f4d5717c2e1c70032768ec6a5b051fbf7662374400568",
-      "moduleDigest": "446681e0965d5b2f9dacedb80287b75c39d0b2562e240d88c35cdc2c1d4a7786",
+      "sha256": "87fe33572ecabd70c16a6626960795f086d8452082beb1184f05fa11d0ad217e",
+      "moduleDigest": "f510c58e8c6c0568ea68bbb371dbf429acf47054f296b9f9a9470f2a5107ad85",
       "assetsDigest": "d9f8ad756f5be1b57d0a25201ab463284372d152e5c2f61a38d79d6309355f0b",
       "sites": [
         "BufferGeometry",
@@ -366,7 +366,7 @@
         null
       ],
       "predecessor": "1b3b5b03d1a7a9926a09b1a3a504b738eb748fcf36133db1459ba32add63c346",
-      "review": "Carry the day and wet-season palette to unlit distant low-detail materials."
+      "review": "Lift the indirect night colour of the inexpensive ground pass to match the playfield edge."
     },
     {
       "path": "src/game/render3d/weather.ts",

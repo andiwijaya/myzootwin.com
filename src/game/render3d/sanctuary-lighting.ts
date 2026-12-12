@@ -19,9 +19,9 @@ export function createSanctuaryLighting(scene:Scene,renderer:WebGLRenderer){
  // Keep the directional key on the same side of the map all day. Changing
  // colour and intensity never requires re-rendering the static shadow atlas.
  const afternoon=sky.color.clone(),daylight=sun.color.clone(),soil=sky.groundColor.clone();
- const blue=new Color('#97c1fb'),amber=new Color('#ff9e5e'),indigo=new Color('#5e88d9');
+ const blue=new Color('#c1dbff'),amber=new Color('#ff9e5e'),indigo=new Color('#a4bff8');
  const lavender=new Color('#ebb79d'),rain=new Color('#b4cfe5'),moss=new Color('#807f6b');
- const dusk=new Color('#345086'),dark=new Color('#192849');
+ const dusk=new Color('#687ea8'),dark=new Color('#192849');
  let key='',outside=true;
  function illuminate(s:Sky,visible=true){
     if(disposed)return;
@@ -31,11 +31,11 @@ export function createSanctuaryLighting(scene:Scene,renderer:WebGLRenderer){
     key=next;outside=visible;
     sky.color.copy(afternoon).lerp(lavender,w*.76).lerp(rain,c*.48).lerp(indigo,n);
     sky.groundColor.copy(soil).lerp(moss,c*.33).lerp(dusk,n);
-    sky.intensity=1.9+(.25*c-.2*w)*(1-n)-.18*n;
+    sky.intensity=1.9+(.25*c-.2*w)*(1-n)+.46*n;
     sun.color.copy(daylight).lerp(amber,w*.85).lerp(rain,c*.6).lerp(blue,n);
-    sun.intensity=(3.2-w*.48-c*1.26)*(1-n)+1.12*n;
+    sun.intensity=(3.2-w*.48-c*1.26)*(1-n)+1.62*n;
     background.set('#e9efe4').lerp(lavender,w).lerp(rain,c).lerp(dark,n);
-    renderer.toneMappingExposure=1.08-.06*w-.19*n;
+    renderer.toneMappingExposure=1.08-.04*w-.14*n;
  }
  return {sun,sky,illuminate,setLowGraphics,invalidate,
   dispose(){if(disposed)return;disposed=true;sun.castShadow=false;renderer.shadowMap.enabled=false;renderer.shadowMap.needsUpdate=false;sun.shadow.dispose();shadowDepth.dispose();sun.shadow.map=null;sun.shadow.mapPass=null;scene.remove(sky,sun,sun.target);},
