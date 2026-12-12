@@ -147,12 +147,14 @@ function gardenBed(home:FocusHabitat,world:RuntimeWorld){
     return g.buffer();
 }
 
-function verge(world:RuntimeWorld){
+function verge(world:RuntimeWorld,ranges:Map<string,[number,number]>){
+    ranges.clear();
     const g=new Garden(),origin=sceneOrigin(world);
     const occupied=new Set(world.tiles.filter(t=>t.path||t.occupantId!==null||t.terrain!=='land').map(t=>t.cell.x+','+t.cell.z));
     for(const h of world.habitats)for(const c of h.cells)occupied.add(c.x+','+c.z);
     const available=(i:number,j:number)=>i>=0&&j>=0&&i<world.width&&j<world.height&&!occupied.has(i+','+j);
     for(const h of world.habitats){
+        const first=g.vertices;
         const kind=habitatKind(h),bird=kind==='macaw-aviary',dry=kind==='lion-savanna';
         const {x,z,width:w,depth:d}=habitatFocusArea(h,world);
         const u=x+origin.x,v=z+origin.z;
@@ -191,6 +193,7 @@ function verge(world:RuntimeWorld){
                 }
             }
         }
+        ranges.set(h.id,[first,g.vertices-first]);
     }
     for(const t of world.tiles){
         const px=t.cell.x+.5-origin.x,pz=t.cell.z+.5-origin.z;
@@ -208,6 +211,7 @@ function verge(world:RuntimeWorld){
 
 export function createHabitatLandscape(){
     const group=new Group(),material=new MeshStandardMaterial({roughness:.92,vertexColors:true,side:DoubleSide});
+    const ranges=new Map<string,[number,number]>();
     const beds=new Map<string,{mesh:Mesh;key:string}>();
     let disposed=false,revision=0;
     group.name='Creek banks and habitat gardens';
@@ -232,16 +236,23 @@ export function createHabitatLandscape(){
             put(h.id,JSON.stringify([h.kind,h.cells,geometry]),()=>gardenBed(h,world));
         }
         const paths=world.tiles.filter(t=>t.path).map(t=>t.cell);
-        put('verge',JSON.stringify([world.width,world.height,layout,paths]),()=>verge(world));
+        put('verge',JSON.stringify([world.width,world.height,layout,paths]),()=>verge(world,ranges));
     }
     function display(home:FocusHabitat|null,edit:boolean){
-        for(const [id,b] of beds)b.mesh.visible=id==='verge'?!edit:!home||home.id===id;
+        for(const [id,b] of beds){
+            if(id!=='verge'){b.mesh.visible=!home||home.id===id;continue;}
+            // The verge is one batch. Keep the bordering deck and plants of the
+            // focused habitat, without showing outlines of the hidden neighbours.
+            const range=home?ranges.get(home.id):undefined;
+            b.mesh.visible=!edit&&(!home||!!range);
+            b.mesh.geometry.setDrawRange(range?.[0]??0,range?.[1]??Infinity);
+        }
     }
     function dispose(){
         if(disposed)return;
         disposed=true;
         for(const id of beds.keys())remove(id);
-        material.dispose();group.removeFromParent();
+        ranges.clear();material.dispose();group.removeFromParent();
     }
     return {group,material,sync,display,dispose,inspect:()=>({beds:beds.size,revision,disposed,
         triangles:[...beds.values()].reduce((n,b)=>n+b.mesh.geometry.getAttribute('position').count/3,0)})};

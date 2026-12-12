@@ -69,7 +69,7 @@ export function mountCameraControls(host:HTMLElement, canvas:HTMLCanvasElement, 
   // Refit only on an explicit view/size change, never per simulation/render frame.
   function reframe(preserveFocus=false){
     if(width<=0||height<=0)return;
-    const frame=fitIsometricCamera(camera,habitatView?.bounds??bounds,width/height,azimuth*radiansPerDegree,tilt*radiansPerDegree);basePosition=camera.position.clone();
+    const frame=fitIsometricCamera(camera,habitatView?.bounds??bounds,width/height,azimuth*radiansPerDegree,tilt*radiansPerDegree,!!habitatView);basePosition=camera.position.clone();
     const right=new Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new Vector3(0,1,0).applyQuaternion(camera.quaternion);
     const origin=sceneOrigin(map);
     const area=habitatView?.area;

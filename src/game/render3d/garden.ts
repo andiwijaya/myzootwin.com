@@ -102,6 +102,7 @@ export class Garden {
             this.face([x,y+h,z],c,e,ink);
         }
     }
+    get vertices(){return this.points.length/3;}
     buffer(){
         const g=new BufferGeometry();
         g.setAttribute('position',new Float32BufferAttribute(this.points,3));

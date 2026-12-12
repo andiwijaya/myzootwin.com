@@ -133,3 +133,37 @@ section[data-play-entry].play-shell[data-hud-active="true"][data-enhanced="true"
         grid-column:2;grid-row:1
     }
 }
+
+/* Tall viewing area on wide screens. Keep the purchase card and navigation
+   in the same DOM / keyboard order and reserve room for long ID/EN prices. */
+@media (min-width:1100px) and (min-height:670px){
+    section[data-play-entry].play-shell[data-map-first="true"][data-hud-active="true"][data-enhanced="true"][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]):not([data-watching="true"]) .hud-world {
+        display:grid;
+        grid-template-columns:minmax(0,1fr) clamp(346px,29vw,416px);
+        grid-template-rows:auto minmax(0,1fr);
+        gap:0 14px;
+    }
+    .hud-world:has(.zoo-world-controls) {min-width:0}
+    section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]):not([data-watching="true"]) .hud-world .preview-frame{
+        grid-row:1/-1;grid-column:1;min-height:0;
+    }
+    section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]) .hud-world .creek-starter{
+        grid-row:1;grid-column:2;grid-template-columns:44px minmax(0,1fr);
+        gap:12px;margin:0;padding:14px;
+    }
+    section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]) .creek-starter .creek-medallion{width:44px}
+    section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]) .creek-starter [data-starter-actions]{
+        grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px
+    }
+    section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]) .creek-starter button{
+        flex:1 1 auto;padding-inline:8px;font-size:13px;
+    }
+    section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]) .hud-world .zoo-world-controls{
+        grid-row:2;grid-column:2;align-content:start;min-height:0;overflow:auto;
+    }
+    section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]) .zoo-world-controls .zoo-destinations{grid-template-columns:repeat(3,minmax(0,1fr))}
+    section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]) .zoo-world-controls .zoo-stat{padding-inline:6px}
+    section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]) .zoo-world-controls .hud-stats{grid-template-columns:1.4fr 1fr 1fr 1.2fr}
+    section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]) .zoo-stat strong{white-space:normal;overflow-wrap:anywhere;font-size:14px}
+    section[data-play-entry][data-zoo-tools-open="false"]:not([data-zoo-bottom-open="false"]) .zoo-world-bottom{align-items:flex-start}
+}

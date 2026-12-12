@@ -2,6 +2,15 @@
   "base": "2ae3371b71228c58765919dbaf1feeb392b36a08",
   "modules": [
     {
+      "path": "src/game/render3d/camera-controls.ts",
+      "sha256": "ee2b86ec2b52a0c6fb20dd717cca0f5d99e8ac5f2e1ed30212dba5b0917d4cea",
+      "moduleDigest": "71dd0b793985e2cf41d5c6607fdbd648ddfae945c250ae1abe3a1d8424816c0d",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "8f38e932b89e8968af73e64833dd772552f219ce776209a1ee17a3f7fdbfe792",
+      "review": "Pass the current focus state to fit and retain bounded pan and zoom in world space."
+    },
+    {
       "path": "src/game/render3d/contact-shade.ts",
       "sha256": "4660ec30eff7097462bf9fafc6de0d2e70bee85ed54a9c119192d6948453f14f",
       "moduleDigest": "02b9e651fc273f822fced89ae0c771017c1fa323275912b075b05333d90fbc4f",
@@ -48,9 +57,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "937abe47c332aa2198ca74a1ad4be8010b2f6b57ae97f398f32ce49a08e50084",
-      "moduleDigest": "772d79ced62b9474058ab4ebab90ce7782059209435303404a251e134a2a8242",
-      "assetsDigest": "1a00715b4b4a295fcd0963a70f4e15ea8556524230b78175e8d0ab1aca75c898",
+      "sha256": "58523700961d82ac14b7172b47928cb08c4c5c157151d749a578c91cb2feb15c",
+      "moduleDigest": "87cb0e0c045836bb9320c18ea7f9664da0c1e96a4f4ffdcacb10339560a65631",
+      "assetsDigest": "7d8426e8b9bb827046cd79e0b9415c54cf435b61844b1ef5dafc9d69ad3b1b38",
       "sites": [
         "Scene",
         "Group",
@@ -58,18 +67,18 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Connect forage to the resident pose after skinning and to port selection after command sync without advancing simulation."
+      "review": "Reproject foreground cutaways with the submitted camera and restore all materials during editing or disposal."
     },
     {
       "path": "src/game/render3d/garden.ts",
-      "sha256": "487ea07c112e11aade71aef0842c30c86c947608b890a6fa722ac3a0ce6b933a",
-      "moduleDigest": "d1e2f71ccf30d0f3c0d52eed9be21586a9a3c73906f2747bffd398d63da5f360",
-      "assetsDigest": "044f023968d382274ad88280b15f652a2ce209df374da195c5fb59510421fb6e",
+      "sha256": "c0531915bc0003f244237b8e30fe1832484072f079013c47bcca59e06ead836a",
+      "moduleDigest": "42bde799f1433d27155f8ff248a151498a7a81546a5d2efb7bd1cbd17a5a3875",
+      "assetsDigest": "315b2f6656e5996df057ba2c4fd4bd561f021d7085ae4043be8aa8ac632c3a64",
       "sites": [
         "BufferGeometry"
       ],
       "predecessor": null,
-      "review": "Original gradient surface, boulders, folded leaves, grass, wooden stems and boards in unindexed static batches."
+      "review": "Build deterministic contiguous plant ranges per habitat for independent frustum submission."
     },
     {
       "path": "src/game/render3d/giraffe/residents-scene.ts",
@@ -171,9 +180,9 @@
     },
     {
       "path": "src/game/render3d/habitat-landscape.ts",
-      "sha256": "752946689942f3e55714e9ec8cd87a7c4a197f9b1a42850ca971f68c7e0e9e48",
-      "moduleDigest": "32a8dcc13bf608dd82fdf4687cd6ceceebb9d4e9b6d2274fc411ff89f5c35d0a",
-      "assetsDigest": "ae2bc0145eb65763013ccb51323e4e3521b2360a15c73d0cfbac89d306277799",
+      "sha256": "899b6c8668365fc98dd36a21b323752c85d5cffd39ce762e1432b43cb54897c3",
+      "moduleDigest": "1b9363a96321a84cb3d75ac5f8c3e7200731873f16497369efbff702f32ceaee",
+      "assetsDigest": "79db4a384d6e4f5cf3c48f6d8de37dd05913e3f7d88b6956c345e6dbe1df8a13",
       "sites": [
         "Group",
         "MeshStandardMaterial",
@@ -181,7 +190,16 @@
         null
       ],
       "predecessor": null,
-      "review": "Five distinct habitat gardens, exterior beds and waterside verge, separate from collision and tile ownership."
+      "review": "Narrow the shared terrain accent buffer to the current habitat while framing an exhibit."
+    },
+    {
+      "path": "src/game/render3d/isometric-camera.ts",
+      "sha256": "146c69c2c2ede4cb07a129bbbf3db8d72301e09aa56c8f323a4c9a2733506e82",
+      "moduleDigest": "c739e6c428407755198ccc4023d0328a345c4d1243cd988fda8aec8981f5e53b",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "5575b922dac7e0a6547933ac5eb7fee0497129a0ea08670cba7113a6d7ee4fd2",
+      "review": "Reserve at least seven percent of each projected axis for safe edges during habitat orbit and tilt."
     },
     {
       "path": "src/game/render3d/lion/pride-motion.ts",
@@ -261,12 +279,12 @@
     },
     {
       "path": "src/game/render3d/sightlines.ts",
-      "sha256": "d1d3b39e4733c640f1b8cca36c35fc776ae78ad37326e665e45545ab40e70ddc",
-      "moduleDigest": "f6f774d9db7c10982b7570df80c3b64a535e45a20177b0abfe17997be3be7e28",
+      "sha256": "3ba881f36a2e2459e45fca836070bdadb7a99c4b296a2aa7bdc4c7d361a295ea",
+      "moduleDigest": "dbb08290ececdeab1c77ee4a6a4524a865d0b9d4a02faa748811e694b89d6334",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": null,
-      "review": "Occlusion feathering on foreground fragments along actual resident lines of sight. Restore at edit, exit and disposal."
+      "review": "Protect visible bone projections with continuous foreground-only alpha masks and reversible blending."
     },
     {
       "path": "src/game/render3d/zebra/residents-scene.ts",

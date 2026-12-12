@@ -4,7 +4,7 @@ import type {HabitatKind} from '../core/species.ts';
 import {speciesKinds,type ResidentLayers} from './contact-shade.ts';
 
 const targets:Record<AnimalSpecies,[string,number][]> = {
-    macaw:[['body',.19],['head',.166]],
+    macaw:[['body',.196],['head',.215]],
     elephant:[['body',.96],['head',.74],['trunk7',.32]],
     lion:[['body',.43],['head',.38]],
     giraffe:[['body',.57],['neckUpper',.30],['head',.38]],
@@ -25,6 +25,7 @@ uniform vec4 creekSubjects[9];
 uniform int creekCount;
 `;
 const fragment=`
+float creekAlpha = 1.0;
 if(creekCount>0){
     float cover=1.0;
     for(int i=0;i<9;++i){
@@ -36,8 +37,7 @@ if(creekCount>0){
             cover=min(cover,.10+.90*smoothstep(.74,1.,radius));
         }
     }
-    // Screen-door coverage avoids sorting the two rails of a single merged mesh.
-    if(cover<1.0 && fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>=cover) discard;
+    creekAlpha=cover;
 }
 `;
 
@@ -45,12 +45,28 @@ export function createSightlines(){
     const subjects=Array.from({length:9},()=>new Vector4());
     const count={value:0},point=new Vector3();
     let disposed=false;
-    const owned=new Map<Material,()=>void>();
+    const owned=new Map<Material,{detach:()=>void;blend:(active:boolean)=>void}>();
+    const centers=Array.from({length:9},()=>new Vector3());
+    let blending=false;
+    function project(camera:Camera){
+        for(let i=0;i<count.value;i++){
+            point.copy(centers[i]!).applyMatrix4(camera.matrixWorldInverse);
+            const target=subjects[i]!;
+            target.set(point.x,point.y,point.z,target.w);
+        }
+    }
     function protect(material:Material){
         if(disposed||owned.has(material))return;
         const compile=material.onBeforeCompile,key=material.customProgramCacheKey;
         const cache=key.call(material);
+        const transparent=material.transparent,single=material.forceSinglePass;
+        function blend(active:boolean){
+            const next=active||transparent;
+            if(next!==material.transparent){material.transparent=next;material.needsUpdate=true;}
+            material.forceSinglePass=active||single;
+        }
         function detach(){
+            blend(false);
             material.removeEventListener('dispose',detach);
             material.onBeforeCompile=compile;
             material.customProgramCacheKey=key;
@@ -64,15 +80,17 @@ export function createSightlines(){
             shader.vertexShader='varying vec3 vCreekView;\n'+shader.vertexShader
                 .replace('#include <project_vertex>','#include <project_vertex>\nvCreekView=mvPosition.xyz;');
             shader.fragmentShader=common+shader.fragmentShader
-                .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+fragment);
+                .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+fragment)
+                .replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.a *= creekAlpha;');
         };
-        material.customProgramCacheKey=()=>cache+'-creek-view-1';
+        material.customProgramCacheKey=()=>cache+'-creek-view-2';
         material.addEventListener('dispose',detach);
-        owned.set(material,detach);
+        owned.set(material,{blend,detach});blend(blending);
         material.needsUpdate=true;
     }
-    function track(root?:Group){
+    function track(root?:Group,shadesOnly=false){
         root?.traverse(o=>{
+            if(shadesOnly&&o.parent?.name!=='shade-roof')return;
             const material=(o as Object3D&{material?:Material|Material[]}).material;
             if(Array.isArray(material))material.forEach(protect);
             else if(material)protect(material);
@@ -80,6 +98,11 @@ export function createSightlines(){
     }
     function update(camera:Camera,layers:ResidentLayers,kind:HabitatKind|null,edit:boolean){
         count.value=0;
+        const visible=!disposed&&!!kind&&!edit;
+        if(visible!==blending){
+            for(const item of owned.values())item.blend(visible);
+            blending=visible;
+        }
         if(disposed||!kind||edit)return;
         for(const species of Object.keys(speciesKinds) as AnimalSpecies[]){
             if(speciesKinds[species]!==kind)continue;
@@ -88,16 +111,17 @@ export function createSightlines(){
                 for(const [name,radius] of targets[species]){
                     const bone=actor.skeleton.getBoneByName(name);
                     if(!bone||count.value>=subjects.length)continue;
-                    point.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
-                    subjects[count.value++].set(point.x,point.y,point.z,radius);
+                    centers[count.value]!.setFromMatrixPosition(bone.matrixWorld);
+                    subjects[count.value++]!.w=radius;
                 }
             }
         }
+        project(camera);
     }
     function dispose(){
         if(disposed)return;
         disposed=true;count.value=0;
-        for(const detach of owned.values())detach();
+        for(const item of owned.values())item.detach();
     }
-    return {protect,track,update,dispose,inspect:()=>({subjects:count.value,materials:owned.size,disposed})};
+    return {protect,track,update,project,dispose,inspect:()=>({subjects:count.value,blending,materials:owned.size,disposed})};
 }

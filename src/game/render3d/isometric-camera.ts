@@ -1,7 +1,7 @@
 import { Box3, OrthographicCamera, Vector3 } from 'three';
 
 /** Base 3/4 overview; navigation applies bounded ground-plane translation and zoom. */
-export function fitIsometricCamera(camera: OrthographicCamera, bounds: Box3, aspect: number, azimuth = 0, tilt = 0) {
+export function fitIsometricCamera(camera: OrthographicCamera, bounds: Box3, aspect: number, azimuth = 0, tilt = 0, focused = false) {
   const center = bounds.getCenter(new Vector3());
   if(!Number.isFinite(azimuth)||!Number.isFinite(tilt))throw new RangeError('Invalid camera rotation');
   // Moving along the view axis leaves orthographic framing and ray directions intact.
@@ -18,7 +18,8 @@ export function fitIsometricCamera(camera: OrthographicCamera, bounds: Box3, asp
     halfWidth = Math.max(halfWidth, Math.abs(point.x));
     halfHeight = Math.max(halfHeight, Math.abs(point.y));
   }
-  halfHeight = Math.max(halfHeight, halfWidth / Math.max(.01, aspect)) * 1.09;
+  // Keep the projected corners inside ±.93 even at maximum orbit and tilt.
+  halfHeight = Math.max(halfHeight, halfWidth / Math.max(.01, aspect)) * (focused ? 1.08 : 1.09);
   camera.left = -halfHeight * aspect; camera.right = halfHeight * aspect;
   camera.top = halfHeight; camera.bottom = -halfHeight;
   camera.near = .1; camera.far = 210; camera.updateProjectionMatrix();
