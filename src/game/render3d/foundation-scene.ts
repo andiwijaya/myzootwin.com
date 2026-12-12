@@ -631,7 +631,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       }
       visitorsDirty=false;announceVisitors();}
     const remainder=frame.accumulatorMs;
-    if(worldLayer.visible)railway?.update(rolling,remainder/100);
+    if(worldLayer.visible)railway?.update(rolling,remainder/100,rolling?.route?simulation.landView().operation:undefined,simulation.parkLots);
     if(parkVisitors){
       parkPanel?.visits(parkVisitors);
       if(worldLayer.visible)parkPeople?.update(parkVisitors,simulationTimeMs+remainder,policy.reducedMotion);
@@ -768,6 +768,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     safe(()=>feeder?.dispose());safe(()=>waterStation?.dispose());safe(()=>restKit?.dispose());
     safe(()=>birds?.dispose());safe(()=>visitors?.dispose());
     safe(()=>lighting?.dispose());
+    if(gameRoot)delete gameRoot.dataset.onTrain;
     safe(()=>railway?.dispose());safe(()=>parkPeople?.dispose());safe(()=>furniture?.dispose());safe(()=>parkPanel?.dispose());safe(()=>meadow?.dispose());
     safe(()=>surroundings?.dispose());
     delete host.dataset.landscapeReady;delete host.dataset.residentDetail;
@@ -855,6 +856,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
         viewport:host,train:simulation.parkTrain,railQuote:simulation.railQuote,sightings:simulation.trainNotes,
         ride(on){
           windowSeat=on;
+          if(on)gameRoot.dataset.onTrain='';else delete gameRoot.dataset.onTrain;
           if(on){exitHabitatFocus();cancelFocusPreviews();picker?.clear()}
           if(!disposed&&!lost){updateRunning();render()}
         },

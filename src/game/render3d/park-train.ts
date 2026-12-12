@@ -1,4 +1,6 @@
 import {Group,Mesh,MeshLambertMaterial,PerspectiveCamera,type BufferGeometry} from 'three';
+import {createRailGarden} from './park-rail-garden.ts';
+import type {Lot} from '../park/catalog.ts';
 import {sculpt} from './park-sculpt.ts';
 import {sceneOrigin,type MapSize} from '../world/scene-coordinates.ts';
 import {along,railPoint,type Alignment,type Route,type Station} from '../park/railway.ts';
@@ -99,14 +101,15 @@ function infrastructure(route:Route,line:Alignment,open:boolean[]){
 export function createParkTrain(map:MapSize){
     const group=new Group(),mat=new MeshLambertMaterial({vertexColors:true}),origin=sceneOrigin(map);
     group.name='Safari railway';group.position.set(-origin.x,0,-origin.z);
+    const garden=createRailGarden();
     const camera=new PerspectiveCamera(68,1,.035,142);
     let ground:Mesh<BufferGeometry,MeshLambertMaterial>|undefined,cars:ReturnType<typeof rollingStock>|undefined;
     let trackKey='',vehicleKey='',line:Alignment|undefined;
     function clearGround(){if(ground){group.remove(ground);ground.geometry.dispose();ground=undefined}}
     function clearCars(){if(cars){group.remove(cars.group);cars.dispose();cars=undefined}}
-    function update(t:Train|null,part:number){
+    function update(t:Train|null,part:number,revision?:number,read?:()=>Lot[]){
         if(!t?.route){
-            clearGround();clearCars();trackKey=vehicleKey='';line=undefined;
+            clearGround();clearCars();garden.clear();group.remove(garden.group);trackKey=vehicleKey='';line=undefined;
             return;
         }
         const key=JSON.stringify(t.route)+'/'+t.open.join(',');
@@ -115,6 +118,10 @@ export function createParkTrain(map:MapSize){
             if(!line)return;
             ground=new Mesh(infrastructure(t.route,line,t.open),mat);
             ground.name='Safari track and platforms';group.add(ground);
+        }
+        if(read){
+            if(garden.group.parent!==group)group.add(garden.group);
+            garden.sync(line,JSON.stringify(t.route)+'/'+revision,read);
         }
         const body=[t.paint,t.theme,t.seen.length===3].join('/');
         if(vehicleKey!==body){
@@ -128,6 +135,7 @@ export function createParkTrain(map:MapSize){
         if(!line)return;
         const x=rolling(line,t,part),p=carriage(line,x,1),d=along(p.angle);
         const pan=target?Math.sign((target.x-p.x)*d.z-(target.z-p.z)*d.x)||1:1;
+        camera.fov=target?(aspect>1.6?41:53):68;
         camera.aspect=Math.max(.2,aspect);camera.updateProjectionMatrix();
         const u=p.x-origin.x+d.z*.42*pan,v=p.z-origin.z-d.x*.42*pan;
         camera.position.set(u,p.y+1.278,v);
@@ -137,6 +145,6 @@ export function createParkTrain(map:MapSize){
         return camera;
     }
     return {group,update,windowView,dispose(){
-        clearGround();clearCars();mat.dispose();group.clear();line=undefined;
+        clearGround();clearCars();garden.dispose();mat.dispose();group.clear();line=undefined;
     }};
 }

@@ -62,7 +62,8 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
     const label=(a:string,b:string)=>lang==='id'?a:b;
     const translate=(key:string)=>(messages[key as keyof typeof messages]??messages.invalid)[Number(lang==='en')];
     function button(parent:HTMLElement,key:string,fn:()=>void){
-        const b=add(parent,'button');b.type='button';b.dataset.railAction=key;
+        const b=add(parent,'button');b.type='button';
+        b.disabled=key==='build'||key==='roads';b.dataset.railAction=key;
         b.addEventListener('click',e=>{if(e.detail<2)fn()},{signal});return b;
     }
     function camera(on:boolean){
@@ -85,6 +86,12 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
     const connect=button(tools,'roads',()=>run({rail:'roads',route}));
     const buildTrack=button(tools,'build',()=>run({rail:'build',route}));
     const enter=button(controls,'ride',()=>camera(!inCab));
+    const near=button(controls,'near',()=>{
+        const t=h.train(),line=railLine(t??undefined);
+        if(!t||!line)return;
+        if(inCab)camera(false);
+        const {x,z}=line.steps[t.step];h.frame({x:x-.5,z:z-.5});
+    });
     const start=button(controls,'open',()=>run({rail:'open'}));
     const stop=button(controls,'close',()=>run({rail:'close'}));
     const observe=button(overlay,'spot',()=>{if(suggestion)void run({rail:'spot',label:suggestion.habitat})});
@@ -115,12 +122,17 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
             pen.fillStyle='white';pen.textAlign='center';pen.font='bold 20px system-ui';pen.fillText(String(i+1),u,v+7);
         });
     }
+    let chosen=false;
     function refresh(){
         if(signal.aborted)return;
         const t=h.train(),id=lang==='id',i=Number(!id);
         const stationName=(j:number)=>stopNames[j][i];
         write(head,'Safari Train · '+(t?.route?t.name:label('Level 9','Level 9')));
         if(!panel.open)return;
+        if(!chosen&&t?.route){
+            chosen=true;route=t.route;
+            select.value=JSON.stringify(route)===JSON.stringify(circuit(true))?'1':'0';
+        }
         const v=h.view(),blocked=busy||!!h.blocked();
         const key=[lang,v.operation,v.command,v.balance,v.reserve,select.value,t?.run,t?.fault,t?.wear,blocked].join('/');
         if(key!==stamp){
@@ -166,6 +178,7 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
         write(stop,label('Tutup aman','Close safely'));stop.hidden=!moving;
         start.disabled=blocked||t.fault||!t.open.some(Boolean);stop.disabled=blocked||t.run!=='open';
         write(enter,inCab?label('Kembali ke peta','Back to map'):label('Kamera penumpang','Passenger view'));
+        write(near,label('Lihat dekat','Zoom in'));
         write(exit,label('Keluar','Exit'));
         write(glass,t.name+' · '+info+' · '+t.seen.length+'/3');
         write(observe,suggestion?label('Catat ','Spot ')+(animalNames[suggestion.kind??'']?.[i]??label('satwa','wildlife')):'');
@@ -192,7 +205,7 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
         overhaul.disabled=blocked||moving||!t.wear&&!t.fault;
         emergency.disabled=blocked||t.run!=='open';remove.disabled=blocked||moving;
     }
-    select.addEventListener('change',()=>{route=circuit(select.value==='1');message=last=stamp='';refresh()},{signal});
+    select.addEventListener('change',()=>{chosen=true;route=circuit(select.value==='1');message=last=stamp='';refresh()},{signal});
     panel.addEventListener('toggle',()=>{if(!panel.open)camera(false);else{last=stamp='';refresh()}},{signal});
     document.addEventListener('keydown',ev=>{
         if(inCab&&ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();camera(false);enter.focus({preventScroll:true})}

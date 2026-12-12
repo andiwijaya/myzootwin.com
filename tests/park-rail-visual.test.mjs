@@ -58,6 +58,23 @@ test('model follows tangent with one set of spinning wheels, reusable frames and
     }finally{art.dispose()}
 });
 
+test('wild planting clears for player construction, restores after removal and never changes the lots',()=>{
+    const art=createParkTrain(map),t={...vehicle(),route:circuit(false),open:[true,true]};
+    try{
+        const read=()=>[];
+        art.update(t,0,1,read);
+        const vegetation=art.group.getObjectByName('Wild palms and lily pool');
+        assert.ok(vegetation.geometry.getAttribute('position').count>300);
+        const taken=Array.from({length:24*26},(_,i)=>({kind:'dirt',id:i+1,x:-(i%24)-1,z:Math.floor(i/24),turn:0}));
+        const before=structuredClone(taken);
+        art.update(t,0,2,()=>taken);
+        assert.equal(art.group.getObjectByName('Wild palms and lily pool'),undefined);
+        assert.deepEqual(taken,before);
+        art.update(t,0,3,read);
+        assert.ok(art.group.getObjectByName('Wild palms and lily pool'));
+        art.update(null,0);assert.equal(art.group.children.length,0);
+    }finally{art.dispose()}
+});
 test('find three different animal areas, reject a replay and apply the gold crown to the named engine',()=>{
     const sim=railway();
     try{
@@ -92,7 +109,6 @@ test('find three different animal areas, reject a replay and apply the gold crow
 test('real passengers stay in contact with the moving seats and stand clear of the walking lane',()=>{
     const sim=railway(circuit(true)),art=createParkTrain(map);
     try{
-        const line=alignment(circuit(true)).line;
         operate(sim,'platform',{index:1});sim.visitors(true);
         let sat=0,lineup=false,stood=false;
         for(let i=1;i<=802;i++){

@@ -66,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "9e54fe390d7f6a663aedeb8359339d7bd5d320f68855191804c0b3151e8b92b6",
-      "moduleDigest": "4d538f33b33b309794a32072e59404bbbe8745e2e6ae97ca6aba1a2297229490",
-      "assetsDigest": "446f535128c73b2546956519ab363cc88ba9bd2632c97155425b73467e18fa92",
+      "sha256": "172073b84abbe673504595ee15c8e0b3ae226796c05b4914f09a38ae4fad065f",
+      "moduleDigest": "6ed52a2c71174dade9283199967c46b27db5923c54ac7b357a8d75b2faceef96",
+      "assetsDigest": "ecc4bd7afe7d663688a1e6e70f85c24c30bad1e4a5f3e82166061c657d4b0704",
       "sites": [
         "Scene",
         "Group",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Mount, update and dispose the Safari train and window camera within the existing park, preserve orbit and gate input, emit one station bell per departure."
+      "review": "Connect passenger view, leave and departure bell events. Draw seasonal scenery around the rails in the park only. Preserve user orbit and restore input."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -361,6 +361,21 @@
       "review": "Animate platform queues and seated, boarding and alighting visitors in the existing pooled rigs, including travel grade and scaled hip height."
     },
     {
+      "path": "src/game/render3d/park-rail-garden.ts",
+      "sha256": "d5941bff8dc6342c176bf63681c27a650a21a2a8e75c128441fec8a4a6e61d67",
+      "moduleDigest": "c0e64a8c523aa30f9c2b581507ceba0cd85e2636e303510cdba1340ac6ac99f2",
+      "assetsDigest": "16231b02215a06f61205e176dc44bcebb8ff5ca1ca58c4f6e57fffeb787c9dec",
+      "sites": [
+        "Group",
+        "MeshLambertMaterial",
+        "Mesh",
+        null,
+        null
+      ],
+      "predecessor": null,
+      "review": "A single optional patch of wild vegetation, pool, ferns and palms regenerates around clear player-owned sites and never obstructs buildable objects."
+    },
+    {
       "path": "src/game/render3d/park-road-art.ts",
       "sha256": "b86f100d414768d65f8f50c4d36151b1054ce68373f710d53232a06ec2d024a4",
       "moduleDigest": "899d58eccd778445eff58593256baeb58fbaab22c338ac6854962444c12e97c6",
@@ -412,9 +427,9 @@
     },
     {
       "path": "src/game/render3d/park-train.ts",
-      "sha256": "266c91fc2dace0bf0fae4c535c3d047dca2a5c6035eeb9f6f85afb06541f000e",
-      "moduleDigest": "750d0828d5a5502f580c1971e1a8c918007c47a6d3974c40ef4350becbf75928",
-      "assetsDigest": "af919705cfeb358cd0d869b4ceabbac756b101b9a3fb0208ad679efb7debaa51",
+      "sha256": "a5b7e4a94571ffcb89478dd9090577ed07d869b735764dc96f09cb9f9f754165",
+      "moduleDigest": "b0ce4c8e58d7a5dd6030ca8f278f42e211edd0f531b53e7c5381e3136ec3a6ff",
+      "assetsDigest": "837bd4b8862d905905d389dfb609d7210ea693fef022e4ebbb2ac1ad4c3df50d",
       "sites": [
         "Group",
         "MeshLambertMaterial",
@@ -424,7 +439,7 @@
         null
       ],
       "predecessor": null,
-      "review": "Rail-roadbed, sleepers, rails and accessible platforms use one batched static surface per route. Train camera and asset lifetimes are scoped to the park."
+      "review": "Position scenery in its own cleared group for active lines, detach the entire garden when removing the train. Track meshes, wheels and reversible window camera use the same samples as seated guests."
     },
     {
       "path": "src/game/render3d/placement-preview.ts",
