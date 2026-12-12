@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "reference": "docs/qa/glb/SCENE_ASSET_AUDIT.md",
+  "audience": "MyZooTwin web game",
+  "allowedOrigins": [
+    "project-original",
+    "owner-library"
+  ],
+  "restrictions": [
+    "Keep the existing project usage scope",
+    "No third-party re-licensing or source-library publication",
+    "Preserve dependency notices in public/licenses"
+  ],
+  "collections": [
+    {
+      "kind": "animals",
+      "origin": "project-original",
+      "source": "art/animals/v01/manifest.json",
+      "sourceDigest": "951FEDEE2044642EE1D637DCC34672D1F1BA174B0928D39EFFC00992683F0C60",
+      "delivery": "public/zoo-assets/v01/manifest.json",
+      "deliveryDigest": "E50F9C9FCBBE19863F2EC1A81B2CA24F07162236E0CD61F64B8EAFF2FBBB83B7",
+      "models": 28,
+      "images": 38,
+      "bytes": 10636227,
+      "use": "Original authored skinned residents and diffuse / detail maps"
+    },
+    {
+      "kind": "facilities",
+      "origin": "project-original",
+      "source": "art/fixtures/v01/manifest.json",
+      "sourceDigest": "26E5FBDF79BAFBF4EF046B74BD98A62671572883E849A4DB7E1CFE378F66D84E",
+      "delivery": "public/zoo-fixtures/v01/manifest.json",
+      "deliveryDigest": "26E5FBDF79BAFBF4EF046B74BD98A62671572883E849A4DB7E1CFE378F66D84E",
+      "models": 22,
+      "images": 0,
+      "bytes": 164454,
+      "use": "Resource and enrichment meshes owned by the game"
+    },
+    {
+      "kind": "environment",
+      "origin": "owner-library",
+      "source": "art/imports/pelatuk-aviary/v01/manifest.json",
+      "sourceDigest": "3D912DDBA31DBE3D60A2445485DF27444E61128F803EE161FB81FB6BAA4ED068",
+      "delivery": "public/zoo-environment/v01/manifest.json",
+      "deliveryDigest": "ECCA8C70CDF767029BC188B543206E40243DD9A27DEB5363715E6EECC62ECD97",
+      "models": 18,
+      "images": 13,
+      "bytes": 6360480,
+      "use": "Existing selected Pelatuk plant, rock and visitor derivatives only. Exclude branding, birds and source masters."
+    }
+  ],
+  "generated": [
+    {
+      "kind": "diorama",
+      "origin": "project-original",
+      "source": "src/game/render3d",
+      "delivery": "bundled-code",
+      "use": "Parametric habitat surfaces, plants, furniture, contact shadows, bone poses, particles, lighting and weather"
+    },
+    {
+      "kind": "cues",
+      "origin": "project-original",
+      "source": "src",
+      "delivery": "bundled-code",
+      "use": "Synthesised signals, no samples or remote audio"
+    }
+  ],
+  "excluded": [
+    "paid assets",
+    "external recordings",
+    "reference concept pixels",
+    "raw source masters"
+  ],
+  "rigs": {
+    "high": {
+      "triangles": 542956,
+      "bytes": 6274723
+    },
+    "low": {
+      "triangles": 156356,
+      "bytes": 2059290
+    }
+  },
+  "species": {
+    "macaw": 2,
+    "elephant": 2,
+    "lion": 3,
+    "giraffe": 3,
+    "zebra": 4
+  },
+  "comparison": {
+    "seed": 1511506142,
+    "tick": 13854,
+    "locale": "id",
+    "paused": true,
+    "viewport": [
+      1366,
+      860
+    ],
+    "turns": [
+      0,
+      90,
+      180,
+      270
+    ],
+    "zoom": 1,
+    "tilt": 0,
+    "views": [
+      "zoo",
+      "macaw-aviary",
+      "elephant-grove",
+      "lion-savanna",
+      "giraffe-plains",
+      "zebra-grasslands"
+    ],
+    "graphics": [
+      "low",
+      "high"
+    ],
+    "direction": [
+      -6,
+      10,
+      8
+    ],
+    "sky": [
+      "#cbe5e7",
+      "#65754a",
+      1.9
+    ],
+    "sun": [
+      "#fff0cf",
+      3.2
+    ],
+    "exposure": 1.08
+  }
+}
