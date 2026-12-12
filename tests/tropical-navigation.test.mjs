@@ -73,7 +73,7 @@ test('Savanna welfare agrees with the exact forward motion solver even as props,
   assert.equal(grid.count,points.length);
   assert.equal(lionCareAccess(w,h),grid);
   for(const goal of [{x:1,z:1},{x:5.2,z:3.7},{x:3.5,z:2.5},{x:6,z:6},{x:7,z:1}]){
-   for(const from of [...points.filter((v,i)=>i%11===0),{x:3.5,z:3.2},{x:.62,z:1},{x:5.7,z:5.35}]){
+   for(const from of [...points.filter((_v,i)=>i%11===0),{x:3.5,z:3.2},{x:.62,z:1},{x:5.7,z:5.35}]){
     const expected=lionGroundRoute(w,h,from,goal)!==null;
     assert.equal(grid.canReach(from,goal),expected,JSON.stringify({from,goal}));
     if(expected)yes++;else no++;
