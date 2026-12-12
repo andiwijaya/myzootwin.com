@@ -15,7 +15,7 @@ import { entryMessages, isEntryLocale, readEntryLocale, saveEntryLocale, type En
 import { mountPreviewPanel } from './preview-panel';
 import { createAutosave } from '../game/persistence/autosave.ts';
 import {type DurableBackend} from '../game/persistence/durable-backend.ts';
-import {createZebraIndexedDbBackend} from '../game/persistence/zebra-backend.ts';
+import {createParkBackend} from '../game/persistence/park-backend.ts';
 import type {ZooSave} from '../game/core/zoo-state.ts';
 function browserFactory() {
     try {
@@ -72,7 +72,7 @@ export function mountGameEntry(root: HTMLElement, options: {
     containDialogFocus(root, events.signal);
     let channel: BroadcastChannel | undefined;
     const writer = crypto.randomUUID();
-    const durable = createAutosave<ZooSave>(options.backend ?? createZebraIndexedDbBackend(browserFactory()), { writer, allowSessionWrite: (): boolean => !mapFirst || (durable.view().active && !resumePending), changed: () => {
+    const durable = createAutosave<ZooSave>(options.backend ?? createParkBackend(browserFactory()), { writer, allowSessionWrite: (): boolean => !mapFirst || (durable.view().active && !resumePending), changed: () => {
             if (disposed)
                 return;
             // Refresh status/visibility without reapplying the locale to every menu.

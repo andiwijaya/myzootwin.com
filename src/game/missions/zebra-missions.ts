@@ -4,7 +4,7 @@ import type {ZooSave} from '../core/zoo-state.ts';
 import {ZEBRA_MISSION_RULES as RULES,ZEBRA_PRICES} from '../animals/zebras/rules.ts';
 import {visitTargetForState} from '../visitors/graph.ts';
 import {ledgerProof,admissionProofs} from '../economy/journal.ts';
-import {validateSaveV5} from '../persistence/save-v5.ts';
+import { validateParkRuntime } from '../persistence/save-v6.ts';
 import {analyzePaths} from '../world/paths.ts';
 
 export interface ZebraMissionQuote {id:ZebraMissionId;command:number;}
@@ -43,7 +43,7 @@ export function zebraMissionView(s:RuntimeState){
 /** Pure exact-once quote. The live owner only adopts after durable CAS succeeds. */
 export function prepareZebraMission(s:ZooSave,q:ZebraMissionQuote){
  if(s.schemaVersion!==5||!q||!ZQ_IDS.includes(q.id)||!qualified(s))return{ok:false as const,reason:'locked' as const};
- if(!validateSaveV5(s).ok)return{ok:false as const,reason:'stale' as const};
+ if(!validateParkRuntime(s).ok)return{ok:false as const,reason:'stale' as const};
  const m=s.zebraGrasslands.missions;
  if(m.completedIds.includes(q.id))return{ok:false as const,reason:'claimed' as const};
  if(!Number.isSafeInteger(q.command)||q.command!==s.economy.nextCommand||q.command>=Number.MAX_SAFE_INTEGER)return{ok:false as const,reason:'stale' as const};
@@ -56,5 +56,5 @@ export function prepareZebraMission(s:ZooSave,q:ZebraMissionQuote){
  next.zebraGrasslands.missions.rewards.push({missionId:q.id,command:q.command,tick:next.tick,ledgerEntryId:id,award:rule.award,...(access?.viewingCell?{connection:{habitatId:access.habitatId,viewingCell:structuredClone(access.viewingCell),route:structuredClone(access.route)}}:{})});
  next.zebraGrasslands.missions.currentId=ZQ_IDS[next.zebraGrasslands.missions.completedIds.length]??null;
  next.economy.nextCommand++;
- const checked=validateSaveV5(next);return checked.ok?{ok:true as const,state:checked.value}:{ok:false as const,reason:'stale' as const};
+ const checked=validateParkRuntime(next);return checked.ok?{ok:true as const,state:checked.value}:{ok:false as const,reason:'stale' as const};
 }

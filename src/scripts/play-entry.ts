@@ -1,5 +1,5 @@
 import { mountGameEntry } from '../game-entry/game-entry';
-import { createZebraIndexedDbBackend } from '../game/persistence/zebra-backend.ts';
+import { createParkBackend } from '../game/persistence/park-backend.ts';
 
 function mountPlayRoute(root: HTMLElement) {
   const { protocol, hostname, search } = window.location;
@@ -15,7 +15,7 @@ function mountPlayRoute(root: HTMLElement) {
         if (status) status.textContent = 'Use one QA session name of 8–48 lowercase letters, digits or hyphens, starting with a letter or digit.';
         return;
       }
-      options.backend = createZebraIndexedDbBackend(window.indexedDB, 'myzootwin-qa-common-engine-v03-' + session);
+      options.backend = createParkBackend(window.indexedDB, 'career', 'myzootwin-qa-common-engine-v03-' + session);
       options.broadcast = false;
       options.preferenceStorage = null;
     }
