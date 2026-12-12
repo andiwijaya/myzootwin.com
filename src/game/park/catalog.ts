@@ -48,7 +48,7 @@ export const catalog={
 } satisfies Record<string,Design>;
 export type Kind=keyof typeof catalog;
 export const kinds=Object.keys(catalog) as Kind[];
-export interface Lot extends Point {id:number;kind:Kind;turn:number}
+export interface Lot extends Point {id:number;kind:Kind;turn:number;closed?:true}
 export interface Patch {remove:number[];restore:Lot[]}
 export interface Layout {next:number;lots:Lot[];undo:Patch|null}
 export const SWEEP_LIMIT=48,LOT_LIMIT=2400;
@@ -78,7 +78,8 @@ export function front(item:Lot){
 }
 export const price=(lots:Lot[])=>lots.reduce((sum,item)=>sum+catalog[item.kind].price,0);
 export function validLot(l:Lot,next:number){
-    return shape(l,'id,kind,turn,x,z')&&isKind(l.kind)&&safe(l.id,1,next-1)&&safe(l.turn,0,3)
+    return (shape(l,'id,kind,turn,x,z')||shape(l,'closed,id,kind,turn,x,z')&&l.closed===true)
+        &&isKind(l.kind)&&(!l.closed||catalog[l.kind].family==='facility')&&safe(l.id,1,next-1)&&safe(l.turn,0,3)
         &&safe(l.x,-72,23)&&safe(l.z,-78,25);
 }
 

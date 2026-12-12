@@ -85,7 +85,10 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         const lang=root.lang==='en'?'en':'id',id=lang==='id';
         const actor=view.actors[0],site=actor?.site;
         const counts=view.usage.map(row=>catalog[row.kind][lang]+' × '+row.count+' (+'+row.gain+')');
-        const current=actor?('#'+actor.serial+' · '+(site?actor.phase==='serve'?amenities[site.kind][lang]:
+        const current=actor?('#'+actor.serial+' · '+(actor.phase==='approach'?(id?'Menuju habitat':'To the habitat'):
+            actor.phase==='watch'?(id?'Mengamati satwa':'Watching wildlife'):
+            actor.phase==='line'?(id?'Mengantre':'In line'):
+            site?actor.phase==='serve'?amenities[site.kind][lang]:
             (id?'Menuju ':'Visiting ')+catalog[site.kind][lang]:(id?'Pulang':'Going home'))+' · '+
             (id?'Satwa ':'Wildlife ')+actor.animal+' · '+(id?'Fasilitas +':'Facilities +')+actor.score):'';
         const key=[lang,current,...counts].join('/');

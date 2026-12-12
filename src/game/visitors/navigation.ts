@@ -43,7 +43,7 @@ function move(v:Visitor,to:Point,guard?:(from:Point,next:Point)=>boolean):boolea
  if(guard&&!guard(v.position,next))return false;v.position=next;
  if(d<=VISIT_RULES.speed+1e-9){v.position={...to};return true;}return false;
 }
-export function stepJourneys(s:RuntimeState):Array<{visitorId:string;habitatId:string}>{
+export function stepJourneys(s:RuntimeState,allow?:(s:RuntimeState,next:Point)=>boolean):Array<{visitorId:string;habitatId:string}>{
  const viewed:Array<{visitorId:string;habitatId:string}>=[],target=visitTargetForState(s),remove=new Set<string>();
  for(const v of s.visitors){const j=v.journey;if(!j)continue;
   if(v.phase==='queued'){
@@ -54,7 +54,7 @@ export function stepJourneys(s:RuntimeState):Array<{visitorId:string;habitatId:s
   if(ownsCorridor(v)&&(v.phase==='entering'||v.phase==='viewing')&&(!s.visitorFlow.open||!ownTarget||ownTarget.habitatId!==j.habitatId||s.tick-j.startedTick!>=VISIT_RULES.maxJourneyTicks)){interruptedFeedback(s,v,!s.visitorFlow.open?'closed':!s.world.habitats.some(h=>h.id===j.habitatId)?'habitat-removed':!ownTarget?'access-lost':'time-limit');returnHome(s,v);}
   if(v.phase==='entering'||v.phase==='leaving'){
    const p=v.route[v.routeIndex];if(!p)continue;
-   if(move(v,center(p),v.phase==='entering'?(from,next)=>{const g=s.world.gate,c={x:Math.floor(next.x),z:Math.floor(next.z)};if(Math.floor(from.x)!==g.x||Math.floor(from.z)!==g.z||(c.x===g.x&&c.z===g.z))return true;const paid=admitTicket(s,v,from,next);if(paid.ok)return true;if(paid.reason==='capacity'||paid.reason==='balance'){s.visitorFlow.open=false;s.visitorFlow.cooldownTicks=0;interruptedFeedback(s,v,'closed');}else interruptedFeedback(s,v,'access-lost');returnHome(s,v);return false;}:undefined)){if(v.routeIndex<v.route.length-1)v.routeIndex++;else if(v.phase==='entering'){v.phase='viewing';j.dwellTicks=0;resetObservation(v);}else v.phase='exiting';}
+   if(move(v,center(p),v.phase==='entering'?(from,next)=>{const g=s.world.gate,c={x:Math.floor(next.x),z:Math.floor(next.z)};if(Math.floor(from.x)!==g.x||Math.floor(from.z)!==g.z||(c.x===g.x&&c.z===g.z))return true;if(allow&&!allow(s,c))return false;const paid=admitTicket(s,v,from,next);if(paid.ok)return true;if(paid.reason==='capacity'||paid.reason==='balance'){s.visitorFlow.open=false;s.visitorFlow.cooldownTicks=0;interruptedFeedback(s,v,'closed');}else interruptedFeedback(s,v,'access-lost');returnHome(s,v);return false;}:undefined)){if(v.routeIndex<v.route.length-1)v.routeIndex++;else if(v.phase==='entering'){v.phase='viewing';j.dwellTicks=0;resetObservation(v);}else v.phase='exiting';}
   }else if(v.phase==='viewing'){
    const habitat=s.world.habitats.find(h=>h.id===j.habitatId);if(!habitat){interruptedFeedback(s,v,'habitat-removed');returnHome(s,v);continue;}
    const mid=habitat.cells.reduce((p,c)=>({x:p.x+c.x+.5,z:p.z+c.z+.5}),{x:0,z:0}),desired=Math.atan2(mid.x/habitat.cells.length-v.position.x,mid.z/habitat.cells.length-v.position.z),delta=Math.atan2(Math.sin(desired-j.heading),Math.cos(desired-j.heading));

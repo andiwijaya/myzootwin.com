@@ -170,11 +170,11 @@ test('tampered lot, service, credit, undo and account records each fail independ
         assert.ok(codec.parse(valid).ok);
     };
     for(const change of [
-        (w,l)=>l.lots[0].id=4,(w,l)=>l.lots[1].turn=4,(w,l)=>l.lots[3].kind='invisible',
-        (w,l)=>l.lots[7].turn=1,(w,l)=>l.lots[5].x=-7,(w,l)=>l.lots[0].x=-25,
-        (w,l)=>l.lots[0].x=1,(w,l)=>l.lots[0].free=1,(w,l)=>l.next=7,
-        (w,l)=>l.undo.restore[0].id=2,(w,l)=>l.undo.restore.push(l.lots[0]),(w,l)=>l.undo.remove=[4],
-        (w,l,b)=>b.serial++,(w,l,b)=>b.amounts.construction++,(w,l,b)=>b.amounts.resale--,
+        (_w,l)=>l.lots[0].id=4,(_w,l)=>l.lots[1].turn=4,(_w,l)=>l.lots[3].kind='invisible',
+        (_w,l)=>l.lots[7].turn=1,(_w,l)=>l.lots[5].x=-7,(_w,l)=>l.lots[0].x=-25,
+        (_w,l)=>l.lots[0].x=1,(_w,l)=>l.lots[0].free=1,(_w,l)=>l.next=7,
+        (_w,l)=>l.undo.restore[0].id=2,(_w,l)=>l.undo.restore.push(l.lots[0]),(_w,l)=>l.undo.remove=[4],
+        (_w,_l,b)=>b.serial++,(_w,_l,b)=>b.amounts.construction++,(_w,_l,b)=>b.amounts.resale--,
         w=>delete w.park.accounts,w=>delete w.park.layout,w=>w.zoo.ledger.at(-1).relatedId='park-resale-0',
         w=>w.zoo.ledger.at(-1).id='park-flow-11'
     ])check(change);

@@ -10,7 +10,7 @@ import { landEnabled,landReserve,parcelAt,inLand } from './land.ts';
 import { invalidTerrain,reserved,type Block } from './paths.ts';
 import { funds,transfer } from './accounts.ts';
 
-export const tools=['place','sweep','move','rotate','copy','remove','undo'] as const;
+export const tools=['place','sweep','move','rotate','copy','remove','hours','undo'] as const;
 export type Tool=typeof tools[number];
 export interface Draft extends Point {tool:Tool;kind:Kind;source:number;turn:number;toX:number;toZ:number}
 export interface Quote {draft:Draft;command:number;operation:number;price:number}
@@ -91,6 +91,13 @@ function change(s:RuntimeState,d:Draft):Change|Failure{
     }else{
         if(!source||source.kind!==d.kind)return {reason:'missing'};
         if(d.tool!=='copy')remove=[source.id];
+        if(d.tool==='hours'){
+            if(catalog[source.kind].family!=='facility')return {reason:'invalid'};
+            const updated={...source};
+            if(source.closed)delete updated.closed;
+            else updated.closed=true;
+            restore=[updated];
+        }
         if(d.tool==='rotate')restore=[{...source,turn:(source.turn+1)%4}];
         if(d.tool==='copy'||d.tool==='move'){
             if(d.tool==='move'&&sameCell(d,source)&&d.turn===source.turn)return {reason:'unchanged'};
@@ -104,7 +111,7 @@ function change(s:RuntimeState,d:Draft):Change|Failure{
     const failure=(reason:Reason)=>({reason,ghost,price:amount});
     if(!safe(next)||lots.length>LOT_LIMIT)return failure('limit');
     if(restore.some(l=>parcelAt(l)<0))return failure('bounds');
-    if(reserved(s,[...taken,...restore]))return failure('busy');
+    if(d.tool!=='hours'&&reserved(s,[...taken,...restore]))return failure('busy');
     const reason=invalidTerrain(s,lots);
     if(reason)return failure(reason);
     if(amount>0&&s.currency-amount<landReserve(s))return failure('funds');

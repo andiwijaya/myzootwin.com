@@ -28,10 +28,10 @@ export function crossesDoor(gate:Point,p:Point){
  const r=.5+VISIT_RULES.footprint;
  return Math.abs(p.x-gate.x-.5)<r&&Math.abs(p.z-gate.z-.5)<r;
 }
-export function stepArrivals(s:RuntimeState):Array<{visitorId:string;habitatId:string}> {
+export function stepArrivals(s:RuntimeState,allow?:(s:RuntimeState,next:Point)=>boolean):Array<{visitorId:string;habitatId:string}> {
  const target=visitTargetForState(s);
  for(const v of s.visitors)if(v.phase==='arrival'&&v.arrival&&!v.experience?.feedback&&target&&s.visitorFlow.open&&arrivalAge(v,s.tick)>=20&&arrivalAge(v,s.tick)<80){v.phase='queued';v.position=arrivalPosition(s.world.gate,v.arrival.slot,20);v.journey={habitatId:null,heading:Math.PI,dwellTicks:0,queuedTicks:0,viewed:false,startedTick:null};}
- const viewed=stepJourneys(s);
+ const viewed=stepJourneys(s,allow);
  for(const v of s.visitors)if(v.phase==='arrival'&&v.arrival&&!v.experience?.feedback){if(!s.visitorFlow.open)interruptedFeedback(s,v,'closed');else if(arrivalAge(v,s.tick)>=ARRIVAL_RULES.leaveAt){if(target)interruptedFeedback(s,v,'time-limit');else finishFeedback(s,v,s.world.habitats.length?'unreachable':'no-habitat');}}
  s.visitors=s.visitors.filter(v=>v.phase!=='arrival'||arrivalAge(v,s.tick)<ARRIVAL_RULES.lifetimeTicks);
  for(const v of s.visitors)if(v.phase==='arrival'&&v.arrival)v.position=arrivalPosition(s.world.gate,v.arrival.slot,arrivalAge(v,s.tick));

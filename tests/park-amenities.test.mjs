@@ -82,11 +82,11 @@ test('cold active service retains admission across finance compaction and reject
         const state=sim.snapshot();
         const valid=career.serialize(state);
         for(const corrupt of [
-            (g,f)=>f.entered++,(g,f)=>f.departed++,(g,f)=>f.guests.push({...g}),
+            (_g,f)=>f.entered++,(_g,f)=>f.departed++,(g,f)=>f.guests.push({...g}),
             g=>g.serial=65012,g=>g.paid++,g=>g.lot=7000,g=>g.phase='arrived',
             g=>g.elapsed=400,g=>g.at.x--,g=>g.next={x:90,z:9},g=>g.needs.energy=120,
             g=>g.animal=102,g=>g.score=-1,g=>g.direction=6,g=>g.progress=1,
-            (g,f)=>f.usage.push({kind:'tree',count:1,gain:20})
+            (_g,f)=>f.usage.push({kind:'tree',count:1,gain:20})
         ]){
             const wire=JSON.parse(valid);
             corrupt(wire.park.flow.guests[0],wire.park.flow);

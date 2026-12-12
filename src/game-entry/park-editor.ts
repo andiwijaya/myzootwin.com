@@ -41,7 +41,7 @@ type Mode=Tool|'pick';
 const actions:Record<Mode,[string,string]>={
     place:['Pasang','Place'],sweep:['Sapu','Brush'],pick:['Pilih','Select'],
     move:['Pindah','Move'],copy:['Gandakan','Copy'],rotate:['Putar','Rotate'],
-    remove:['Bongkar','Remove'],undo:['Urungkan','Undo']
+    hours:['Tutup','Close'],remove:['Bongkar','Remove'],undo:['Urungkan','Undo']
 };
 const label={
     id:{garden:'Dekorasi',facility:'Fasilitas',path:'Jalan',open:'Rancang di sini',close:'Lihat lahan',
@@ -97,7 +97,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
     },events);
     const bar=el(editor,'div');bar.className='park-tools';
     const actionButtons=new Map<Mode,HTMLButtonElement>();
-    for(const m of ['place','sweep','pick','undo','move','copy','rotate','remove'] as const){
+    for(const m of ['place','sweep','pick','undo','move','copy','rotate','hours','remove'] as const){
         actionButtons.set(m,button(bar,m,()=>{
             mode=m;anchor=null;
             if(m==='pick')selectAt(target);
@@ -147,7 +147,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
     function pick(point:Point,tapped=true){
         if(!opened||busy)return;
         target={x:point.x,z:point.z};
-        if(mode==='pick'||mode==='remove'||mode==='rotate'||mode==='undo'){mode='pick';selectAt(target)}
+        if(mode==='pick'||mode==='remove'||mode==='hours'||mode==='rotate'||mode==='undo'){mode='pick';selectAt(target)}
         else if(tapped&&mode==='sweep'&&!anchor)anchor={...target};
         else if(tapped&&mode==='place'&&lotAt(lots,target)){mode='pick';selectAt(target)}
         change();
@@ -170,9 +170,10 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
             option.textContent=c[spec.family]+' · '+spec[lang]+' · '+spec.price+' ZC';
         }
         choice.value=kind;
+        const hours=source?.closed?['Buka kembali','Reopen']:actions.hours;
         for(const [m,b] of actionButtons){
-            b.textContent=actions[m][index];b.setAttribute('aria-pressed',String(mode===m));
-            b.hidden=!source&&['move','copy','rotate','remove'].includes(m);
+            b.textContent=m==='hours'?hours[index]:actions[m][index];b.setAttribute('aria-pressed',String(mode===m));
+            b.hidden=m==='hours'?!source||catalog[source.kind].family!=='facility':!source&&['move','copy','rotate','remove'].includes(m);
         }
         spin.hidden=!['place','sweep','move','copy'].includes(mode);
         spin.textContent=c.turn+' · '+c.facing[turn];aim.textContent=c.aim;
@@ -186,7 +187,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         const first=objects[0],size=first?dimensions(first):null;
         const details=objects.length>1?objects.length+' '+c.items:first&&size?
             catalog[first.kind][lang]+' · '+size.width+' × '+size.depth+' · '+c.facing[first.turn]:c.coord+' '+target.x+', '+target.z;
-        stats.textContent=details;
+        stats.textContent=details+(first?.closed?(lang==='id'?' · Tutup':' · Closed'):'');
         const saving=busy;
         const problem=issue??blocked;
         const message=saving?c.saving:status==='ok'?c.done:status?issues[status][index]:problem?issues[problem][index]:
@@ -198,7 +199,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         for(const control of editor.querySelectorAll<HTMLButtonElement|HTMLInputElement|HTMLSelectElement>('button,input,select'))control.disabled=saving;
         submit.hidden=mode==='pick';
         submit.disabled=saving||!offer||!!blocked;
-        submit.textContent=(mode==='pick'?c.confirm:actions[mode][index])+' · '+(price<0?c.refund:c.cost)+' '+Math.abs(price)+' ZC';
+        submit.textContent=(mode==='hours'?hours[index]:mode==='pick'?c.confirm:actions[mode][index])+' · '+(price<0?c.refund:c.cost)+' '+Math.abs(price)+' ZC';
         ghost={target,lots:objects,danger:!!issue,showModel:!!plan&&mode!=='remove'&&!(mode==='undo'&&price<0)};
     }
     return {
