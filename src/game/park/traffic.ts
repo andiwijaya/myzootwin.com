@@ -4,7 +4,7 @@ import {sameCell,step,tag} from './catalog.ts';
 import {findWay,lanes,type Network} from './paths.ts';
 
 export const EDGE_TICKS=12,MAX_PARK_GUESTS=100;
-export const WATCH=4,SEAT=5,LINE=6,MEET=7;
+export const WATCH=4,SEAT=5,LINE=6,SIDE=7,MEET=8;
 export const WAIT_LIMIT=120,TOUR_LIMIT=2400;
 export const slotKey=(p:Point,lane:number)=>tag(p)+'/'+lane;
 export type Book=Map<string,number>&{guests:ParkGuest[]};
@@ -54,11 +54,12 @@ export function goTo(v:ParkGuest,goal:Point,nav:Network,book:Book){
     const first=inward?1:0;
     // Rejoin the walking lane before leaving a bay. A diagonal shortcut
     // from the seat to the next tile would cut across the waiting line.
-    if(v.lane>=WATCH){
+    if(v.lane>=WATCH&&v.lane!==SIDE){
         for(let i=first;i<lanes(nav,v.at)*2;i+=2)if(changeBay(v,i,book))return true;
         return false;
     }
-    for(let i=first;i<lanes(nav,next)*2;i+=2){
+    const lane=sameCell(next,nav.gate)?SIDE:first;
+    for(let i=lane;i<(lane===SIDE?SIDE+1:lanes(nav,next)*2);i+=2){
         const key=slotKey(next,i);
         if(book.has(key)||!clears(book,{...v,next,toLane:i},v.serial))continue;
         book.set(key,v.serial);
@@ -81,8 +82,19 @@ export function streetPosition(v:Motion,future=0){
         const slot=v.lane-MEET;
         return {x:v.at.x-.3-slot%19*.308,z:v.at.z+.24+Math.floor(slot/19)*.263};
     }
-    const [ax,az]=offset[v.lane],next=v.next??v.at,[bx,bz]=offset[v.next?v.toLane:v.lane];
+    if(v.lane===SIDE&&!v.next)return {x:v.at.x+1.15,z:v.at.z+.5};
+    const [ax,az]=v.lane===SIDE?[.65,0]:offset[v.lane],next=v.next??v.at;
+    const [bx,bz]=v.toLane===SIDE?[.65,0]:offset[v.next?v.toLane:v.lane];
     const t=Math.min(1,(v.progress+future)/EDGE_TICKS);
+    // The three legacy ticket bays occupy the centre. Use the shoulder
+    // outside the pillars to pass or leave. Turn before the queue starts.
+    if(v.toLane===SIDE||v.lane===SIDE){
+        const fromDoor=v.lane===SIDE,u=fromDoor?1-t:t;
+        const end=fromDoor?next:v.at,x=fromDoor?bx:ax,z=fromDoor?bz:az;
+        const door=fromDoor?v.at:next;
+        const across=Math.min(1,u*2),along=Math.max(0,u*2-1);
+        return {x:door.x+.5+x+(.65-x)*across,z:end.z+.5+z+(door.z-end.z-z)*along};
+    }
     return {x:v.at.x+.5+ax+(next.x+bx-v.at.x-ax)*t,
         z:v.at.z+.5+az+(next.z+bz-v.at.z-az)*t};
 }

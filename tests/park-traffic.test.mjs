@@ -135,6 +135,11 @@ test('a controlled burst protects both ends, the full queue, crossing lanes and 
                 minimum=Math.min(minimum,Math.hypot(a.x-b.x,a.z-b.z));
             }
         }
+        // Include the legacy entrance bays when checking park exits.
+        for(const atGate of s.visitors)for(const g of guests){
+            const a=atGate.position,b=streetPosition(g);
+            minimum=Math.min(minimum,Math.hypot(a.x-b.x,a.z-b.z));
+        }
         assert.ok(validFlow(s,s.park));
         if(n>=1000&&!guests.length&&!s.visitors.length)break;
     }

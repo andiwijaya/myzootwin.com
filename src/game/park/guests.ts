@@ -11,7 +11,7 @@ import {amenities,amenityList,benefit,isAmenity,receive,validCondition,type Amen
 import {visitTargetsForState,visitorCell} from '../visitors/graph.ts';
 import {look,faceHabitat,interrupt} from './observation.ts';
 import {
-    EDGE_TICKS,MAX_PARK_GUESTS,WAIT_LIMIT,TOUR_LIMIT,SEAT,WATCH,LINE,MEET,
+    EDGE_TICKS,MAX_PARK_GUESTS,WAIT_LIMIT,TOUR_LIMIT,SEAT,WATCH,LINE,SIDE,MEET,
     reservations,slotKey,changeBay,goTo,advanceEdge,streetPosition,type Book
 } from './traffic.ts';
 
@@ -187,9 +187,11 @@ export function validFlow(core:ZooSaveV5,park:ParkState){
         if(!validParty(v,f.guests))return false;
         if(v.phase==='meet'){
             if(v.next||!sameCell(v.at,nav.gate)||!safe(v.lane,MEET,MEET+MAX_PARK_GUESTS/2-1))return false;
+        }else if(v.lane===SIDE){
+            if(!sameCell(v.at,nav.gate))return false;
         }else if(!safe(v.lane,0,LINE))return false;
         if(v.phase==='home'||v.phase==='meet'?v.reason===null||!homeReasons.includes(v.reason):v.reason!==null)return false;
-        if(v.started!==v.paid||!safe(v.toLane,0,3)||!safe(v.wait,0,core.tick)||
+        if(v.started!==v.paid||!(safe(v.toLane,0,3)||v.toLane===SIDE)||!safe(v.wait,0,core.tick)||
             !safe(v.occupied,0,v.elapsed)||!safe(v.welfare,0,v.occupied*10000)||!claim(v.at,v.lane)||
             v.lane<WATCH&&v.lane>=lanes(nav,v.at)*2)return false;
         if(ids.has(guestId(v)))return false;
@@ -201,7 +203,7 @@ export function validFlow(core:ZooSaveV5,park:ParkState){
         if(v.next){
             const d=step[v.direction];
             if(v.progress===0||!validPoint(v.next,nav)||v.wait||!claim(v.next,v.toLane)||
-                v.toLane>=lanes(nav,v.next)*2||v.at.x+d.x!==v.next.x||v.at.z+d.z!==v.next.z||
+                (v.toLane===SIDE?!sameCell(v.next,nav.gate):v.toLane>=lanes(nav,v.next)*2)||v.at.x+d.x!==v.next.x||v.at.z+d.z!==v.next.z||
                 !(pathMask(v.at,nav)&(1<<v.direction)))return false;
         }else if(v.next!==null||v.progress!==0||v.toLane!==0)return false;
         const site=standFor(park,v);

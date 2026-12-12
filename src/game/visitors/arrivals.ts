@@ -42,6 +42,7 @@ export function stepArrivals(s:RuntimeState,allow?:(s:RuntimeState,next:Point)=>
  if(f.cooldownTicks>0)f.cooldownTicks--;
  if(f.cooldownTicks>0||s.visitors.length>=ARRIVAL_RULES.capacity)return viewed;
  if(target&&s.visitors.some(v=>ownsCorridor(v)&&crossesDoor(s.world.gate,v.position)))return viewed;
+ if(s.park?.flow?.guests.some(v=>v.next&&v.phase==='approach'&&v.at.x===s.world.gate.x&&v.at.z===s.world.gate.z))return viewed;
  const used=new Set(s.visitors.flatMap(v=>v.arrival&&!ownsCorridor(v)?[v.arrival.slot]:[]));
  const slots=target?(s.visitors.some(ownsCorridor)?[0,2]:[1,0,2]):[0,1,2];
  const slot=slots.find(i=>!used.has(i));if(slot===undefined)return viewed;
