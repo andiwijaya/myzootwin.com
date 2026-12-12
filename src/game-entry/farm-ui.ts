@@ -10,14 +10,21 @@ export function mountFarmUi(root:HTMLElement){
   const events=new AbortController();let overview:ZooOverview={animals:0,habitats:[]},kind:HabitatKind|null=null,paused=true,speed=1,panOpen=false,notice=false;
   const set=(selector:string,value:string)=>{const el=root.querySelector(selector);if(el&&el.textContent!==value)el.textContent=value;};
   const ready=()=>root.querySelector('[data-renderer-panel]')?.getAttribute('data-renderer-state')==='ready';
+  function showSpeed(){
+    const id=root.lang==='id',c=zooUiCopy[id?'id':'en'];
+    const waiting=paused&&root.dataset.sessionPaused==='false'&&!!root.querySelector('[data-zoo-loading]:not([hidden])');
+    const label=waiting?(id?'Memuat':'Loading'):paused?c.paused:c.running;
+    set('[data-zoo-session-status]',paused?label:speed+'×');
+    const stat=root.querySelector('[data-zoo-session-status]'),description=label+' · '+speed+'×';
+    if(stat&&stat.getAttribute('aria-label')!==description)stat.setAttribute('aria-label',description);
+  }
   function render(){
     const locale=root.lang==='id'?'id':'en',c=zooUiCopy[locale],active=ready();
     root.dataset.zooScope=kind??'zoo';
     for(const el of root.querySelectorAll<HTMLElement>('[data-zoo-copy]')){const key=el.dataset.zooCopy as keyof typeof c;const value=c[key];if(typeof value==='string'&&el.textContent!==value)el.textContent=value;}
     const controls=root.querySelector<HTMLElement>('[data-zoo-controls]');if(controls)controls.hidden=!active;
     set('[data-hud-animals]',new Intl.NumberFormat(locale).format(overview.animals));
-    set('[data-zoo-session-status]',paused?c.paused:speed+'×');
-    root.querySelector('[data-zoo-session-status]')?.setAttribute('aria-label',(paused?c.paused:c.running)+' · '+speed+'×');
+    showSpeed();
     set('[data-zoo-current-area]',kind?c.names[kind]:c.whole);
     set('[data-zoo-panel-title]',kind?c.names[kind]:c.overview);
     set('[data-zoo-build-label]',kind?c.buildHome:c.buildZoo);
@@ -60,5 +67,7 @@ export function mountFarmUi(root:HTMLElement){
   },{signal:events.signal});
   root.querySelector('[data-zoo-navigation]')?.addEventListener('keydown',event=>{const e=event as KeyboardEvent;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;const buttons=[...root.querySelectorAll<HTMLButtonElement>('[data-zoo-destination]')],current=buttons.indexOf(e.target as HTMLButtonElement);if(current<0)return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:(current+(['ArrowLeft','ArrowUp'].includes(e.key)?buttons.length-1:1))%buttons.length;buttons[next]?.focus();},{signal:events.signal});
   const observer=new MutationObserver(render);observer.observe(root,{subtree:true,attributes:true,attributeFilter:['lang','data-renderer-state','data-hud-tab']});
-  render();return{dispose(){events.abort();observer.disconnect();delete root.dataset.zooScope;}};
+  const pauseObserver=new MutationObserver(showSpeed);
+  pauseObserver.observe(root,{attributes:true,attributeFilter:['data-session-paused']});
+  render();return{dispose(){events.abort();observer.disconnect();pauseObserver.disconnect();delete root.dataset.zooScope;}};
 }

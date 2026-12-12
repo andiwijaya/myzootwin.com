@@ -57,9 +57,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "15d19ba614db12a1f6cf8f3efc0fd7a3e9a83dbf6602fb9203c6c36bda86dd43",
-      "moduleDigest": "c4a3868eb780fcd72a7f7e5736eb1be3ab0a74558ec967bf39171b8f1dafb034",
-      "assetsDigest": "6cd104bede122cb633ff934db7c7b6383fce82994cb906d03f714129cfd3a703",
+      "sha256": "4bf0019716d5b02ad455cfecea2ba33f04406fbdceb0cce1321b805537e1a3e7",
+      "moduleDigest": "d1ab2ee35b940acbb708738ed12bb7f7c7b3c491725072d948901a8dbed546c9",
+      "assetsDigest": "707b75feea05f7b437b547cca65a9f666aabe5c588fd0ebd6f9dcf5079601097",
       "sites": [
         "Scene",
         "Group",
@@ -67,7 +67,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Forward only successful care completions plus throttled zone and motion accents from the visible camera. Remove caption and subscription on disposal."
+      "review": "Sample the existing game clock during render and restore neutral lighting in the animal studio. No independent timer or scene controller."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -278,6 +278,21 @@
       "review": "Relay the new starter command and its confirmation result."
     },
     {
+      "path": "src/game/render3d/sanctuary-lighting.ts",
+      "sha256": "aa1d5aa08ebb1d81fbe869ebdb2168bfdeb1fd4e9d18d43421cb3d5dcaa1ce23",
+      "moduleDigest": "5d2128e398f8c69212612059b80f99c3b5158bb7f4f260792b159084aa61f6e2",
+      "assetsDigest": "8217cbddfa0c98481748a12f49ea146ced238f83a65f4b8fed492deff373f944",
+      "sites": [
+        "MeshDepthMaterial",
+        "HemisphereLight",
+        "DirectionalLight",
+        null,
+        null
+      ],
+      "predecessor": "21a94932f9c832b14a621f9788a965b63b6ec9c59d840dcd3f48abd5b4ab2285",
+      "review": "Interpolate sky, ground and key light colours in one persistent light pair without invalidating the shadow map."
+    },
+    {
       "path": "src/game/render3d/sightlines.ts",
       "sha256": "dbba75009ef37e3b66bb3fca24a1e435be8cfb168e36f12f9f97ce5724c533c4",
       "moduleDigest": "71e47399d59a51f5d00583daa11c00bc17bd7895f05c531e3e230d42c8df71db",
@@ -318,6 +333,60 @@
       ],
       "predecessor": "5bdc5ffae0f6455adefc1ee20a5c7ac4f5c42a25ba710e368bbc68292d52b07a",
       "review": "Reuse existing turf batch for two top faces per land tile with continuous colour and unchanged triangle ownership."
+    },
+    {
+      "path": "src/game/render3d/tropical-surroundings.ts",
+      "sha256": "b17de8bcd905a6fc1a9f4d5717c2e1c70032768ec6a5b051fbf7662374400568",
+      "moduleDigest": "446681e0965d5b2f9dacedb80287b75c39d0b2562e240d88c35cdc2c1d4a7786",
+      "assetsDigest": "d9f8ad756f5be1b57d0a25201ab463284372d152e5c2f61a38d79d6309355f0b",
+      "sites": [
+        "BufferGeometry",
+        "Group",
+        "MeshLambertMaterial",
+        "Mesh",
+        "Mesh",
+        "Mesh",
+        "Mesh",
+        "Mesh",
+        "CylinderGeometry",
+        "IcosahedronGeometry",
+        "MeshLambertMaterial",
+        "MeshBasicMaterial",
+        "MeshBasicMaterial",
+        "InstancedMesh",
+        "InstancedMesh",
+        "Object3D",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "predecessor": "1b3b5b03d1a7a9926a09b1a3a504b738eb748fcf36133db1459ba32add63c346",
+      "review": "Carry the day and wet-season palette to unlit distant low-detail materials."
+    },
+    {
+      "path": "src/game/render3d/weather.ts",
+      "sha256": "f34086c4923833a635af1d0f524c52de138951ab60c69d62c5eb793cc8ddeefa",
+      "moduleDigest": "78fc20580b765c00ced71822a499c58ee5152a9a569388b0392d805d606b772d",
+      "assetsDigest": "ad9943b4f22e2fcc0b02af778a5c4713bf7acf6f1dc1a80138f45feca1dc04ca",
+      "sites": [
+        "Group",
+        "BufferGeometry",
+        "LineBasicMaterial",
+        "LineSegments",
+        "BufferGeometry",
+        "MeshBasicMaterial",
+        "InstancedMesh",
+        null,
+        null,
+        null
+      ],
+      "predecessor": null,
+      "review": "Retain one camera-aligned rain buffer and one path glow batch, respecting low power and reduced motion."
     },
     {
       "path": "src/game/render3d/zebra/residents-scene.ts",

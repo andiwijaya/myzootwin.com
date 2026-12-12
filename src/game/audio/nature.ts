@@ -3,7 +3,7 @@ import type {SimulationEvent} from '../core/events.ts';
 
 type Point={x:number;z:number};
 type Subject={id:string;name?:string;habitatId:string|null;position:Point|null;motion?:{phase:string}|null};
-type Frame={time:number;speed:number;listener:Point;habitat:string|null;locale:'id'|'en';active:boolean};
+type Frame={time:number;speed:number;weather?:'clear'|'overcast'|'rain';night?:boolean;listener:Point;habitat:string|null;locale:'id'|'en';active:boolean};
 type Mark={actor:string;note:Note;id:string;event:string;tick:number};
 const cues={
     'animal-fed':['makan','ate'],'animal-drank':['minum','drank'],
@@ -26,6 +26,7 @@ export function createNatureSignals(emit:(s:Signal)=>void,caption:(text:string)=
     const pending:Mark[]=[],seen=new Set<string>(),positions=new Map<string,{x:number;z:number;phase:string;distance:number}>();
     const notices:{text:string;expires:number}[]=[];
     let now=0,previous:number|undefined,zone:string|null=null,nextCall=5600,nextStep=0;
+    let nextWeather=0;
     let disposed=false,lastText='',hits=0,steps=0,calls=0,locale='id';
     function accept(e:SimulationEvent){
         if(disposed||e.type==='tick')return;
@@ -88,7 +89,11 @@ export function createNatureSignals(emit:(s:Signal)=>void,caption:(text:string)=
             if(!best||gain>best.gain)best={actor:a.id,name:title(a,f.locale),id:note+'/'+a.id+'/'+f.time,note,gain};
         }
         if(!f.active||dt<=0||primary)return;
-        if(nearest&&closest>.12&&now>=nextCall){
+        if((f.night||f.weather==='rain')&&now>=nextWeather){
+            const note=f.weather==='rain'?'rain':'cricket';
+            emit({actor:'sky',id:note+'/'+f.time,note,gain:note==='rain'?.42:.11,name:''});
+            nextWeather=now+(note==='rain'?4200:11500);nextCall=Math.max(nextCall,now+900);nextStep=now+600;
+        }else if(nearest&&closest>.12&&now>=nextCall){
             const note=call[groupOf(nearest)]??'chirp';
             emit({actor:nearest.id,id:'zone/'+nearest.id+'/'+f.time,note,gain:closest*.33,name:title(nearest,f.locale)});
             calls++;nextCall=now+10000+(f.time%2700);nextStep=now+700;

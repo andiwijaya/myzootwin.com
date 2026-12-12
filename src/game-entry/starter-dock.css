@@ -186,3 +186,35 @@ section[data-play-entry].play-shell[data-hud-active="true"][data-enhanced="true"
 [data-watching="true"] [data-preview-stage] .creek-field-note:not([hidden]){
     inset:auto 10px 66px auto;
 }
+
+[data-preview-stage] .creek-clock:not([hidden]){
+    display:inline-flex;align-items:center;gap:8px;
+    position:absolute;top:10px;right:10px;z-index:2;pointer-events:none;
+    padding:6px 10px;border:1px solid #d0dbbc;border-radius:15px;
+    background:rgba(255,254,241,.96);color:#214639;
+    font:600 12px/1.2 'DM Sans',system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;box-shadow:0 2px 5px #1639221a;
+}
+[data-preview-stage] .creek-clock[data-phase="night"]:not([hidden]){
+    background:rgba(25,51,80,.97);color:#fff6ce;border-color:#93b3d1;
+}
+.creek-clock time{font-weight:800;display:inline-flex;align-items:center;gap:6px}
+.creek-clock time:before{content:'';width:10px;height:10px;display:inline-block;
+    border-radius:50%;background:#f5ab43;box-shadow:0 0 0 2px #ffeeaf}
+.creek-clock[data-phase="night"] time:before{
+    background:none;box-shadow:inset -4px -2px #ffffdc;transform:rotate(25deg);
+}
+.creek-clock[data-weather="rain"] time:before{
+    background:#50a6bc;box-shadow:0 0 0 1px #96ced0;border-radius:60% 4% 60% 60%;transform:rotate(-45deg);
+}
+[data-preview-stage] .creek-field-note:not([hidden]){top:46px}
+[data-watching="true"] [data-preview-stage] .creek-clock:not([hidden]){top:64px}
+[data-watching="true"] [data-preview-stage] .creek-field-note:not([hidden]){top:auto}
+@media(max-width:500px),(max-height:450px){
+    [data-preview-stage] .creek-clock:not([hidden]){top:6px;right:6px;padding:5px 8px;font-size:11px;gap:6px}
+    [data-preview-stage] .creek-field-note:not([hidden]){top:36px}
+    [data-watching="true"] [data-preview-stage] .creek-clock:not([hidden]){top:60px}
+}
+@media(max-width:379px){
+    [data-preview-stage] .creek-clock span{display:none}
+}
