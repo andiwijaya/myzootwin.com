@@ -122,7 +122,10 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
   const starterDock=mountStarterDock(root,host,events.signal,(command,view)=>{
     if(root.querySelector('dialog[open]'))return;
     if(command==='claim-care'){controller.claimMission({id:'Q02',command:view.command});return;}
-    if(command==='look'){root.querySelector<HTMLButtonElement>('[data-zoo-destination="macaw-aviary"]')?.click();return;}
+    if(command==='look'){
+      const scope=root.dataset.zooScope==='macaw-aviary'?'zoo':'macaw-aviary';
+      root.querySelector<HTMLButtonElement>('[data-zoo-destination="'+scope+'"]')?.click();return;
+    }
     if(command==='names'){
       const toggle=root.querySelector<HTMLButtonElement>('[data-zoo-tools-toggle]');
       if(toggle?.getAttribute('aria-expanded')==='false')toggle.click();

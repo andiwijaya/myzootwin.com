@@ -119,7 +119,8 @@ export function mountStarterDock(root:HTMLElement,host:HTMLElement,signal:AbortS
             }else{
                 if(perch.total)selection.perch=c.perch+' '+n(perch.total)+' ZC';
                 selection.choose=c.choose;
-                selection.look=c.watch;
+                selection.look=root.dataset.zooScope==='macaw-aviary'?
+                    (language==='id'?'Lihat seluruh zoo':'See whole zoo'):c.watch;
                 message+=' · '+c.soFar+' ≥'+care.threshold+' · '+care.streak+'/'+care.seconds+' s';
                 focusKey=perch.total?'perch':'look';
             }
@@ -182,7 +183,7 @@ export function mountStarterDock(root:HTMLElement,host:HTMLElement,signal:AbortS
         render();
     },{signal});
     const watch=new MutationObserver(render);
-    watch.observe(root,{attributes:true,attributeFilter:['data-session-paused']});
+    watch.observe(root,{attributes:true,attributeFilter:['data-session-paused','data-zoo-scope']});
     root.addEventListener('keydown',event=>{
         if(event.key!=='Escape'||!current?.preview||current.saving||dock.hidden||root.querySelector('dialog[open]'))return;
         event.preventDefault();

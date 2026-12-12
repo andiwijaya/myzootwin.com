@@ -1,3 +1,4 @@
+import type { ZooOverview } from '../game/core/zoo-overview.ts';
 import type { HabitatKind } from '../game/core/species.ts';
 import type { ElephantCareSceneView } from '../game/render3d/elephant-care-preview.ts';
 import type { ElephantMissionSceneView } from './elephant-mission-panel.ts';
@@ -30,7 +31,7 @@ const copy={
         fill:'Isi ulang',claim:'Klaim',details:'Buka misi',full:'Stok penuh',left:'tersisa',
         paused:'Sedang dijeda. Lanjut bermain untuk merawat atau mengambil hadiah.',
         wait:'Tunggu sampai tindakan sebelumnya tersimpan.',funds:'Koin belum cukup untuk isi ulang ini.',
-        log:'Riwayat',complete:'misi selesai',empty:'Habis',habitat:'Kunjungi',scope:'Pilih habitat yang sudah dihuni.',
+        log:'Riwayat',complete:'misi selesai',empty:'Habis',habitat:'Kunjungi',scope:'Sambut satwa pertama untuk membuka mode ini.',
         goals:['Hubungkan habitat ke gerbang','Pastikan semua satwa makan dan minum','Amati perilaku satwa','Jaga kesejahteraan dan sambut tamu'],
         macaw:['Hubungkan aviari ke gerbang','Rawat kedua makaw','Sambut pengunjung pertama','Buat suaka berkembang']
     },
@@ -41,7 +42,7 @@ const copy={
         fill:'Refill',claim:'Claim',details:'View mission',full:'Full',left:'left',
         paused:'Paused. Resume to care for animals or claim rewards.',
         wait:'Wait until your previous action is saved.',funds:'Not enough coins for this refill.',
-        log:'History',complete:'missions completed',empty:'Empty',habitat:'Visit',scope:'Choose an occupied habitat.',
+        log:'History',complete:'missions completed',empty:'Empty',habitat:'Visit',scope:'Welcome your first animals to open this view.',
         goals:['Connect the habitat to the gate','Feed and water every resident','Observe animal behaviour','Keep the animals thriving and welcome guests'],
         macaw:['Connect the aviary to the gate','Care for both macaws','Welcome your first guests','Grow your sanctuary']
     }
@@ -66,6 +67,10 @@ export function mountPriorityDock(root:HTMLElement,host:HTMLElement,signal:Abort
     const goals=new Map<HabitatKind,Missions>();
     const pending=new Set<string>(),editing=new Set<string>();
     let food:FoodView|undefined,water:FoodView|undefined;
+    let occupied:HabitatKind[]=[];
+    const prompt=document.createElement('p');
+    prompt.hidden=true;prompt.dataset.watchPrompt='';prompt.setAttribute('role','status');
+    see.after(prompt);
     let elephant:ElephantMissionSceneView|undefined,birds:MissionView|undefined;
     let ready=false,locale:EntryLocale='id',balance=0,scheduled=false,watch=false;
     let selected:Choice|null=null,historyKey='',lastPointer='',lastTime=-Infinity;
@@ -105,6 +110,10 @@ export function mountPriorityDock(root:HTMLElement,host:HTMLElement,signal:Abort
         if(signal.aborted)return;
         const c=copy[locale];
         text(care,c.care);text(see,c.watch);text(exit,c.exit);
+        if(!prompt.hidden){
+            if(occupied.length)prompt.hidden=true;
+            else text(prompt,c.scope);
+        }
         updateHistory();
         const item=priority(choices(),scope());
         const urgentNeed=item?.action==='refill'&&urgent(item);
@@ -120,6 +129,11 @@ export function mountPriorityDock(root:HTMLElement,host:HTMLElement,signal:Abort
         exit.hidden=!watch;
         if(!item||!active)return;
         const habitat=zooUiCopy[locale].names[item.home];
+        if(dock!.dataset.home!==item.home){
+            dock!.dataset.home=item.home;
+            const icon=root.querySelector('[data-zoo-destination="'+item.home+'"] svg');
+            if(icon)dock!.querySelector('.creek-medallion')?.replaceChildren(icon.cloneNode(true));
+        }
         const n=(v:number)=>formatNumber(v,locale);
         const reason=lockReason(item,paused(),pending.size>0,balance);
         dock!.dataset.urgency=urgentNeed?'high':'normal';
@@ -150,6 +164,7 @@ export function mountPriorityDock(root:HTMLElement,host:HTMLElement,signal:Abort
     function listen<T>(event:string,receive:(v:T)=>void){
         host.addEventListener('scene-'+event+'-change',e=>{receive((e as CustomEvent<T>).detail);request();},{signal});
     }
+    listen<ZooOverview>('zoo-overview',v=>{occupied=v.habitats.filter(h=>h.animals>0).map(h=>h.kind);});
     listen<EconomyView>('economy',v=>balance=v.balance);
     listen<FoodView>('food',v=>{food=v;set(editing,'food',v.preview);});
     listen<FoodView>('water',v=>{water=v;set(editing,'water',v.preview);});
@@ -231,8 +246,12 @@ export function mountPriorityDock(root:HTMLElement,host:HTMLElement,signal:Abort
         watch=false;render();host.focus({preventScroll:true});
     }
     see.addEventListener('click',()=>{
-        const occupied=zooDestinations.find(k=>root.querySelector('[data-zoo-destination="'+k+'"][data-locked="false"]'));
-        if(!scope()&&occupied)focus(occupied);
+        if(!occupied.length){
+            text(prompt,copy[locale].scope);prompt.hidden=false;
+            return;
+        }
+        const current=scope();
+        if(!current||!occupied.includes(current))focus(occupied[0]);
         root.dispatchEvent(new Event('hud-input-cancel'));
         watch=true;render();scrollHudTarget(host);host.focus({preventScroll:true});
     },{signal});
@@ -245,7 +264,7 @@ export function mountPriorityDock(root:HTMLElement,host:HTMLElement,signal:Abort
     const monitor=new MutationObserver(request);
     monitor.observe(root,{attributes:true,attributeFilter:['data-session-paused','data-zoo-scope','data-starter-open']});
     signal.addEventListener('abort',()=>{
-        monitor.disconnect();exit.hidden=true;dock.hidden=true;
+        monitor.disconnect();exit.hidden=true;dock.hidden=true;prompt.remove();
         delete root.dataset.priorityOpen;delete root.dataset.watching;
     },{once:true});
     return {sync(active:boolean,language:EntryLocale){

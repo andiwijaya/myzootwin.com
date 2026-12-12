@@ -111,3 +111,25 @@ section[data-play-entry][data-watching="true"].play-shell[data-hud-active="true"
 @media(prefers-reduced-motion:reduce){
     [data-play-entry] .creek-starter *,[data-play-entry] .zoo-intents *{transition:none;animation:none}
 }
+
+section[data-play-entry].play-shell[data-hud-active="true"][data-enhanced="true"] .creek-starter button:disabled{
+    background:#e7e9df;opacity:1;color:#4c5e52;border-color:#c3ccba
+}
+section[data-play-entry].play-shell[data-hud-active="true"][data-enhanced="true"] [data-reserve-dialog] button[data-reserve-confirm]{
+    background:#fff8ed;color:#802e1d;border:1px solid #b9755f
+}
+[data-play-entry] [data-watch-prompt]{
+    grid-column:1/-1;padding:0 4px;font-size:13px;margin:0;color:#334c42
+}
+[data-play-entry] [data-watch-prompt][hidden]{display:none!important}
+[data-play-entry] .bird-names [data-name-title]{padding-right:8px}
+[data-play-entry] .bird-names [data-bird-name]{width:100%;box-sizing:border-box}
+@media(max-height:400px) and (orientation:landscape) {
+    section[data-play-entry].play-shell[data-hud-active="true"][data-enhanced="true"] .hud-chrome{
+        padding-block:max(5px,env(safe-area-inset-top)) 5px;
+        grid-template-columns:minmax(160px,1fr) minmax(170px,1fr) auto;
+    }
+    section[data-play-entry].play-shell[data-hud-active="true"][data-enhanced="true"] .hud-chrome .save-panel{
+        grid-column:2;grid-row:1
+    }
+}
