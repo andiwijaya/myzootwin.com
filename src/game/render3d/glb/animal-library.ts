@@ -40,6 +40,7 @@ export interface SceneryInstance {
 export interface AnimalInstance extends SceneryInstance {mesh:SkinnedMesh;}
 interface Options {
     baseURL?: string;
+    retainVariants?: boolean;
     fetcher?: typeof fetch;
     parse?: (bytes: ArrayBuffer, path: string, manager: LoadingManager) => Promise<GLTF>;
     changed?: () => void;
@@ -231,6 +232,7 @@ export function createAnimalLibrary(options: Options = {}) {
                 }
                 templates.set(id, gltf);
                 const geometries=new Set<BufferGeometry>(),materials=new Set<Material>();gltf.scene.traverse(o=>{if(o instanceof Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});resourceCounts.set(id,{geometries:geometries.size,materials:materials.size});
+                if(timings.length>=96)timings.shift();
                 timings.push({ id, milliseconds: performance.now() - started, decodedBytes: bytes.byteLength, encodedBytes: entry.bytes });
                 const result = gltf;
                 gltf = undefined;
@@ -268,11 +270,27 @@ export function createAnimalLibrary(options: Options = {}) {
         return; instance.released = true; if('mesh'in instance){const mesh=(instance as AnimalInstance).mesh;mesh.removeFromParent();mesh.clear();}instance.scene.removeFromParent(); for (const s of instance.skeletons)
         s.dispose(); instance.scene.clear(); if (![...instances].some(i => i.id === instance.id)) {
         const template = templates.get(instance.id);
+        if(template&&options.retainVariants&&!disposed){
+            // Late zoom changes can reuse the last resident group. The
+            // abandoned variant is trimmed only AFTER the full family sync.
+            templates.delete(instance.id);templates.set(instance.id,template);
+            return;
+        }
         if (template) {
             templates.delete(instance.id);
             disposeTemplate(instance.id, template);
         }
     } }
+    function trimVariants(){
+        if(disposed||!options.retainVariants||templates.size<=4)return;
+        const wanted=new Set(Array.from(instances,i=>i.id));
+        if(templates.size<=wanted.size+4)return;
+        for(const [key,template] of templates){
+            if(wanted.has(key))continue;
+            templates.delete(key);disposeTemplate(key,template);
+            if(templates.size<=wanted.size+4)break;
+        }
+    }
     function modelId(species: AnimalSpecies, variant: string, low: boolean) { return species + '-' + variant + '-' + (low ? 'low' : 'high') + '-v01'; }
     function dispose() { if (disposed)
         return; disposed = true; controller.abort(); while (queue.length)
@@ -282,7 +300,7 @@ export function createAnimalLibrary(options: Options = {}) {
     } templates.clear();failedIds.clear(); imageBytes.clear(); imagePending.clear(); }
     function inspect() { return { animalLibraryDisposed: disposed, animalTemplates: templates.size, animalTemplateGeometries:[...resourceCounts.values()].reduce((n,r)=>n+r.geometries,0),animalTemplateMaterials:[...resourceCounts.values()].reduce((n,r)=>n+r.materials,0),animalPending: pending.size, animalInstances: instances.size, animalSharedTextures: shared.size, animalVerifiedImages: imageBytes.size, animalVerifiedImageBytes: [...imageBytes.values()].reduce((n, b) => n + b.byteLength, 0), animalInstanceBones: [...instances].reduce((n, i) => n + i.bones.size, 0) }; }
     const settled=()=>!disposed&&!pending.size&&!failedIds.size;
-    return { settled, ready, load, ensure, instantiate, instantiateScene, release, modelId, dispose, inspect, loadTimings:()=>timings.map(t=>({...t})) };
+    return { trimVariants, settled, ready, load, ensure, instantiate, instantiateScene, release, modelId, dispose, inspect, loadTimings:()=>timings.map(t=>({...t})) };
 }
 export type AnimalLibrary = ReturnType<typeof createAnimalLibrary>;
 

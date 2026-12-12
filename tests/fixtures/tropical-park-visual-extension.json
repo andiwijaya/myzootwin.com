@@ -25,6 +25,15 @@
       "review": "Submit soft contact shade after transparent habitat surfaces, retaining depth testing against posts and vegetation."
     },
     {
+      "path": "src/game/render3d/detail.ts",
+      "sha256": "12571e7dcb6312b3b5d9a6163d93100efbf73bc4e145020e72286b53934d02cd",
+      "moduleDigest": "fabdc3400636fc84524d4d1f8052e64edfd9aa4a98cacfac103093561367bfec",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Choose the nearest visible resident layer with separate zoom and distance thresholds. No gameplay mutations."
+    },
+    {
       "path": "src/game/render3d/elephant-residents-scene.ts",
       "sha256": "6dced61fa85eb64528b3e1e0c68ae0a08cecfd333a61c020e825c8c7286f1015",
       "moduleDigest": "9d29838bdd66ceef22c7ebef1e1dbf75b2592d4d75e136f5a924d54653ae052e",
@@ -57,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "01ba12f948aeb87545477e85ae43b6e5df815ecd33695c397ffaee46881a0cff",
-      "moduleDigest": "42a25e6321e7f4aab3a98f900bbf994f2f590c966bc9587ce9c2609051aff301",
-      "assetsDigest": "d1a7e7ecb1afa7f98f99c92428028516d586b8772a99690509fe3b81bbeb111f",
+      "sha256": "6bc8c815737441bcf2ee5cf20f07b3dca3a4e3d34d83d68aec96d6268c2ed1bf",
+      "moduleDigest": "64ca10492d6cde948e6ac555f4936cc2123f7158e103e59fde2f3a8d4790af1f",
+      "assetsDigest": "c8c7deeaa3a4a20cf4ba1421fe8c5c7375471834579157a5a2ac154b81fb428f",
       "sites": [
         "Scene",
         "Group",
@@ -67,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Cool the ground separately so that night fill on animated residents does not wash out the park."
+      "review": "Swap detail by camera distance or explicit focus, coalesce resident refresh and cap pixel ratio. Trim idle visitor and resident templates after loading."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -95,12 +104,12 @@
     },
     {
       "path": "src/game/render3d/glb/animal-library.ts",
-      "sha256": "387bdbca622b0cc5d045f944e9bcb5ddd8a3d9f87e9059253c38bef5932207b1",
-      "moduleDigest": "34d64675f81d658ec303e59832f56a981a669ac92509bcbbae6bf4c27babb256",
+      "sha256": "ef212b854447cdb7c9ad1ee0a666cfb92da9d54b3b83c74af9f899d3b9308fc2",
+      "moduleDigest": "6baed9f9745c7012882d12044abfa25d01eccf83f44d5509808c3d4235f356b7",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": "a50033912a1c15732ce767201e6c720eaa75b529850a2968b2f6c9c9de8814d1",
-      "review": "Read settlement from pending, failure and disposal state without scanning GPU resources. Preserve gating on partial loads."
+      "review": "Bound retained inactive models to four after family sync, keep new skeleton instances and release verified textures exactly once."
     },
     {
       "path": "src/game/render3d/glb/articulation.ts",
@@ -151,12 +160,12 @@
     },
     {
       "path": "src/game/render3d/glb/resident-rig.ts",
-      "sha256": "8cea8047af591c3bdf2252a07aee274edc8ab14aedbdba7b84b4f37519c1adcd",
-      "moduleDigest": "0e4aebd180d0f45f0d139a177a21402ef1807fe0dc5251e2ce7a3172bc270fd8",
+      "sha256": "e65cf0b375717f5a974e3dc0bf47b49eb895ed8a682c952cea081caae57b12fa",
+      "moduleDigest": "786460a96e366f7abd0772b08e8082aca641a8f7b0be7ed46f95c966fdcf0d73",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": "5ed9060ebb83dd2f1c4465d5dd2cabdb5af280ead108df014b32fdccf3a906c7",
-      "review": "Keep four IK targets on the plateau and grade during stationary lookout and roar. Sample independent blink timing."
+      "review": "Cull animated geometry with a conservative fixed bounding sphere for all postures."
     },
     {
       "path": "src/game/render3d/glb/residents-scene.ts",
