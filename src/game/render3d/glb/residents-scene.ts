@@ -1,3 +1,4 @@
+import type {Forager} from './forage.ts';
 import {prideMotion} from '../lion/pride-motion.ts';
 import {Box3,Group} from 'three';
 import type {ZebraAnimal} from '../../core/zebra-state.ts';
@@ -54,9 +55,18 @@ function createResidents(species:Species,limit:number,catalog:SceneCatalog,libra
  }}
  function dispose(){if(disposed)return;disposed=true;terrain=undefined;for(const id of [...models.keys()])remove(id);group.clear();}
  function stats(){const rigs=[...models.values()].map(m=>m.rig);return{count:rigs.length,geometries:new Set(rigs.map(r=>r.geometry)).size,materials:new Set(rigs.map(r=>r.material)).size,bones:rigs.reduce((n,r)=>n+r.bones.size,0),triangles:rigs.reduce((n,r)=>n+r.triangles,0),disposed};}
- return{group,syncCommon,update,dispose,stats};
+ function feeding(){
+  const active:Forager[]=[];
+  for(const m of models.values()){
+   const a=m.current;
+   if(a.speciesId==='giraffa-sp'&&(a.currentBehavior==='browse'||a.currentBehavior==='enrich')||
+      a.speciesId==='equus-quagga'&&a.currentBehavior==='graze')active.push({current:a,rig:m.rig});
+  }
+  return active;
+ }
+ return{group,syncCommon,update,dispose,stats,feeding};
 }
 
-export function createGLBZebraResidentsScene(catalog:SceneCatalog,library:AnimalLibrary){const scene=createResidents('zebra',4,catalog,library);return{group:scene.group,sync:(animals:readonly ZebraAnimal[],width:number,height:number,low=false,previous?:readonly ZebraAnimal[])=>scene.syncCommon(animals,width,height,low,previous),update:scene.update,dispose:scene.dispose,inspect(){const s=scene.stats();return{liveZebraModels:s.count,zebraGeometries:s.geometries,zebraMaterials:s.materials,zebraBones:s.bones,zebraTriangles:s.triangles,zebraSceneDisposed:s.disposed};}};}
-export function createGLBGiraffeResidentsScene(catalog:SceneCatalog,library:AnimalLibrary){const scene=createResidents('giraffe',3,catalog,library);return{group:scene.group,sync:(animals:readonly GiraffeAnimal[],width:number,height:number,low=false)=>scene.syncCommon(animals,width,height,low),update:scene.update,dispose:scene.dispose,inspect(){const s=scene.stats();return{liveGiraffeModels:s.count,giraffeGeometries:s.geometries,giraffeActiveGeometries:s.geometries,giraffeMaterials:s.materials,giraffeDraws:s.count,giraffeBones:s.bones,giraffeTriangles:s.triangles,giraffeSceneDisposed:s.disposed};}};}
-export function createGLBLionResidentsScene(catalog:SceneCatalog,library:AnimalLibrary){const scene=createResidents('lion',3,catalog,library);return{group:scene.group,sync:(animals:readonly LionAnimal[],width:number,height:number,low=false,world?:RuntimeWorld)=>scene.syncCommon(animals,width,height,low,undefined,world),update:scene.update,dispose:scene.dispose,inspect(){const s=scene.stats();return{liveLionModels:s.count,lionGeometries:s.geometries,lionMaterials:s.materials,lionDraws:s.count,lionBones:s.bones,lionTriangles:s.triangles,lionSceneDisposed:s.disposed};}};}
+export function createGLBZebraResidentsScene(catalog:SceneCatalog,library:AnimalLibrary){const scene=createResidents('zebra',4,catalog,library);return{group:scene.group,feeding:scene.feeding,sync:(animals:readonly ZebraAnimal[],width:number,height:number,low=false,previous?:readonly ZebraAnimal[])=>scene.syncCommon(animals,width,height,low,previous),update:scene.update,dispose:scene.dispose,inspect(){const s=scene.stats();return{liveZebraModels:s.count,zebraGeometries:s.geometries,zebraMaterials:s.materials,zebraBones:s.bones,zebraTriangles:s.triangles,zebraSceneDisposed:s.disposed};}};}
+export function createGLBGiraffeResidentsScene(catalog:SceneCatalog,library:AnimalLibrary){const scene=createResidents('giraffe',3,catalog,library);return{group:scene.group,feeding:scene.feeding,sync:(animals:readonly GiraffeAnimal[],width:number,height:number,low=false)=>scene.syncCommon(animals,width,height,low),update:scene.update,dispose:scene.dispose,inspect(){const s=scene.stats();return{liveGiraffeModels:s.count,giraffeGeometries:s.geometries,giraffeActiveGeometries:s.geometries,giraffeMaterials:s.materials,giraffeDraws:s.count,giraffeBones:s.bones,giraffeTriangles:s.triangles,giraffeSceneDisposed:s.disposed};}};}
+export function createGLBLionResidentsScene(catalog:SceneCatalog,library:AnimalLibrary){const scene=createResidents('lion',3,catalog,library);return{group:scene.group,feeding:scene.feeding,sync:(animals:readonly LionAnimal[],width:number,height:number,low=false,world?:RuntimeWorld)=>scene.syncCommon(animals,width,height,low,undefined,world),update:scene.update,dispose:scene.dispose,inspect(){const s=scene.stats();return{liveLionModels:s.count,lionGeometries:s.geometries,lionMaterials:s.materials,lionDraws:s.count,lionBones:s.bones,lionTriangles:s.triangles,lionSceneDisposed:s.disposed};}};}

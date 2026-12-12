@@ -47,7 +47,7 @@ export function applyAnimalPose(species: AnimalSpecies, mesh: SkinnedMesh, bones
     }
     else if (species === 'zebra') {
         bone('body').position.y = .94 + drop;
-        let neck = n(p, 'neckPitch'), head = n(p, 'headPitch'), yaw = 0;
+        let neck = n(p, 'neckPitch'), head = n(p, 'headPitch'), yaw = n(p,'headYaw');
         if (p.mouth) {
             const l1 = Math.hypot(.45, .31), l2 = Math.hypot(-.145, .395), dy = p.mouth.y - (.94 + drop), dz = Math.hypot(p.mouth.x ?? 0, p.mouth.z - .15), d = cap(Math.hypot(dy, dz), Math.abs(l1 - l2) + 1e-6, l1 + l2 - 1e-6), bend = Math.acos(cap((d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1)), first = Math.atan2(dz, dy) - Math.atan2(l2 * Math.sin(bend), l1 + l2 * Math.cos(bend));
             neck = first - Math.atan2(.31, .45);

@@ -1,3 +1,4 @@
+import {individualBeat} from '../glb/expressions.ts';
 import {Box3,Group,MeshStandardMaterial} from 'three';
 import type {GiraffeAnimal} from '../../core/giraffe-state.ts';
 import type {SceneCatalog} from '../scene-selection.ts';
@@ -5,7 +6,13 @@ import {sceneOrigin} from '../../world/scene-coordinates.ts';
 import {createGiraffeGeometry,createGiraffeRig,type GiraffePose} from './rig.ts';
 export function giraffePose(previous:GiraffeAnimal,a:GiraffeAnimal,alpha:number,timeMs:number,reduced=false):GiraffePose{
  const moving=Math.hypot(a.motion.lastStep.x,a.motion.lastStep.z)>1e-8,distance=previous.motion.distanceWalked+(a.motion.distanceWalked-previous.motion.distanceWalked)*alpha,phase=distance*10,drinking=a.currentBehavior==='drink',browsing=a.currentBehavior==='browse'||a.currentBehavior==='enrich',rest=a.currentBehavior==='rest'||a.currentBehavior==='ruminate',chew=browsing||a.currentBehavior==='ruminate';
- return {mouth:drinking?{y:.24,z:.8}:browsing?{y:2.55,z:.8}:undefined,headPitch:drinking?1.2:0,headYaw:drinking||browsing?0:reduced?0:Math.sin(timeMs/2100)*.055,tongue:browsing?(reduced?.3:Math.max(0,Math.sin((30-a.motion.ticksLeft+alpha)/30*Math.PI*2))):0,jaw:chew?.025+(reduced?0:Math.sin(timeMs/160)*.02):0,tail:reduced?0:Math.sin(timeMs/1300)*.1,bodyDrop:drinking?-.08:rest?-.03:0,spread:drinking?.16:0,legs:[0,Math.PI,Math.PI/2,Math.PI*1.5].map((offset,i)=>drinking?(i<2?-.10:.05):moving?Math.sin(phase+offset)*.18:0),knees:[0,Math.PI,Math.PI/2,Math.PI*1.5].map((offset,i)=>drinking?(i<2?.18:0):moving?Math.max(0,-Math.sin(phase+offset))*.26:0)};
+ const phaseMs=timeMs+individualBeat(a.id);
+ const left=a.motion.ticksLeft-alpha;
+ const load=browsing?Math.min(1,Math.max(0,(30-left)/5),Math.max(0,left/4)):0;
+ const chewTime=phaseMs/(a.name==='Lila'?144:a.name==='Sora'?168:155);
+ const swing=chew?Math.sin(chewTime):0;
+ const lip=reduced?0:load*(.016+.005*swing);
+ return {mouth:drinking?{y:.24,z:.8}:browsing?{y:2.574-lip,z:.8+lip*.42}:undefined,headPitch:drinking?1.2:0,headYaw:drinking||browsing?0:reduced?0:Math.sin(phaseMs/2100)*.055,tongue:browsing?(reduced?.18:load*(.38+.29*swing)):0,jaw:chew?(reduced?.025:.071+.062*swing):0,tail:reduced?0:Math.sin(phaseMs/1300)*.1,bodyDrop:drinking?-.08:rest?-.03:0,spread:drinking?.16:0,legs:[0,Math.PI,Math.PI/2,Math.PI*1.5].map((offset,i)=>drinking?(i<2?-.10:.05):moving?Math.sin(phase+offset)*.18:0),knees:[0,Math.PI,Math.PI/2,Math.PI*1.5].map((offset,i)=>drinking?(i<2?.18:0):moving?Math.max(0,-Math.sin(phase+offset))*.26:0)};
 }
 export function createGiraffeResidentsScene(catalog:SceneCatalog){
  const group=new Group();group.name='Dira Sora and Lila';const assets=new Map<boolean,ReturnType<typeof createGiraffeGeometry>>();let disposed=false,origin={x:6,z:5};const models=new Map<string,{rig:ReturnType<typeof createGiraffeRig>;material:MeshStandardMaterial;previous:GiraffeAnimal;current:GiraffeAnimal;entry:SceneCatalog['batches'][number];low:boolean}>();

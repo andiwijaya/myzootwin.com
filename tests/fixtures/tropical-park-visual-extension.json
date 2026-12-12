@@ -48,9 +48,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "3195a6c2eae24331e8d69b3081cd46666f009c0c74a1d86e67a8ed03d623880c",
-      "moduleDigest": "01f0e4d740fa75dfc7f5b01009f9de8383dcc044d5f6a4daff2332674ca854aa",
-      "assetsDigest": "7d1c2b89fa8b8e49cbb57fa810cd6addf71208fd10fde17d7524014bf4cc9335",
+      "sha256": "937abe47c332aa2198ca74a1ad4be8010b2f6b57ae97f398f32ce49a08e50084",
+      "moduleDigest": "772d79ced62b9474058ab4ebab90ce7782059209435303404a251e134a2a8242",
+      "assetsDigest": "1a00715b4b4a295fcd0963a70f4e15ea8556524230b78175e8d0ab1aca75c898",
       "sites": [
         "Scene",
         "Group",
@@ -58,7 +58,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Connect the retained beds, contact layer, sight lines, arrival and consumption cues to the existing scene and clock."
+      "review": "Connect forage to the resident pose after skinning and to port selection after command sync without advancing simulation."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -72,6 +72,19 @@
       "review": "Original gradient surface, boulders, folded leaves, grass, wooden stems and boards in unindexed static batches."
     },
     {
+      "path": "src/game/render3d/giraffe/residents-scene.ts",
+      "sha256": "2a51c729cac94cad6b139fd2e67e0bf8d856c0c063d6f0c9c6536fc58d4ae791",
+      "moduleDigest": "f330a8e70072c2605ccdfdd854c2024bd21ec92b75331297e5966e2ebaf397eb",
+      "assetsDigest": "211d0ad4d5853e5f7e780893fcd4606b7e286e120537f845ae0ce983671edfbf",
+      "sites": [
+        "Group",
+        "MeshStandardMaterial",
+        null
+      ],
+      "predecessor": "60e00f1b9ab798477fbd2254cc79a60a34e20456308dd83136481f7506e195cf",
+      "review": "Adjust muzzle target to touch the last leaf above the bowl and vary chewing, tongue reach and independent tail beats."
+    },
+    {
       "path": "src/game/render3d/glb/animal-library.ts",
       "sha256": "c4725453656c26e8649f9b5f4c11da01469d8628c0c3a1c10c211a587917e36f",
       "moduleDigest": "de9d6798d5d48eb5dba2b9e16c053cc93dbff1502367580b3fcc755148513449",
@@ -82,12 +95,12 @@
     },
     {
       "path": "src/game/render3d/glb/articulation.ts",
-      "sha256": "459768b2ffa206b12c207fbeb0a5fe3f2e725429058b530779cdd6b5688ebc86",
-      "moduleDigest": "177d5f5bc97768e5eb813830c375ad04b19fd030a53a81e53b2247930801a9d0",
+      "sha256": "63248f93cf807ab6f6994b5958a9f576a9e6054b4f810469ced31d4236fac9bf",
+      "moduleDigest": "c10252bfa914bb125440098a09b9bda323a800986d961442f6696f68bc5b37a4",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": "d9217625fa495f48350516d6a9e7e31729bd81ebff08a8e65dd8a431866b8a74",
-      "review": "Distribute weight with individual shoulder flexion at slope transitions while keeping the rib cage free to rise and ears to turn."
+      "review": "Project non-contact zebra gaze to the neck joint without overriding food, drink or social IK or the established lion crest support."
     },
     {
       "path": "src/game/render3d/glb/expressions.ts",
@@ -102,6 +115,32 @@
       "review": "Joint ownership at gaze and ear surfaces uses full indexed triangles, excluding an isolated point in the mane."
     },
     {
+      "path": "src/game/render3d/glb/facilities-scene.ts",
+      "sha256": "6374ad95cb66cc8ed8383d6a2bc1e6618e4a770bf7e158d245464434c242dab9",
+      "moduleDigest": "0925c252f470f96307b18a655e62628fb8c34bb183f9ebad1bdf5563998421b9",
+      "assetsDigest": "17cbf0240aa2b8d4c1fd033d41ff41cbf5337bf9ee29d158e46b266c661ee78d",
+      "sites": [
+        "Group",
+        "InstancedMesh",
+        null,
+        null
+      ],
+      "predecessor": "5246514188318fbb6d3f31e8426fd3f94340bd4d65bdc01e0d6b2268f294dc98",
+      "review": "Keep single portions on the occupied side, retain original identities and release the attached foliage when a port is removed."
+    },
+    {
+      "path": "src/game/render3d/glb/forage.ts",
+      "sha256": "ac2b5ea81307c61d4c9003caad1452bc38042e37546c2e19ec1b4fde25dd4da2",
+      "moduleDigest": "d619710ab71961042443d28112ba655442cc39c7f992bb258e82b8563a038991",
+      "assetsDigest": "2557d7c698460b0c4e7a1f69bb710e108091d92609da5317679e27e2ba266742",
+      "sites": [
+        "MeshStandardMaterial",
+        "Mesh"
+      ],
+      "predecessor": null,
+      "review": "Shared cuttings and meadow blades on real ports. Verify lip position against a stocked port before flex and bounded recoil."
+    },
+    {
       "path": "src/game/render3d/glb/resident-rig.ts",
       "sha256": "8cea8047af591c3bdf2252a07aee274edc8ab14aedbdba7b84b4f37519c1adcd",
       "moduleDigest": "0e4aebd180d0f45f0d139a177a21402ef1807fe0dc5251e2ce7a3172bc270fd8",
@@ -112,14 +151,14 @@
     },
     {
       "path": "src/game/render3d/glb/residents-scene.ts",
-      "sha256": "7a7525725131fab3bdc28b73927267f07f61aed8524f18c624e538656d132eaf",
-      "moduleDigest": "2f8dc52c19f6840d481760f16d40ec7b58083e1b93e6bd0a46cc83f20bf0ac14",
-      "assetsDigest": "b69d3e0e05ee886fd3f8a170d204c7f3425caeece44cad165c0a42347969a21d",
+      "sha256": "55f6190cd7f973c39e7b8f8f80fe7b92d546a3630c3a348a438aa5af942475fa",
+      "moduleDigest": "16ef45b9f650662a772a9a422de90022ab5bc3fa7c4e9191bbd6452350608ea3",
+      "assetsDigest": "6ed37a49c29caad04cdc88f206788add315fe3fe0a99acd7de209f0a6c1a530b",
       "sites": [
         "Group"
       ],
       "predecessor": "ac732a0ee3a162ad37b0b028c675f638cde80d464bd8c23531a121b96b46b3ce",
-      "review": "Pass the real pride and terrain motion to each lion with separate responses for listeners and the caller."
+      "review": "Expose only active browser and grazer mesh references paired with authoritative state for the fixture display."
     },
     {
       "path": "src/game/render3d/habitat-focus.ts",
@@ -228,6 +267,19 @@
       "sites": [],
       "predecessor": null,
       "review": "Occlusion feathering on foreground fragments along actual resident lines of sight. Restore at edit, exit and disposal."
+    },
+    {
+      "path": "src/game/render3d/zebra/residents-scene.ts",
+      "sha256": "48dca6b0c8b17a657114e3ea57be97aeeef298d87b455549ee2cfa0361cf2eaf",
+      "moduleDigest": "2bc6ad49c1e81b9d86c50d1566e52320be72168ab7d1362f96f196090fb5af72",
+      "assetsDigest": "47d7555450f243fe994fb499c7d4d817e024ec12c6ca9c4fe804f5954f2f2c59",
+      "sites": [
+        "Group",
+        "MeshStandardMaterial",
+        null
+      ],
+      "predecessor": "42b680d75ec3f1b9cab0253b4ce54e4f81e56a8762bd68ee79d727bb5e6ae2a2",
+      "review": "Stagger tail flicks, chewing, ears and gaze during a canonical bend while keeping the root and hooves on route."
     }
   ]
 }

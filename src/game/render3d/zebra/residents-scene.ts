@@ -1,3 +1,4 @@
+import {individualBeat} from '../glb/expressions.ts';
 import{zebraGroomAmount}from'../../animals/zebras/groom-contact.ts';
 import {ZEBRA_NEEDS as N,ZEBRA_GROUND as G,ZEBRA_SOCIAL as S} from '../../animals/zebras/rules.ts';
 import {Box3,Group,MeshStandardMaterial} from 'three';
@@ -5,7 +6,7 @@ import type {ZebraAnimal} from '../../core/zebra-state.ts';
 import {sceneOrigin} from '../../world/scene-coordinates.ts';
 import type {SceneCatalog} from '../scene-selection.ts';
 import {createZebraGeometry,createZebraRig,type ZebraPose} from './rig.ts';
-export function zebraPose(previous:ZebraAnimal,a:ZebraAnimal,alpha:number,timeMs:number,reduced=false):ZebraPose{
+export function zebraPose(previous:ZebraAnimal,a:ZebraAnimal,alpha:number,timeMs:number,reduced=false):ZebraPose&{headYaw:number}{
  const blend=Math.max(0,Math.min(1,alpha)),moving=(b:ZebraAnimal)=>Math.hypot(b.motion.lastStep.x,b.motion.lastStep.z)>1e-8,trotting=(b:ZebraAnimal)=>b.currentBehavior==='trot'||b.currentBehavior==='follow-herd'&&Math.hypot(b.motion.lastStep.x,b.motion.lastStep.z)>G.speed+.005;
  const d=previous.motion.distanceWalked+(a.motion.distanceWalked-previous.motion.distanceWalked)*blend,phase=d*9,offsets=(b:ZebraAnimal)=>trotting(b)?[0,Math.PI,Math.PI,0]:[0,Math.PI,Math.PI/2,Math.PI*1.5],before=offsets(previous),after=offsets(a),transition=trotting(previous)!==trotting(a)||moving(previous)!==moving(a);
  // Diagonal pairs and actual distance give a light, faster cadence. Keep the
@@ -13,7 +14,19 @@ export function zebraPose(previous:ZebraAnimal,a:ZebraAnimal,alpha:number,timeMs
  const gait=(knee=false)=>after.map((offset,i)=>{const value=(b:ZebraAnimal,o:number)=>moving(b)?(knee?Math.max(0,-Math.sin(phase+o))*.24:Math.sin(phase+o)*.20):0,next=value(a,offset),old=value(previous,before[i]!);return transition?old+(next-old)*blend:next;});
  const grooming=a.currentBehavior==='groom',groomAmount=grooming?zebraGroomAmount(a,blend):zebraGroomAmount(previous,0)*(1-blend);
  const grazing=a.currentBehavior==='graze',drinking=a.currentBehavior==='drink',sniffing=a.currentBehavior==='enrich',resting=a.currentBehavior==='rest',contact=grazing||drinking||sniffing,elapsed=(drinking?N.drinkTicks:sniffing?N.enrichTicks:N.grazeTicks)-a.motion.ticksLeft+blend,lower=contact?Math.max(0,Math.min(1,elapsed/N.headLowerTicks)):0;
- return{mouth:groomAmount>0?{x:S.mouthX*groomAmount,y:1.31+(S.mouthY-1.31)*groomAmount,z:.8+(S.mouthZ-.8)*groomAmount}:contact?{y:1.31+((drinking||sniffing?N.waterHeight:N.feedHeight)-1.31)*lower,z:.8+(N.feedReach-.8)*lower}:undefined,bodyDrop:-.05*lower,neckPitch:resting?.025:!reduced&&a.currentBehavior==='idle'?.012*Math.sin(timeMs/2200):0,headPitch:resting?.035:0,jaw:grooming?(reduced?.015:.015+Math.sin(timeMs/190)*.01):contact&&!sniffing&&lower>=1?(reduced?.02:.02+Math.sin(timeMs/150)*.015):0,legs:gait(),knees:gait(true),tail:reduced?0:Math.sin(timeMs/1700)*(resting?.03:.08),earLeft:reduced?0:Math.sin(timeMs/2400)*.025,earRight:reduced?0:Math.sin(timeMs/2600)*.025};
+ const beat=individualBeat(a.id),clock=timeMs+beat;
+ const tailCycle=3400+beat%1201;
+ const flick=(clock%tailCycle)/680;
+ const swish=flick<1?Math.sin(2*Math.PI*flick)*Math.sin(Math.PI*flick)**2:0;
+ const angle=a.motion.heading-previous.motion.heading;
+ const follow=a.currentBehavior==='follow-herd';
+ // Only the gaze trails a bend. Moving the root off its true route would
+ // weaken clearance, introduce sliding hooves and shift feeding contacts.
+ const lag=(1-blend*.6)*(.42+(beat%550)/1000);
+ const glance=follow?-Math.atan2(Math.sin(angle),Math.cos(angle))*lag:Math.sin(clock/1160)*.032;
+ const bite=grazing&&!reduced&&lower===1?.012+.008*Math.sin(clock/107):0;
+ return{headYaw:reduced||contact||groomAmount>0?0:glance,mouth:groomAmount>0?{x:S.mouthX*groomAmount,y:1.31+(S.mouthY-1.31)*groomAmount,z:.8+(S.mouthZ-.8)*groomAmount}:contact?{y:1.31+((drinking||sniffing?N.waterHeight:N.feedHeight)-1.31)*lower+bite,z:.8+(N.feedReach-.8)*lower}:undefined,bodyDrop:-.05*lower,neckPitch:resting?.025:!reduced&&a.currentBehavior==='idle'?.012*Math.sin(clock/2200):0,headPitch:resting?.035:0,jaw:grooming?(reduced?.015:.015+Math.sin(clock/190)*.01):contact&&!sniffing&&lower>=1?(reduced?.02:grazing?.064+.049*Math.sin(clock/107):.02+Math.sin(clock/150)*.015):0,legs:gait(),knees:gait(true),tail:reduced?0:Math.sin(clock/1550)*(resting?.03:.09)+swish*(resting?.12:.41),
+ earLeft:reduced?0:Math.sin(clock/820)*.055+Math.abs(swish)*.17,earRight:reduced?0:Math.sin(clock/970)*.05-Math.abs(swish)*.16};
 }
 /** Render-only canonical residents. No spawning, counters, RNG or behavior invention. */
 export function createZebraResidentsScene(catalog:SceneCatalog){
