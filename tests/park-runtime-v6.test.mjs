@@ -59,33 +59,68 @@ test('beginning a new career, paying for paths, claiming Q01 and reloading prese
     }finally{sim.dispose()}
 });
 
-test('a mature V5 zoo preserves residents and advances identically at 1x and 10x through V6',()=>{
+test('mature V5 residents, visitors and books survive V6 at 1x and 10x including the newly available gate',()=>{
     const prepared=preparedZebraCare();
     const old=prepared.snapshot();
     prepared.dispose();
     const codec=parkCodec('career');
     const decoded=codec.parse(JSON.stringify(old));
     assert.ok(decoded.ok);
-    assert.equal(decoded.value.preferences.speed,old.preferences.speed);
-    const reference=createSimulation(old);
-    const sim=createSimulation(decoded.value);
-    try{
-        for(const speed of [1,10]){
-            reference.setSpeed(speed);
-            sim.setSpeed(speed);
-            const before=sim.snapshot().tick;
-            for(let i=0;i<10;i++){
-                reference.advance(100);
-                sim.advance(100);
+    assert.deepEqual(JSON.parse(codec.serialize(decoded.value)).zoo,old);
+    assert.equal(old.visitorFlow.nextSerial,39);
+    assert.equal(old.visitors.length,1);
+    assert.equal(old.visitors[0].id,'arrival-38');
+    assert.deepEqual(old.visitors[0].position,{x:3.5,z:17.5});
+    assert.deepEqual(old.world.gate,{x:1,z:8});
+    // The old visitor is nine tiles south. Starting on the first live tick
+    // V6 lets exactly one unpaid visitor approach the vacant door. The legacy
+    // visit continues to own the corridor until it has finished returning.
+    const expectedGuest=elapsed=>{
+        const age=elapsed-1,queued=age>=20;
+        return {
+            id:'arrival-39',phase:queued?'queued':'arrival',
+            position:{x:1.19,z:8+(queued ? .58 : .88-.30*age/20)},
+            route:[{x:1,z:8}],routeIndex:0,satisfaction:null,
+            experience:{samples:0,occupiedSamples:0,welfareHundredths:0,feedback:null},
+            entry:{status:'pending',tick:null,reason:'none'},admissionId:null,
+            arrival:{serial:39,slot:0,spawnTick:old.tick+1},
+            journey:queued?{habitatId:null,heading:Math.PI,dwellTicks:0,queuedTicks:age-19,
+                viewed:false,startedTick:null}:null
+        };
+    };
+    for(const opened of [false,true]){
+        const reference=createSimulation(old);
+        const sim=createSimulation(decoded.value);
+        const engine=createSimulation(decoded.value,undefined,createCommonEngineClock);
+        try{
+            if(!opened)for(const runtime of [reference,sim,engine])assert.ok(runtime.visitors(false));
+            for(const speed of [1,10]){
+                for(const runtime of [reference,sim,engine])runtime.setSpeed(speed);
+                const before=sim.snapshot().tick;
+                for(let i=0;i<10;i++){
+                    assert.equal(reference.advance(100),speed);
+                    assert.equal(sim.advance(100),speed);
+                    for(let part=0;part<speed;part++)assert.equal(engine.advance(100/speed),1);
+                    const actual=sim.snapshot(),expected=reference.snapshot();
+                    assert.deepEqual(engine.snapshot(),actual);
+                    assert.equal(actual.tick,before+(i+1)*speed);
+                    if(opened){
+                        assert.equal(expected.visitorFlow.nextSerial,39);
+                        assert.equal(expected.visitorFlow.cooldownTicks,0);
+                        const elapsed=actual.tick-old.tick;
+                        expected.visitors.push(expectedGuest(elapsed));
+                        expected.visitorFlow.nextSerial=40;
+                        expected.visitorFlow.cooldownTicks=268-elapsed;
+                    }
+                    const wire=JSON.parse(codec.serialize(actual));
+                    assert.deepEqual(wire.zoo,expected);
+                    assert.deepEqual(wire.zoo.animals.map(a=>a.id),old.animals.map(a=>a.id));
+                    assert.deepEqual(wire.park,decoded.value.park);
+                    assert.equal(validateSaveV5(wire.zoo).ok,true);
+                }
             }
-            const wire=JSON.parse(codec.serialize(sim.snapshot()));
-            assert.equal(wire.zoo.tick,before+10*speed);
-            assert.deepEqual(wire.zoo,reference.snapshot());
-            assert.deepEqual(wire.zoo.animals.map(a=>a.id),old.animals.map(a=>a.id));
-            assert.deepEqual(wire.park,decoded.value.park);
-            assert.equal(validateSaveV5(wire.zoo).ok,true);
-        }
-    }finally{sim.dispose();reference.dispose()}
+        }finally{sim.dispose();reference.dispose();engine.dispose()}
+    }
 });
 
 test('V6 Common Engine and native agree on care, time partitions, suspended frames and a cold switch',()=>{
