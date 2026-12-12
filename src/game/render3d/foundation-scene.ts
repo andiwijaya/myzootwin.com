@@ -870,7 +870,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
         lots:simulation.parkLots,preview:simulation.previewEdit,submit:commitParkEdit,
         drive:simulation.driveView,rideSite:simulation.rideSite,
         market:simulation.parkMarket,recommend:simulation.shopSite,staff:simulation.parkStaff,
-        frame(point){controls?.setHabitatView(workFrame(point,initialWorld));render()},
+        frame(point,focus){controls?.setHabitatView(workFrame(point,initialWorld,focus,canvas.clientWidth<700));render()},
         redraw(){if(!disposed&&!lost)render()},
         focus(id){
           if(disposed||lost)return;

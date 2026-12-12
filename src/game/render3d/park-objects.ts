@@ -20,8 +20,29 @@ import { sceneToCell,toScene,type MapSize } from '../world/scene-coordinates.ts'
 import type { Point } from '../core/state.ts';
 
 export interface ParkGhost {target:Point;lots:Lot[];danger:boolean;showModel:boolean}
-export function workFrame(p:Point,map:MapSize){
+// Heights include moving cabins, riders, the upright flags and the
+// highest point of the track. The usual frame only fits a small kiosk.
+const height:Record<keyof typeof rides,number>={
+    playground:3.4,slide:4,swings:2.9,carousel:4.6,miniTrain:2.2,wheel:7,
+    dodgems:3.6,treehouse:5.5,boats:2.2,splash:2,zipline:4.8,trail:2.9,
+    cableCar:4.6,coaster:3.6,waterPark:3.9
+};
+export function workFrame(p:Point,map:MapSize,focus?:Pick<Lot,'kind'|'turn'>,compact=false){
     const {x,z}=toScene(p,map);
+    if(focus&&isRide(focus.kind)){
+        const k=focus.kind,{width,depth}=dimensions(focus);
+        // Frame the wheel face-on and long crossings across the screen.
+        // The left approach to small rides keeps the next queue in sight.
+        const long=rides[k].through,flat=k==='wheel'||k==='carousel';
+        const yaw=flat?-20:long?32:-76;
+        const azimuth=(yaw-90*focus.turn+720)%360;
+        const top=height[k]+.15,margin=compact?1.3:.35;
+        const w=width/2+margin,d=depth/2+margin;
+        const bottom=compact?-(width+depth)*.18:-.15;
+        return {bounds:new Box3(new Vector3(x-w,bottom,z-d),new Vector3(x+w,top,z+d)),
+            area:{x:x-22,z:z-22,width:44,depth:44},
+            azimuth,tilt:flat?-5:long?4:11};
+    }
     return {
         bounds:new Box3(new Vector3(x-4.4,0,z-4.4),new Vector3(x+4.4,1.7,z+4.4)),
         area:{x:x-15,z:z-15,width:30,depth:30}

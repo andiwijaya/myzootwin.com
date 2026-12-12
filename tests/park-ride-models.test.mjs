@@ -104,3 +104,52 @@ test('one batch per moving part, held while stationary, resized for crowds, and 
     }finally{park.dispose();art.dispose()}
     assert.ok(disposed.size>=15&&art.group.children.length===0);
 });
+
+import {OrthographicCamera} from 'three';
+import {fitIsometricCamera} from '../src/game/render3d/isometric-camera.ts';
+import {workFrame,parkModel} from '../src/game/render3d/park-objects.ts';
+import {sceneOrigin} from '../src/game/world/scene-coordinates.ts';
+test('ride focus contains all roofs, seats and cars in both wide and compact maps',()=>{
+    const art=createRideMotion(map),origin=sceneOrigin(map),camera=new OrthographicCamera();
+    try{
+        for(const kind of rideKinds){
+            const g=parkModel(kind);
+            g.computeBoundingBox();
+            const roof=g.boundingBox.max.y;g.dispose();
+            for(let turn=0;turn<4;turn++){
+                const l=sample(kind,turn),{width,depth}=dimensions(l);
+                const c={x:l.x+(width-1)/2,z:l.z+(depth-1)/2};
+                for(const [vw,vh] of [[960,305],[372,288],[680,264],[331,215]]){
+                    const view=workFrame(c,map,l,vw<700);
+                    const {bounds,azimuth,tilt}=view;
+                    assert.ok(bounds.max.y>=roof);
+                    fitIsometricCamera(camera,bounds,vw/vh,azimuth*Math.PI/180,tilt*Math.PI/180,true);
+                    const inside=v=>{
+                        v.project(camera);
+                        assert.ok(Math.max(Math.abs(v.x),Math.abs(v.y))<.94&&Math.abs(v.z)<1,kind+' cut off');
+                    };
+                    const patient=rides[kind];
+                    for(let i=0;i<=20;i++){
+                        const t=i/20;
+                        for(let j=0;j<patient.seats;j++){
+                            const a=worldSeat(l,seatAt(kind,j,t));
+                            inside(new Vector3(a.x-origin.x,a.hips+.73,a.z-origin.z));
+                        }
+                    }
+                    for(const x of [bounds.min.x,bounds.max.x])for(const z of [bounds.min.z,bounds.max.z]){
+                        inside(new Vector3(x,0,z));inside(new Vector3(x,roof,z));
+                    }
+                    if(turn===0&&vw===960){
+                        for(let i=1;i<=patient.duration;i+=3){
+                            art.update([{...l,left:i}],0);
+                            for(const m of art.group.children)if(m.visible){
+                                m.computeBoundingBox();
+                                assert.ok(m.boundingBox.max.y<=bounds.max.y,kind+' cabin');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }finally{art.dispose()}
+});

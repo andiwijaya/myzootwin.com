@@ -8,10 +8,12 @@ import {sceneOrigin} from '../world/scene-coordinates.ts';
 const minTilt = -10, maxTilt = 35;
 const radiansPerDegree = Math.PI / 180;
 
+type CameraSubject={bounds:Box3;area:{x:number;z:number;width:number;depth:number};azimuth?:number;tilt?:number};
+
 export function mountCameraControls(host:HTMLElement, canvas:HTMLCanvasElement, camera:OrthographicCamera, bounds:Box3, map:{width:number;height:number}, onTap?:(point:CameraPointer)=>void,onCancel?:()=>void, gestureOptions:CameraGestureOptions={}) {
   let disposed=false,enabled=true;const events=new AbortController();
   let basePosition=new Vector3(),width=0,height=0,azimuth=0,tilt=0,dragMode:CameraDragMode='rotate';
-  let habitatView:{bounds:Box3;area:{x:number;z:number;width:number;depth:number}}|null=null;
+  let habitatView:CameraSubject|null=null;
   let previousView:{zoom:number;focusX:number;focusZ:number;azimuth:number;tilt:number}|null=null;
   function pointerMode(pointer?:CameraPointer):CameraDragMode {
     if(pointer?.pointerType==='mouse'&&pointer.shiftKey)return 'pan';
@@ -88,16 +90,16 @@ export function mountCameraControls(host:HTMLElement, canvas:HTMLCanvasElement, 
     if(!enabled||disposed||!width||!height)return;cancelAll();
     if(value==='rotate-left'||value==='rotate-right')rotateBy(value==='rotate-left'?-45:45);
     else if(value==='drag-pan'||value==='drag-rotate'){dragMode=value==='drag-pan'?'pan':'rotate';navigation.panPixels(0,0);}
-    else if(value==='reset'){azimuth=tilt=0;reframe();navigation.command('reset');}
+    else if(value==='reset'){azimuth=habitatView?.azimuth??0;tilt=habitatView?.tilt??0;reframe();navigation.command('reset');}
     else navigation.command(value);
   }
   return {
-    setHabitatView(next:{bounds:Box3;area:{x:number;z:number;width:number;depth:number}}|null){
+    setHabitatView(next:CameraSubject|null){
       if(disposed)return;cancelAll();
       if(next){
         if(!habitatView){const v=navigation.inspect();previousView={zoom:v.zoom,focusX:v.focusX,focusZ:v.focusZ,azimuth,tilt};}
         habitatView=next;
-        azimuth=tilt=0;
+        azimuth=next.azimuth??0;tilt=next.tilt??0;
         reframe();
         navigation.command('reset');
       }else if(habitatView&&previousView){

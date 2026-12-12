@@ -3,12 +3,12 @@
   "modules": [
     {
       "path": "src/game/render3d/camera-controls.ts",
-      "sha256": "ee2b86ec2b52a0c6fb20dd717cca0f5d99e8ac5f2e1ed30212dba5b0917d4cea",
-      "moduleDigest": "71dd0b793985e2cf41d5c6607fdbd648ddfae945c250ae1abe3a1d8424816c0d",
+      "sha256": "04635fb9bc612077b87d2842f90b0afa8e435fafb2452e24e2f98a6948499e1f",
+      "moduleDigest": "fd7e12161890c90facbec135b507d1f0f67049f0a1aa6b2e4a0272c86c352338",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": "8f38e932b89e8968af73e64833dd772552f219ce776209a1ee17a3f7fdbfe792",
-      "review": "Pass the current focus state to fit and retain bounded pan and zoom in world space."
+      "review": "Reviewed the optional initial camera tilt and azimuth for ride inspection. Restore the subject view on reset and restore the previous view on exit. No additional renderer or geometry."
     },
     {
       "path": "src/game/render3d/contact-shade.ts",
@@ -66,8 +66,8 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "cebe707bb18331c600a8c22a15cec81ecd70517a5f2dd299c5c2529fed4f58c8",
-      "moduleDigest": "8da2d13e19cf09cc2248afed31d71471b28c17ab0da5a01f36b42337e0acebc7",
+      "sha256": "db8e996872fd5b40b7119dbf4450b00a29123172f3f311475faa4a36ca787152",
+      "moduleDigest": "3b16fc737ed2898e761c68dbcbd74ecd256a399731daf010d3dd93f316dd97d8",
       "assetsDigest": "69ba732649c1f35e80980a49f1a33f760ae4a32b6924afa61b4adfa600eb91fe",
       "sites": [
         "Scene",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Reviewed dispatch and lifetime. Frame, map placement and inspection use a snapshot of ride state. The attraction renderer follows visibility, motion policy and world disposal."
+      "review": "Reviewed dispatch and lifetime. Frame, map placement and inspection use a snapshot of ride state. The attraction renderer follows visibility, motion policy and world disposal. The focus command now passes the subject and the narrow-screen hint."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -321,9 +321,9 @@
     },
     {
       "path": "src/game/render3d/park-objects.ts",
-      "sha256": "8ec289aca99b82ed766526bd83c2e646cf949ee9e12f47c5cfb6f30220e6bcb7",
-      "moduleDigest": "1ee01a04ae89dd77afd2be5e87ed91831363923289cc99091e5d55ae713671e5",
-      "assetsDigest": "729708dcee002b16fd90a4afe186816ea9b05200c172f80012eff9ae468e0036",
+      "sha256": "f5be3b00f08475c0013b615ef941cd46fe48937507f25c60577d10689ccefe2c",
+      "moduleDigest": "f905220b7e1cb1845bd0d1207878432d929df37d7575daef4db519a005520f8b",
+      "assetsDigest": "9253ba5ec466169ed898219793a88ce96fd8a66c4c495451d919813f1704277e",
       "sites": [
         "BoxGeometry",
         "IcosahedronGeometry",
@@ -344,7 +344,7 @@
         null
       ],
       "predecessor": null,
-      "review": "Reviewed batches and disposal of the additional translucent noise plates and landing access markers. Ride platforms use cached static models."
+      "review": "Reviewed batches and disposal of the additional translucent noise plates and landing access markers. Ride platforms use cached static models. Reviewed the framing heights, extents and offsets for both orientations."
     },
     {
       "path": "src/game/render3d/park-people.ts",
@@ -387,12 +387,12 @@
     },
     {
       "path": "src/game/render3d/park-ride-models.ts",
-      "sha256": "1360c6b63c7dc00dcdeae0bb065e45cef496a7698ae2faccc9f2fbf3135eb8dd",
-      "moduleDigest": "d3e85b2276f4996356897516a793a47e477aba1edc2c7bf30e99c3ae646a1320",
+      "sha256": "727cda31d3072e5901d7f80929cfc07f3da90600116520c0d4f21b5ba731aaa8",
+      "moduleDigest": "543f761376580b70b8b783daa8cdfc0e737a5160ebdd494ea413043c668c8d10",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": null,
-      "review": "Reviewed newly drawn playground, low-poly timber structures, graded tracks, trestles, paths, cabins supports, splash attractions, foliage, canopies and trim. Static geometry shares the furniture cache."
+      "review": "Reviewed newly drawn playground, low-poly timber structures, graded tracks, trestles, paths, cabins supports, splash attractions, foliage, canopies and trim. Static geometry shares the furniture cache. Reviewed planting, spring and stream geometry using the same studio."
     },
     {
       "path": "src/game/render3d/park-rides.ts",

@@ -21,7 +21,7 @@ export interface EditUI {
     market(k:ShopKind):MarketView;
     recommend(k:ShopKind,id:number):Suggested;
     submit(q:ParkCommand):Promise<'ok'|Reason>;
-    frame(point:Point):void;
+    frame(point:Point,focus?:Pick<Lot,'kind'|'turn'>):void;
     redraw():void;
 }
 const issues:Record<Reason,[string,string]>={
@@ -205,7 +205,8 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         const spot=hooks.rideSite(k,id);
         if(!spot)return false;
         kind=k;turn=spot.turn;mode='place';anchor=null;source=undefined;
-        target={x:spot.x,z:spot.z};change();hooks.frame(target);
+        const {width,depth}=dimensions(spot);
+        target={x:spot.x,z:spot.z};change();hooks.frame({x:spot.x+(width-1)/2,z:spot.z+(depth-1)/2},spot);
         return true;
     });
     function fair(){

@@ -15,6 +15,14 @@ function garden(b:Studio,x:number,z:number,h:number){
         if(j%2)b.oval('#ff9530',x+.127*Math.cos(angle),h-.053,z+.127*Math.sin(angle),.077,.12,.077);
     }
 }
+function flowerbed(b:Studio,x:number,z:number,scale=1){
+    b.oval('#526638',x,.191,z,scale*.608,.055,scale*.372);
+    for(const side of [-1,0,1]){
+        const p=x+side*.254*scale,h=(side ? .308:.401)*scale;
+        b.oval(side<0?grass:leaf,p,.171+h*.5,z,.231*scale,h*.528,.21*scale);
+        b.oval(side===1?melon:sun,p+.062*scale,.141+h,z+.094*scale,.119*scale,.106*scale,.124*scale);
+    }
+}
 function flag(b:Studio,x:number,y:number,z:number,c:string){
     b.drum(cream,x,y+.43,z,.039,.86);
     b.oval(sun,x,y+.911,z,.083,.085,.083);
@@ -24,8 +32,8 @@ function flag(b:Studio,x:number,y:number,z:number,c:string){
 function island(b:Studio,k:RideKind){
     const {box,drum,beam,oval}=b,{width:w,depth:d,through}=rides[k];
     const water=k==='waterPark'||k==='boats'||k==='splash';
-    const dark=k==='dodgems'||k==='coaster';
-    const floor=water?'#45aec0':dark?'#60736e':k==='treehouse'||k==='trail'||k==='miniTrain'?'#82af60':'#e9bf7b';
+    const dark=k==='dodgems';
+    const floor=water?'#45aec0':dark?'#60736e':k==='treehouse'||k==='trail'||k==='miniTrain'||k==='coaster'||through?'#82af60':'#e9bf7b';
     box(teak,0,.074,0,w-.044,.112,d-.044);
     box(floor,0,.127,0,w-.127,.06,d-.127);
     if(water){
@@ -147,6 +155,10 @@ function timberRoutes(b:Studio,k:'slide'|'trail'|'treehouse'){
         for(let i=-3;i<=3;i++)oval(i%2?leaf:grass,0,.31,.982*i,.47,.269,.62);
         return;
     }
+    if(k==='treehouse'){
+        for(const side of [-1,1])flowerbed(b,side*1.703,.048,.69);
+        for(const z of [.099,1.152,1.883])flowerbed(b,0,z,.82);
+    }
     const slide=k==='slide',y=slide?1.626:1.856;
     const z=slide?-1.377:-1.467;
     for(const sign of [-1,1]){
@@ -196,7 +208,21 @@ function railway(b:Studio,k:'miniTrain'|'coaster'|'boats'){
             p.x+.354*Math.cos(p.angle),p.y-h-.02,p.z-.354*Math.sin(p.angle),.052);
     }
     if(k==='coaster'){
-        for(let i=0;i<3;i++)garden(b,i*1.132-1.132,-.325,1.55+i*.422);
+        // A spring under the high bend and its bank below the trestle.
+        for(const side of [-1,1]){
+            const x=side*1.29;
+            drum(tile,x,.171,-.173,1.22,.026,1.18,14);
+            drum(pool,x,.189,-.173,1.073,.017,1.054,14);
+            for(let j=0;j<3;j++)b.box('#8ae6de',x+Math.sin(j*3.75)*.481,.20,.13+.185*j,.357,.009,.067);
+            flowerbed(b,side*2.493,.524,.85);
+            flowerbed(b,side*.802,-1.275,.91);
+            flowerbed(b,side*3.608,2.402,.74);
+        }
+        for(let i=0;i<3;i++){
+            const x=i*1.132-1.132;
+            drum(tile,x,.214,-.325,.389,.107,.415);
+            garden(b,x,-.325,1.55+i*.422);
+        }
     }else{
         drum(k==='miniTrain'?grass:tile,0,.197,-.23,.896,.112,.814,10);
         garden(b,-.245,-.346,1.861);
@@ -215,6 +241,7 @@ function fairground(k:RideKind,b:Studio){
             }
             beam(cream,-1.459,.896,u,1.459,.896,u,.064);
             oval(sun,0,y,u,.288,.288,.171);
+            for(const side of [-1,1])flowerbed(b,side*2.668,u,.709);
         }
         beam(teak,0,y,z-1.57,0,y,z+1.57,.119);
     }else if(k==='dodgems'){
@@ -248,7 +275,18 @@ function fairground(k:RideKind,b:Studio){
             const a=seatAt(k,j,i/28),q=seatAt(k,j,(i+1)/28),h=cable?1.408:1.117;
             beam(ink,cable?0:a.x,a.y+h,a.z,cable?0:q.x,q.y+h,q.z,.025);
         }
-        for(let i=-1;i<=1;i++)garden(b,(i===0?-1:1)*(cable?1.518:1.073),i*1.898,.852);
+        // A narrow stream stays below the lowest zip-line rider.
+        for(let i=-8;i<=8;i++){
+            const z=i*.313,x=.313*Math.sin(i*.47);
+            box(tile,x,.162,z,1.591,.01,.313);
+            box(pool,x,.173,z,1.329,.01,.313);
+            if(i%2===0)box('#86e1db',x+.159*Math.sin(i),.184,z,.509,.009,.067);
+        }
+        for(let i=-1;i<=1;i++){
+            const side=i===0?-1:1;
+            garden(b,side*(cable?1.518:1.073),i*1.898,.852);
+            flowerbed(b,-side*(cable?1.589:1.151),i*1.951,.832);
+        }
     }else if(k==='splash'){
         drum(jade,0,.522,-.19,.299,.731,.116);
         drum(melon,0,1.058,-.19,.691,.416,.217);

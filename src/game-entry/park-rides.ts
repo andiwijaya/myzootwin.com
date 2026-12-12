@@ -26,7 +26,7 @@ export function ridePanel(host:HTMLElement,h:EditUI,signal:AbortSignal,send:(q:R
     inspect.addEventListener('click',()=>{
         if(!selected||!venue(selected))return;
         const l=selected,r=rides[l.kind];
-        h.frame({x:l.x+((l.turn%2?r.depth:r.width)-1)/2,z:l.z+((l.turn%2?r.width:r.depth)-1)/2});
+        h.frame({x:l.x+((l.turn%2?r.depth:r.width)-1)/2,z:l.z+((l.turn%2?r.width:r.depth)-1)/2},l);
     },{signal});
     fault.addEventListener('click',()=>{if(next)send({...next,action:'fault'})},{signal});
     fix.addEventListener('click',()=>{if(next)send({...next,action:'repair'})},{signal});
@@ -40,7 +40,7 @@ export function ridePanel(host:HTMLElement,h:EditUI,signal:AbortSignal,send:(q:R
         locale=lang;active=kind;selected=lot;
         if(changed)tips.textContent='';
         const r=rides[kind],unit=lot?h.drive(lot.id):null;
-        const sec=(n:number)=>Math.ceil(n/10)+text(' dtk',' s');
+        const sec=(n:number)=>String(n/10).replace('.',text(',','.'))+text(' dtk',' s');
         const price=(n:number)=>n+' ZC';
         write(name,r[lang]+' · Lv '+r.level);
         write(guide,r.seats+text(' orang',' riders')+' · '+sec(r.duration)+' · '+price(r.fare)+text(' per orang',' each')+
