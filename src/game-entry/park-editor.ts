@@ -24,6 +24,8 @@ const issues:Record<Reason,[string,string]>={
     path:['Jalan kebun sudah ada di sini.','The original zoo path is here.'],
     access:['Sambungkan seluruh jalan ke gerbang.','Connect all paths to the gate.'],
     service:['Hubungkan pintu kuning ke jalan.','Connect the yellow entrance to a path.'],
+    bank:['Sisakan kedua ujung jembatan untuk jalan.','Keep both ends of the bridge clear.'],
+    water:['Letakkan di atas sungai. Putar agar kedua ujung menapak di darat.','Place over water and turn the ends towards land.'],
     busy:['Masih dipakai tamu. Tunggu hingga kosong.','Still in use. Wait for guests to clear.'],
     stale:['Peta berubah. Periksa kembali.','Layout changed. Check your plan.'],
     limit:['Sapuan maksimal 48 petak. Periksa kapasitas.','Brush limit is 48. Check capacity.'],

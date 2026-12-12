@@ -19,7 +19,10 @@ export type Plan={ghost:Lot[];price:number;reason:Reason|null;quote:Quote|null};
 export function brush(kind:Kind,p:Point,turn=0):Draft{
     return {tool:'place',kind,source:0,turn,x:p.x,z:p.z,toX:p.x,toZ:p.z};
 }
-export const lotAt=(lots:Lot[],p:Point)=>lots.find(l=>footprint(l).some(c=>sameCell(c,p)));
+export const lotAt=(lots:Lot[],p:Point)=>{
+    const at=lots.filter(l=>footprint(l).some(c=>sameCell(c,p)));
+    return at.find(l=>l.kind!=='river')??at[0];
+};
 export const patchLots=(layout:Layout,patch:Patch)=>{
     const remove=new Set(patch.remove);
     return [...layout.lots.filter(o=>!remove.has(o.id)),...patch.restore].sort((a,b)=>a.id-b.id);

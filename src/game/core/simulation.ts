@@ -1,3 +1,4 @@
+import { network } from '../park/paths.ts';
 import type {ParkState} from './park-state.ts';
 import {plan,prepareEdit,type Draft,type Quote} from '../park/planner.ts';
 import {parkRuntime} from '../persistence/save-v6.ts';
@@ -143,6 +144,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     setVisualSettings(value:unknown){if(disposed||!isVisualSettings(value)||state.preferences.graphics===value.graphics&&state.preferences.reducedMotion===value.reducedMotion)return false;state.preferences.graphics=value.graphics;state.preferences.reducedMotion=value.reducedMotion;publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     setLocale(value:unknown){if(disposed||(value!=='en'&&value!=='id')||state.preferences.locale===value)return false;state.preferences.locale=value;publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     localeView:()=>state.preferences.locale,
+    parkRoads:()=>structuredClone(network(state)),
     parkLots:()=>structuredClone(('park' in state?(state.park as ParkState).layout?.lots:null)??[]),
     previewEdit:(draft:Draft)=>plan(state,draft),
     prepareParkEdit:(q:Quote)=>{

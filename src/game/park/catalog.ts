@@ -9,6 +9,16 @@ function design(id:string,en:string,family:Family,price:number,width=1,depth=1):
 }
 export const catalog={
     dirt:design('Jalan tanah','Dirt path','path',2),
+    stone:design('Batu alam','Flagstone','path',3),
+    paver:design('Paving','Pavers','path',4),
+    timber:design('Titian kayu','Boardwalk','path',4),
+    dirtWide:design('Tanah lebar','Wide dirt path','path',4),
+    stoneWide:design('Batu lebar','Wide flagstone','path',6),
+    paverWide:design('Paving lebar','Wide pavers','path',8),
+    timberWide:design('Kayu lebar','Wide boardwalk','path',8),
+    river:design('Sungai','Stream','garden',3),
+    bridge:design('Jembatan kayu','Timber bridge','path',12),
+    rope:design('Jembatan gantung','Suspension bridge','path',18),
     border:design('Bedeng bunga','Flower bed','garden',6,2),
     bench:design('Bangku','Bench','facility',10)
 } satisfies Record<string,Design>;
@@ -47,3 +57,7 @@ export function validLot(l:Lot,next:number){
     return shape(l,'id,kind,turn,x,z')&&isKind(l.kind)&&safe(l.id,1,next-1)&&safe(l.turn,0,3)
         &&safe(l.x,-72,23)&&safe(l.z,-78,25);
 }
+
+export const bridge=(kind:Kind)=>kind==='bridge'||kind==='rope';
+export const broad=(kind:Kind)=>kind.endsWith('Wide');
+export const street=(kind:Kind)=>catalog[kind].family==='path'&&!bridge(kind);

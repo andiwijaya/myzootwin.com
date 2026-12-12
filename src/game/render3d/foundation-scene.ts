@@ -566,7 +566,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       parkPanel?.refresh();
       const land=simulation.landView();
       meadow.update(land.owned,parkPanel?.selection()??null);
-      furniture?.sync(land.operation,simulation.parkLots,parkPanel?.ghost()??null);
+      furniture?.sync(land.operation+'/'+land.command,simulation.parkLots,parkPanel?.ghost()??null);
     }
     if (surroundings){
       surroundings.group.visible = worldLayer.visible&&!meadow?.expanded();
@@ -821,7 +821,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     lionPreview=createLionCarePreview(()=>simulation.worldSnapshot(),camera,()=>canvas.getBoundingClientRect(),{command:()=>simulation.commandRevision(),defaultCell:kind=>simulation.defaultLionCareCell(kind),validate:(kind,cell)=>simulation.validateLionCarePlacement(kind,cell),commit:quote=>{const result=simulation.placeLionCare(quote);if(result.ok){lionFailure=null;saveSession();}else lionFailure=result.reason;return result;}},()=>{careDirty=true;announceLion();});
     if(parkEnabled){
       meadow=createParkLandscape(initialWorld);
-      furniture=createParkObjects(initialWorld);
+      furniture=createParkObjects(initialWorld,simulation.parkRoads);
       worldLayer.add(meadow.group,furniture.group);
       if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
         view:simulation.landView,blocked:landBlocked,buy:buyLand,

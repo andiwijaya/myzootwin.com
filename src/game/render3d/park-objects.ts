@@ -1,3 +1,6 @@
+import { roadModel,crossing } from './park-road-art.ts';
+import { pathMask,type Network } from '../park/paths.ts';
+import {street,tag} from '../park/catalog.ts';
 import {
     Box3,BoxGeometry,CylinderGeometry,Group,IcosahedronGeometry,InstancedMesh,MeshBasicMaterial,MeshLambertMaterial,
     Object3D,Plane,Raycaster,Vector2,Vector3,type BufferGeometry,type OrthographicCamera
@@ -25,7 +28,9 @@ export function pickLand(point:{x:number;y:number},canvas:HTMLCanvasElement,came
     const hit=ray.ray.intersectPlane(new Plane(new Vector3(0,1,0),-.03),new Vector3());
     if(hit)return sceneToCell(hit,map);
 }
-export function parkModel(kind:Kind){
+export function parkModel(kind:Kind,mask=10){
+    if(street(kind))return roadModel(kind,mask);
+    if(kind==='bridge'||kind==='rope'||kind==='river')return crossing(kind);
     const b=new Batch();
     const box=(color:string,x:number,y:number,z:number,w:number,h:number,d:number,yaw=0)=>
         b.add(new BoxGeometry(1,1,1),color,[x,y,z],[w,h,d],yaw);
@@ -35,11 +40,6 @@ export function parkModel(kind:Kind){
         b.add(new CylinderGeometry(r,r*1.13,h,7),color,[x,y,z]);
     const plank='#ce8850',wood='#955132',iron='#37574c',leaf='#57883a';
     switch(kind){
-        case 'dirt':
-            box('#a4744a',0,.043,0,.98,.042,.98);
-            box('#d5aa72',0,.064,0,.93,.021,.93);
-            for(let i=-1;i<=1;i++)bud('#efc58a',i*.31,.076,Math.sin(i*8+.2)*.34,.042,.008,.028);
-            break;
         case 'border':
             box(wood,0,.107,0,1.98,.132,.73);
             box('#724e35',0,.169,0,1.83,.04,.61);
@@ -66,7 +66,7 @@ export function parkModel(kind:Kind){
 }
 /** Instance repeated artwork instead of rebuilding it with each brush move.
  * Ghost plates are independent of the world mesh and never become scenery. */
-export function createParkObjects(map:MapSize){
+export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'paths'|'sites'>){
     const group=new Group(),built=new Group(),preview=new Group();
     group.name='Park furniture';group.add(built,preview);
     const material=new MeshLambertMaterial({vertexColors:true});
@@ -74,27 +74,38 @@ export function createParkObjects(map:MapSize){
     const legal=new MeshBasicMaterial({color:'#4be4bc',transparent:true,opacity:.68,depthWrite:false});
     const error=new MeshBasicMaterial({color:'#e64c37',transparent:true,opacity:.75,depthWrite:false});
     const access=new MeshBasicMaterial({color:'#ffe286',transparent:true,opacity:.82,depthWrite:false});
-    const plate=new BoxGeometry(1,.026,1),models=new Map<Kind,BufferGeometry>();
+    const plate=new BoxGeometry(1,.026,1),models=new Map<string,BufferGeometry>();
+    let net:Pick<Network,'gate'|'paths'|'sites'>|undefined;
     const object=new Object3D();
-    let revision=-1,last:ParkGhost|null=null;
+    let revision:number|string=-1,last:ParkGhost|null=null;
     function clear(layer:Group){
         for(const child of layer.children)if(child instanceof InstancedMesh)child.dispose();
         layer.clear();
     }
     function modelsFor(layer:Group,lots:Lot[],pendingOnly:boolean){
-        const groups=new Map<Kind,Lot[]>();
-        for(const lot of lots){
-            const list=groups.get(lot.kind)??[];
-            list.push(lot);groups.set(lot.kind,list);
+        const groups=new Map<string,Lot[]>();
+        const active=net&&pendingOnly?{gate:net.gate,paths:new Map(net.paths),sites:new Map(net.sites)}:net;
+        if(active&&pendingOnly)for(const item of lots){
+            if(catalog[item.kind].family==='path'){
+                active.paths.set(tag(item),item);
+                active.sites.set(tag(item),item);
+            }
         }
-        for(const [kind,items] of groups){
-            if(!models.has(kind))models.set(kind,parkModel(kind));
-            const mesh=new InstancedMesh(models.get(kind)!,pendingOnly?pending:material,items.length);
+        for(const lot of lots){
+            const mask=street(lot.kind)&&active?pathMask(lot,active):10;
+            const key=lot.kind+'/'+mask;
+            if(!models.has(key))models.set(key,parkModel(lot.kind,mask));
+            const list=groups.get(key)??[];
+            list.push(lot);groups.set(key,list);
+        }
+        for(const [key,items] of groups){
+            const kind=items[0].kind;
+            const mesh=new InstancedMesh(models.get(key)!,pendingOnly?pending:material,items.length);
             mesh.name=kind;
             items.forEach((lot,i)=>{
                 const {width,depth}=dimensions(lot),o=toScene(lot,map,0);
                 object.position.set(o.x+width/2,pendingOnly ? .06 : 0,o.z+depth/2);
-                object.rotation.set(0,-lot.turn*Math.PI/2,0);
+                object.rotation.set(0,street(lot.kind)?0:-lot.turn*Math.PI/2,0);
                 object.scale.setScalar(1);object.updateMatrix();
                 mesh.setMatrixAt(i,object.matrix);
             });
@@ -116,9 +127,11 @@ export function createParkObjects(map:MapSize){
     }
     return {
         group,
-        sync(version:number,read:()=>Lot[],ghost:ParkGhost|null){
+        sync(version:number|string,read:()=>Lot[],ghost:ParkGhost|null){
             if(version!==revision){
-                revision=version;clear(built);modelsFor(built,read(),false);
+                revision=version;clear(built);
+                const lots=read();net=lots.length?roads?.():undefined;
+                modelsFor(built,lots,false);
             }
             if(ghost===last)return;
             last=ghost;clear(preview);

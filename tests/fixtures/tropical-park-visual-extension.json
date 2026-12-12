@@ -66,8 +66,8 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "af5a765b8670650bfb7990b164a02572f74e6ea26cc918d2d875491d0aca678b",
-      "moduleDigest": "f7e867a607d9dd7a6264de483652dfd13d28c1523966eed263e6f00c5ec5a350",
+      "sha256": "01d5827a0e3091545b3bc096639e32bc8b02db971572d2d0fc2e5c6ff86e2b47",
+      "moduleDigest": "9f9489489e820bccbe87880826a4becdb50e3098f46345b7da5f33dc82f589b9",
       "assetsDigest": "23fb591be47a79eb75769e18499a79eb3574ed8067e2a413aeadec500d36ed52",
       "sites": [
         "Scene",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Keep the editor's occupied-cell warning current by rechecking busy previews twice per simulation second. Same instancing, camera, tap and commit flow as the first editor integration."
+      "review": "Refresh cached street models after editor commits and legacy path changes using the joint network snapshot. Other renderer sources and masking behaviour remain unchanged."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -268,9 +268,9 @@
     },
     {
       "path": "src/game/render3d/park-objects.ts",
-      "sha256": "52fdf613554987c7a1ab42f5e7650b14d706ad693bbf0866554928c161d01212",
-      "moduleDigest": "a9def0253088d16c1c52389678787ab6eb36ec6830dd4f3d235c7c6b679dd6e7",
-      "assetsDigest": "5be6f2f144012e63c857d499e84b826be4c387d1cecf0ef9e1487615537629d5",
+      "sha256": "c97bad7bab814bb116dc79d27c70065c2addd6d5335b7af33465b9c1726895e2",
+      "moduleDigest": "b2313fadc92e4a538a5cd9046193f71c4915936fd2a8dfad7e78cbdf7af16e55",
+      "assetsDigest": "ba2c360d68f05008db94db4b07f8a06b78610f93752ba85ac9a95c6de7d35e37",
       "sites": [
         "BoxGeometry",
         "IcosahedronGeometry",
@@ -290,7 +290,19 @@
         null
       ],
       "predecessor": null,
-      "review": "World-space tile picks, instanced dirt, flower boxes, bench frames and separate preview/entrance plates use original low-poly geometry. Shared models outlive instance batches and resources are released at shutdown."
+      "review": "Group the instanced streets by real connectivity, combine ghost sites with the committed path map for the preview and preserve shared resource lifetimes."
+    },
+    {
+      "path": "src/game/render3d/park-road-art.ts",
+      "sha256": "b86f100d414768d65f8f50c4d36151b1054ce68373f710d53232a06ec2d024a4",
+      "moduleDigest": "899d58eccd778445eff58593256baeb58fbaab22c338ac6854962444c12e97c6",
+      "assetsDigest": "c29e514ed2c4f9896d0ea5e7e8d767860724e6240d3cb56b3032715214a93ee6",
+      "sites": [
+        "BoxGeometry",
+        "CylinderGeometry"
+      ],
+      "predecessor": null,
+      "review": "The road mesh derives ribbons, elbows and arm lengths from connected N/E/S/W cells. Locally authored river bed, timber planks and rope rail segments have no textures or external models."
     },
     {
       "path": "src/game/render3d/placement-preview.ts",
