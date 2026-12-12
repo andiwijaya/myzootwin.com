@@ -1,6 +1,6 @@
 import {catalog} from '../game/park/catalog.ts';
 import type {Operation,Action} from '../game/park/operations.ts';
-import {choices,labelFor,PACK,MAX_STOCK,productName,reasons,termsFor} from '../game/park/menu.ts';
+import {choices,labelFor,effectNames,recipe,PACK,MAX_STOCK,productName,reasons,termsFor} from '../game/park/menu.ts';
 import type {MarketView} from '../game/park/recommendation.ts';
 
 export function mountMarket(parent:HTMLElement,signal:AbortSignal,submit:(q:Operation)=>void){
@@ -13,6 +13,7 @@ export function mountMarket(parent:HTMLElement,signal:AbortSignal,submit:(q:Oper
     panel.hidden=true;panel.dataset.parkMarket='';
     let current:MarketView|null=null;
     const title=el(panel,'h4'),product=el(panel,'p'),actions=el(panel,'div');
+    const benefits=el(panel,'p');benefits.dataset.shopBenefit='';
     actions.className='park-tools';
     function button(action:Action){
         const b=el(actions,'button');
@@ -42,8 +43,11 @@ export function mountMarket(parent:HTMLElement,signal:AbortSignal,submit:(q:Oper
         const options=choices(k),cost=termsFor[k].cost;
         write(title,catalog[k][lang]+' · '+v.open+'/'+v.branches+(id?' buka':' open'));
         write(product,productName(k,stats.item,lang)+' · '+(value?id?'Hemat':'Value':id?'Normal':'Regular')+' '+unit+
-            ' ZC · '+(id?'Bahan ':'Ingredients ')+cost+' ZC · '+(id?'Sisa ':'In stock ')+stock+'/'+MAX_STOCK+
+            ' ZC · '+(id?'Bahan ':'Supplies ')+cost+' ZC · '+(id?'Sisa ':'In stock ')+stock+'/'+MAX_STOCK+
             ' · '+(auto?id?'Beli saat perlu':'Buy as needed':id?'Isi sendiri':'Manual'));
+        const {points,need}=recipe(k,stats.item),spec=termsFor[k];
+        write(benefits,effectNames[need][i]+' +'+points+' · '+(id?'Kapasitas ':'Capacity ')+spec.places+
+            (id?' per kios, termasuk antrean':' per stall incl. queue')+' · '+spec.duration/10+(id?' dtk':' s'));
         item.hidden=options<2;
         write(item,(id?'Ganti ke ':'Switch to ')+productName(k,(stats.item+1)%options,lang));
         write(price,(id?'Harga ':'Price ')+(unit+(value?1:-1))+' ZC');

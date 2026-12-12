@@ -105,7 +105,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
     const choice=el(editor,'select');choice.dataset.parkKind='';
     const categories=new Map<string,HTMLOptGroupElement>();
     for(const k of kinds){
-        const family=catalog[k].family;
+        const family=isShop(k)?'shops':catalog[k].family;
         if(!categories.has(family))categories.set(family,el(choice,'optgroup'));
         el(categories.get(family)!,'option').value=k;
     }
@@ -213,9 +213,10 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         done.textContent=c.close;link.textContent=c.link;link.hidden=!view.owned.includes(1)||lots.some(l=>l.x===-1&&l.z===7&&catalog[l.kind].family==='path');
         choice.setAttribute('aria-label',c.select);
         for(const family of ['garden','facility','path'] as const)categories.get(family)!.label=c[family];
+        categories.get('shops')!.label=lang==='id'?'Makanan dan toko':'Food and shops';
         for(const option of choice.options){
-            const spec=catalog[option.value as Kind];
-            option.textContent=c[spec.family]+' · '+spec[lang]+' · '+spec.price+' ZC';
+            const k=option.value as Kind,spec=catalog[k];
+            option.textContent=(isShop(k)?'Lv '+termsFor[k].level:c[spec.family])+' · '+spec[lang]+' · '+spec.price+' ZC';
         }
         choice.value=kind;
         const hours=source?.closed?['Buka kembali','Reopen']:actions.hours;

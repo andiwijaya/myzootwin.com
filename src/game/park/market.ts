@@ -11,7 +11,7 @@ import {profiles,roleOf} from './parties.ts';
 import type {ParkGuest} from './guests.ts';
 import {
     type Branch,type ShopKind,type Rejection,shops,isShop,isBranch,charge,reasons,choices,recipe,
-    termsFor,menuWanted,ORDER_TICK,HANDOFF_TICK,MAX_STOCK,MOVE_FEE
+    termsFor,menuWanted,affinity,suitable,ORDER_TICK,HANDOFF_TICK,MAX_STOCK,MOVE_FEE
 } from './menu.ts';
 
 export interface Order {
@@ -42,7 +42,7 @@ export function syncMarket(s:RuntimeState,restore:Lot[],moved?:Lot){
         if(!row){
             row={shop:lot.kind,item:0,value:false,auto:true,start:s.tick,moves:0,
                 stock:0,purchased:0,normal:0,discount:0,visits:0,passers:0,
-                misses:{closed:0,satisfied:0,wallet:0,cost:0,stock:0,full:0,far:0,cancel:0}};
+                misses:{closed:0,satisfied:0,unsuitable:0,wallet:0,cost:0,stock:0,full:0,far:0,cancel:0}};
             market.chains.push(row);
         }
         if(moved?.id===lot.id)row.moves++;
@@ -65,6 +65,7 @@ export function assess(s:RuntimeState,g:ParkGuest,l:Branch,row:Counter,distance:
     if(l.closed)return 'closed';
     if(distance>26)return 'far';
     if(!menuWanted(g.needs,l.kind,row.item))return 'satisfied';
+    if(!suitable(roleOf(g),l.kind,row.item))return 'unsuitable';
     if(g.wallet<charge(l.kind,row.value))return 'wallet';
     const others=s.park?.flow?.guests??[];
     if(others.filter(o=>o.lot===l.id).length>=termsFor[l.kind].places)return 'full';
@@ -84,7 +85,7 @@ export function offerOrder(s:RuntimeState,g:ParkGuest,nav:Network){
         const route=findWay(nav,g.at,target);
         const distance=route.length?Math.max(0,route.length-returning.length)+distanceTo(returning,target):Infinity;
         const need=g.needs[recipe(l.kind,row.item).need];
-        return {l,row,distance,score:need+distance*2};
+        return {l,row,distance,score:need+distance*2-affinity(roleOf(g),l.kind)};
     }).sort((a,b)=>a.score-b.score||a.l.id-b.l.id);
     for(const {l,row,distance} of options){
         const why=assess(s,g,l,row,distance);
@@ -174,7 +175,7 @@ export function validOrder(s:ZooSaveV5,p:ParkState,v:ParkGuest){
             !v.passed.every(k=>isShop(k)&&p.market?.chains.some(r=>r.shop===k&&r.passers)))return false;
     }
     if(!order)return !Object.hasOwn(v,'order');
-    if(!p.market||!shape(order,'item,number,place,price,shop')||!validChoice(order))return false;
+    if(!p.market||!shape(order,'item,number,place,price,shop')||!validChoice(order)||!suitable(roleOf(v),order.shop,order.item))return false;
     const leaving=v.phase==='home'||v.phase==='meet';
     if(!leaving&&(order.place!==v.lot||saleStop(p,v)?.kind!==order.shop||!['walk','line','serve'].includes(v.phase)))return false;
     if(!order.number)return !leaving&&(v.phase!=='serve'||v.elapsed<ORDER_TICK);
@@ -194,15 +195,17 @@ export function validMarket(s:ZooSaveV5,p:ParkState){
     const kinds=new Set<ShopKind>();
     let income=0,goods=0,fees=0,count=0;
     for(const row of m.chains){
+        const keys=row?.shop==='fruit'&&row.misses&&!Object.hasOwn(row.misses,'unsuitable')?
+            reasons.filter(k=>k!=='unsuitable'):reasons;
         if(!shape(row,'auto,discount,item,misses,moves,normal,passers,purchased,shop,start,stock,value,visits')||
             !isShop(row.shop)||!eligible(s,row.shop)||kinds.has(row.shop)||!safe(row.item,0,choices(row.shop)-1)||
             typeof row.value!=='boolean'||typeof row.auto!=='boolean'||!safe(row.start,0,s.tick)||
             !safe(row.normal)||!safe(row.discount)||!safe(row.moves,0,p.nextOperation-1)||!safe(row.purchased)||
             !safe(row.stock,0,MAX_STOCK)||row.purchased!==sold(row)+row.stock||!safe(row.visits)||
-            !safe(row.passers,0,p.flow?.entered??0)||!shape(row.misses,[...reasons].sort().join(','))||
-            !reasons.every(k=>safe(row.misses[k])))return false;
+            !safe(row.passers,0,p.flow?.entered??0)||!shape(row.misses,[...keys].sort().join(','))||
+            !keys.every(k=>safe(row.misses[k])))return false;
         const pending=p.flow?.guests.filter(g=>g?.order?.shop===row.shop&&g.order.number===0).length??0;
-        if(row.visits!==sold(row)+pending+reasons.reduce((n,k)=>n+row.misses[k],0))return false;
+        if(row.visits!==sold(row)+pending+keys.reduce((n,k)=>n+row.misses[k],0))return false;
         income+=sales(row);goods+=supplies(row);fees+=moving(row);count+=sold(row);kinds.add(row.shop);
     }
     if(income!==book.sales||goods!==book.inventory||fees!==book.moving||count!==m.serial||
@@ -231,6 +234,13 @@ export function validMarket(s:ZooSaveV5,p:ParkState){
         }
     }
     if(m.serial&&m.receipts.at(-1)?.number!==m.serial)return false;
+    // A receipt may never claim a more expensive product than its chain
+    // recorded. Before trimming the window the counts must be exact.
+    for(const row of m.chains){
+        const assigned=m.receipts.filter(r=>r.shop===row.shop);
+        const regular=assigned.filter(r=>r.price===termsFor[row.shop].price).length;
+        if(regular>row.normal||assigned.length-regular>row.discount)return false;
+    }
     const fruitSales=m.receipts.filter(r=>r.shop==='fruit');
     if(m.serial<=160&&m.first.some((r,i)=>fruitSales[i]?.number!==r.number))return false;
     return m.first.every(r=>{

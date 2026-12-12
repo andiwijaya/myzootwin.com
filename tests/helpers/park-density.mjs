@@ -4,7 +4,7 @@ import {zebraAccessView} from '../../src/game/world/zebra-access.ts';
 import {validateSaveV5} from '../../src/game/persistence/save-v5.ts';
 import {createSimulation} from '../../src/game/core/simulation.ts';
 import {career} from './park-visits.mjs';
-function fiveSeed(){
+export function fiveSeed(){
  const sim=preparedZebraCare();
  try{
    for(let i=0;i<8&&!zebraAccessView(sim.snapshot()).connected;i++)assert.ok(sim.buildPath(zebraAccessView(sim.snapshot()).path.cell,sim.commandRevision()).ok);

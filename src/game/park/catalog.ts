@@ -45,7 +45,15 @@ export const catalog={
     aid:design('P3K','First aid','facility',22,2,2),
     deck:design('Dek foto','Photo deck','facility',24,2,2),
     tower:design('Menara pandang','Lookout tower','facility',36,2,2),
-    fruit:design('Warung Buah Tropis','Tropical Fruit Cart','facility',60,3,2)
+    fruit:design('Warung Buah Tropis','Tropical Fruit Cart','facility',60,3,2),
+    iceCream:design('Kios Es Krim','Ice Cream Stand','facility',78,3,2),
+    grill:design('Burger dan Kentang','Burgers & Fries','facility',105,3,2),
+    coffee:design('Kedai Kopi','Coffee House','facility',90,3,2),
+    court:design('Pujasera Nusantara','Island Food Court','facility',180,3,2),
+    souvenir:design('Suvenir Rimba','Jungle Souvenirs','facility',115,3,2),
+    studio:design('Bilik Foto','Photo Booth','facility',110,3,2),
+    balloons:design('Gerobak Balon','Balloon Cart','facility',65,3,2),
+    toys:design('Toko Mainan','Toy Shop','facility',92,3,2)
 } satisfies Record<string,Design>;
 export type Kind=keyof typeof catalog;
 export const kinds=Object.keys(catalog) as Kind[];

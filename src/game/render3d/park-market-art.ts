@@ -1,9 +1,11 @@
+import {arcadeModel} from './park-shops.ts';
 import type {ShopKind} from '../park/menu.ts';
 import {sculpt} from './park-sculpt.ts';
 
 const teak='#865039',oak='#c9874a',straw='#efbd67',chalk='#fff4cf';
 const jade='#238776',berry='#d84840',brass='#f6a533';
 export function marketModel(kind:ShopKind,covered:boolean){
+    if(kind!=='fruit')return arcadeModel(kind);
     const {box,oval,drum,beam,leaf,finish}=sculpt();
     // Sidewalk, wheels with brass hubs, painted louvres and fruit crates.
     box('#ad9269',0,.072,0,2.94,.086,1.94);

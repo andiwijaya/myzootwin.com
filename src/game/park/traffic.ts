@@ -5,6 +5,7 @@ import {findWay,lanes,type Network} from './paths.ts';
 
 export const EDGE_TICKS=12,MAX_PARK_GUESTS=100;
 export const WATCH=4,SEAT=5,LINE=6,SIDE=7,MEET=8;
+export const SECOND_LINE=MEET+MAX_PARK_GUESTS/2;
 export const WAIT_LIMIT=120,TOUR_LIMIT=2400;
 export const slotKey=(p:Point,lane:number)=>tag(p)+'/'+lane;
 export type Book=Map<string,number>&{guests:ParkGuest[]};
@@ -77,6 +78,7 @@ const offset=[
 ] as const;
 type Motion=Pick<ParkGuest,'at'|'lane'|'next'|'toLane'|'progress'>;
 export function streetPosition(v:Motion,future=0){
+    if(v.lane===SECOND_LINE)return {x:v.at.x+.15,z:v.at.z+.5};
     if(v.lane>=MEET){
         // Waiting bays beside the entrance, clear of both gate lanes.
         const slot=v.lane-MEET;

@@ -13,7 +13,7 @@ import {amenities,amenityList,benefit,isAmenity,receive,validCondition,type Amen
 import {visitTargetsForState,visitorCell} from '../visitors/graph.ts';
 import {look,faceHabitat,interrupt} from './observation.ts';
 import {
-    EDGE_TICKS,MAX_PARK_GUESTS,WAIT_LIMIT,TOUR_LIMIT,SEAT,WATCH,LINE,SIDE,MEET,
+    EDGE_TICKS,MAX_PARK_GUESTS,WAIT_LIMIT,TOUR_LIMIT,SEAT,WATCH,LINE,SIDE,MEET,SECOND_LINE,
     reservations,slotKey,changeBay,goTo,advanceEdge,streetPosition,type Book
 } from './traffic.ts';
 
@@ -83,7 +83,10 @@ function queue(flow:Flow,v:ParkGuest,book:Book){
     const busy=flow.guests.some(o=>o!==v&&o.lot===v.lot&&
         (o.phase==='serve'||o.phase==='line'&&o.serial<v.serial));
     if(!busy&&changeBay(v,SEAT,book)){setPhase(v,'serve');return true}
-    if(v.phase!=='line'&&changeBay(v,LINE,book)){setPhase(v,'line');return true}
+    const double=v.order&&termsFor[v.order.shop].places>2;
+    if(v.phase!=='line'&&(changeBay(v,LINE,book)||double&&changeBay(v,SECOND_LINE,book))){
+        setPhase(v,'line');return true;
+    }
     return false;
 }
 type Viewed={visitorId:string;habitatId:string};
@@ -205,6 +208,8 @@ export function validFlow(core:ZooSaveV5,park:ParkState){
         if(!validOrder(core,park,v)||!validParty(v,f.guests))return false;
         if(v.phase==='meet'){
             if(v.next||!sameCell(v.at,nav.gate)||!safe(v.lane,MEET,MEET+MAX_PARK_GUESTS/2-1))return false;
+        }else if(v.lane===SECOND_LINE){
+            if(v.phase!=='home'&&(v.phase!=='line'||!v.order||termsFor[v.order.shop].places<3))return false;
         }else if(v.lane===SIDE){
             if(!sameCell(v.at,nav.gate))return false;
         }else if(!safe(v.lane,0,LINE))return false;
@@ -241,7 +246,7 @@ export function validFlow(core:ZooSaveV5,park:ParkState){
             if(!site||v.next||v.lane!==SEAT||!sameCell(v.at,front(site))||v.wait||
                 v.elapsed>=(isBranch(site)?termsFor[site.kind]:amenities[site.kind]).duration)return false;
         }else if(v.elapsed!==0)return false;
-        if(v.phase==='line'&&(!site||v.next||v.lane!==LINE||!sameCell(v.at,front(site))))return false;
+        if(v.phase==='line'&&(!site||v.next||(v.lane!==LINE&&v.lane!==SECOND_LINE)||!sameCell(v.at,front(site))))return false;
     }
     return true;
 }
@@ -259,6 +264,7 @@ export function visitView(s:RuntimeState){
             at:streetPosition(v),wait:v.wait,habitat:v.habitat,
             heading:Math.PI-v.direction*Math.PI/2,height:span ? .173 : .086,
             site:site?{id:site.id,kind:site.kind,x:site.x+width/2,z:site.z+depth/2,turn:site.turn}:null,
+            keepsake:v.order?.number&&v.phase!=='serve'?recipe(v.order.shop,v.order.item):null,
             merchant:shop&&v.order?{...v.order,x:shop.x+width/2,z:shop.z+depth/2,turn:shop.turn,elapsed:v.elapsed}:null,
             use:served?v.elapsed/amenities[served.kind].duration:0,
             needs:{...v.needs},role:roleOf(v),party:v.party,wallet:v.wallet,thought:thought(v,site?.kind)

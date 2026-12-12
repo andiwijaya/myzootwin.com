@@ -1,3 +1,4 @@
+import {HANDOFF_TICK,response} from './menu.ts';
 import {amenities,condition,type Amenity,type Vitals} from './amenities.ts';
 import type {ParkGuest} from './guests.ts';
 import type {RuntimeState} from '../core/state.ts';
@@ -82,6 +83,7 @@ export type Reason='refreshed'|'noService'|'satisfied'|'full'|'closed'|'expired'
 export const homeReasons:Reason[]=['refreshed','noService','satisfied','full','closed','expired','lost'];
 export function thought(v:ParkGuest,k: Amenity|undefined):[string,string]|readonly [string,string]{
     if(v.phase==='meet')return thoughts.family;
+    if(v.order?.number&&(v.phase==='home'||v.elapsed>=HANDOFF_TICK))return response[v.order.shop];
     if(v.reason)return thoughts[v.reason];
     if(v.phase==='line')return thoughts.queue;
     if(v.wait)return thoughts.waiting;
