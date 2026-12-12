@@ -137,7 +137,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         if(event.key==='Escape'&&active){event.preventDefault();close();toggle.focus()}
     },events);
     return {
-        refresh,close,pick:editor.pick,ghost:editor.ghost,active:()=>active,selection:()=>active?selected:null,
+        refresh,retry:editor.retry,close,pick:editor.pick,ghost:editor.ghost,active:()=>active,selection:()=>active?selected:null,
         dispose(){disposed=true;keys.abort();wrapper.remove();delete root.dataset.parkOpen}
     };
 }

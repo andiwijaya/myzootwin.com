@@ -311,6 +311,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   delete host.dataset.commonEngineVersion;
   const simulation = createSimulation(options.stateStore?.read(),options.stateStore?.readEditor(),options.createClock);
   const parkEnabled='park' in simulation.snapshot();
+  let lastBusyRetry=-1;
   let furniture:ReturnType<typeof createParkObjects>|undefined;
   let parkPanel:ReturnType<typeof mountParkPanel>,meadow:ReturnType<typeof createParkLandscape>|undefined;
   const landBlocked=()=>disposed||lost||paused||grantBusy||assetsWaiting||document.hidden||macaw?.view().active?'paused' as const:
@@ -559,6 +560,9 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     }
     lighting?.setLowGraphics(policy.low);diorama?.setLowGraphics(policy.low);surroundings?.setLowGraphics(policy.low);visitors?.setVisibleCap(policy.low?1:3);
     if(meadow){
+      if(lastBusyRetry!==Math.floor(frame.tick/5)){
+        lastBusyRetry=Math.floor(frame.tick/5);parkPanel?.retry();
+      }
       parkPanel?.refresh();
       const land=simulation.landView();
       meadow.update(land.owned,parkPanel?.selection()??null);

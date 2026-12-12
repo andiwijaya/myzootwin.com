@@ -1,17 +1,17 @@
 /* Shared by phone and desktop. Use real buttons for plots, including previews of locked land. */
-section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] {
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] {
     margin-block:10px;
     container-type:inline-size;
 }
 section[data-play-entry][data-park-open] [data-hud-pane="build"] > :not([data-park-panel]) {display:none!important}
-section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] :is([data-park-toggle],[data-park-buy]) {
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] :is([data-park-toggle],[data-park-buy]) {
     width:100%;
     color:#fff9dc;
     background:#205843;
     border-color:#326048;
     font-size:14px;
 }
-section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [data-park-toggle][aria-expanded="true"] {
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-park-toggle][aria-expanded="true"] {
     background:#f0ebcb;
     color:#365337;
 }
@@ -23,7 +23,7 @@ section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [
     gap:var(--gap);
     grid-template-columns:repeat(4,minmax(0,1fr));
 }
-section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [data-park-parcel] {
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-park-parcel] {
     background:#e2eee2;
     min-width:0;
     padding:4px 0;
@@ -35,16 +35,16 @@ section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [
     gap:3px;
     border-color:#bed5c0;
 }
-section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [data-land="owned"] {
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-land="owned"] {
     background:#387754;
     color:#fff;
 }
-section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [data-land="far"] {
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-land="far"] {
     background:#eef2f1;
     border-style:dashed;
     color:#5e6a62;
 }
-section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [aria-pressed="true"] {
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [aria-pressed="true"] {
     box-shadow:inset 0 0 0 2px #ad5c1f;
     color:#673d1d;
     background:#ffe394;
@@ -86,25 +86,25 @@ section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [
     section[data-play-entry].play-shell[data-hud-active="true"][data-enhanced="true"][data-park-open] .hud-rail {height:var(--park-height)}
 }
 
-section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [data-park-tool="open"],
-section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [data-park-tool="confirm"] {
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-park-tool="open"],
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-park-tool="confirm"] {
     background:#205843;
     color:#fff;
     width:100%;
     margin-block:4px;
 }
-section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] [data-park-editor] .park-tools {
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-park-editor] .park-tools {
     display:flex;
     flex-wrap:wrap;
     gap:4px;
     align-items:center;
     margin:5px 0;
 }
-section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] .park-tools button {
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] .park-tools button {
     padding:5px 7px;
     flex:1 0 auto;
 }
 [data-park-editor] label {font-weight:700;font-size:12px;flex:1;display:flex;gap:6px;align-items:center}
 [data-park-editor] input {border:1px solid #bbc8b2;background:#fffef7;color:#164b39;padding:4px;font-size:16px;width:4em;min-height:44px;border-radius:8px;flex:auto}
 [data-park-editor] select {width:100%}
-section[data-play-entry][data-hud-active="true"] .hud-panels [data-park-panel] p[data-park-hint]:not([data-issue=""]) {color:#933418;font-weight:700}
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] p[data-park-hint]:not([data-issue=""]) {color:#933418;font-weight:700}

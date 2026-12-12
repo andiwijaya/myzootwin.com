@@ -111,7 +111,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         input.step='1';input.dataset.parkCoord=axis;
         input.addEventListener('change',()=>{
             if(!input.validity.valid||!Number.isInteger(input.valueAsNumber)){input.value=String(target[axis]);return}
-            pick({...target,[axis]:input.valueAsNumber});
+            pick({...target,[axis]:input.valueAsNumber},false);
         },events);
         return input;
     });
@@ -137,12 +137,12 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         source=lotAt(lots,p);
         if(source){turn=source.turn;kind=source.kind}
     }
-    function pick(point:Point){
+    function pick(point:Point,tapped=true){
         if(!opened||busy)return;
         target={x:point.x,z:point.z};
         if(mode==='pick'||mode==='remove'||mode==='rotate'||mode==='undo'){mode='pick';selectAt(target)}
-        else if(mode==='sweep'&&!anchor)anchor={...target};
-        else if(mode==='place'&&lotAt(lots,target)){mode='pick';selectAt(target)}
+        else if(tapped&&mode==='sweep'&&!anchor)anchor={...target};
+        else if(tapped&&mode==='place'&&lotAt(lots,target)){mode='pick';selectAt(target)}
         change();
     }
     function change(){status=null;refresh(true);hooks.redraw()}
@@ -168,7 +168,8 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         }
         spin.hidden=!['place','sweep','move','copy'].includes(mode);
         spin.textContent=c.turn+' · '+c.facing[turn];aim.textContent=c.aim;
-        inputs[0].value=String(target.x);inputs[1].value=String(target.z);
+        if(document.activeElement!==inputs[0]||force)inputs[0].value=String(target.x);
+        if(document.activeElement!==inputs[1]||force)inputs[1].value=String(target.z);
         start.hidden=mode!=='sweep';start.textContent=c.start;
         const d:Draft={...brush(kind,anchor??target,turn),tool:mode==='pick'?'place':mode,source:source?.id??0,toX:target.x,toZ:target.z};
         const plan=mode==='pick'?null:hooks.preview(d);
@@ -193,7 +194,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         ghost={target,lots:objects,danger:!!issue,showModel:!!plan&&mode!=='remove'&&!(mode==='undo'&&price<0)};
     }
     return {
-        pick,hide,active:()=>opened,ghost:()=>ghost,
+        pick,hide,retry(){if(hint.dataset.issue==='busy')refresh(true)},active:()=>opened,ghost:()=>ghost,
         update(show:boolean,selected:number,language:'id'|'en',canOpen:boolean){
             id=selected;lang=language;index=lang==='id'?0:1;
             launch.hidden=!canOpen;launch.textContent=label[lang].open;launch.disabled=busy;
