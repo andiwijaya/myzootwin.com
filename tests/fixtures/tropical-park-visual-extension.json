@@ -66,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "01d5827a0e3091545b3bc096639e32bc8b02db971572d2d0fc2e5c6ff86e2b47",
-      "moduleDigest": "9f9489489e820bccbe87880826a4becdb50e3098f46345b7da5f33dc82f589b9",
-      "assetsDigest": "23fb591be47a79eb75769e18499a79eb3574ed8067e2a413aeadec500d36ed52",
+      "sha256": "63f4d28d13366cfed8627b980e88985da73681a007738a8887e52e278ae050e3",
+      "moduleDigest": "4be66e07dc31fc1708ab335c78dcaf0323d340c002078d8471eeeb20d6746596",
+      "assetsDigest": "d319f58c1c82da22dcdf14e05e4c4eb005c7b3edbf9093ae3a17cd1eb349993e",
       "sites": [
         "Scene",
         "Group",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Refresh cached street models after editor commits and legacy path changes using the joint network snapshot. Other renderer sources and masking behaviour remain unchanged."
+      "review": "Supply actual clock, motion preference, sky state and render policy to the park effect layer only while the world is visible."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -250,6 +250,32 @@
       "review": "Staggered braking and a bounded eight-instance fruit burst allocated only after consumption."
     },
     {
+      "path": "src/game/render3d/park-garden-art.ts",
+      "sha256": "118d74492f453def8ed1979c8af868f4589d05fe41262ddbcbb5098ea75cad7f",
+      "moduleDigest": "932e196cce47687c9359d03fee2ef1bdd112609256409b63de71eefdfee377f5",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Twelve new low-poly landscape models, each composed around the paid footprint. Pergola vines were pulled inward after a boundary test."
+    },
+    {
+      "path": "src/game/render3d/park-garden-effects.ts",
+      "sha256": "f84eddd177f9b0c571d976d822cde391d2b9bb0f3acb0095bd980f0cf6d9b510",
+      "moduleDigest": "bd4be45efb7a55689a5a11d835a5ea67e01a0375a3fba534858a6ebc094e4c90",
+      "assetsDigest": "c161f603153a7bd271cb3badf5150fc85572ea5e4d4fbabb77f8cac6505c9183",
+      "sites": [
+        "Group",
+        "IcosahedronGeometry",
+        "Object3D",
+        "MeshBasicMaterial",
+        "MeshBasicMaterial",
+        "InstancedMesh",
+        "InstancedMesh"
+      ],
+      "predecessor": null,
+      "review": "Shared instanced lanterns and spray. The loop reads sky and simulation time, stops in reduced motion, reduces instance counts on low and releases both GPU buffers."
+    },
+    {
       "path": "src/game/render3d/park-landscape.ts",
       "sha256": "0c8f20c0828ac6b91e01f6d48b3e9d327d2e1f95fa280ef23fad5e56e1183815",
       "moduleDigest": "40cedc8785034ce593946aabfaf8ff581c0b1dbbd32d04a98698e3e6ae026837",
@@ -268,9 +294,9 @@
     },
     {
       "path": "src/game/render3d/park-objects.ts",
-      "sha256": "c97bad7bab814bb116dc79d27c70065c2addd6d5335b7af33465b9c1726895e2",
-      "moduleDigest": "b2313fadc92e4a538a5cd9046193f71c4915936fd2a8dfad7e78cbdf7af16e55",
-      "assetsDigest": "ba2c360d68f05008db94db4b07f8a06b78610f93752ba85ac9a95c6de7d35e37",
+      "sha256": "f4a518bba17fa93ca67d9f2801724b72e67e5da76e92dcb723ab24ce36b91dd0",
+      "moduleDigest": "d1d3298424b5d9f0827560648cafbc8f34e9caa50f70fefd094a0d4c96e78bf0",
+      "assetsDigest": "a0a0a2217cd6f2d64a578c2eb8cddce903bf77ecbab1420cd8aee6da762d0de4",
       "sites": [
         "BoxGeometry",
         "IcosahedronGeometry",
@@ -290,7 +316,7 @@
         null
       ],
       "predecessor": null,
-      "review": "Group the instanced streets by real connectivity, combine ghost sites with the committed path map for the preview and preserve shared resource lifetimes."
+      "review": "Dispatch decorative designs by catalogue key, instance each shape, sync the light and droplet lists on committed changes and dispose them with the park."
     },
     {
       "path": "src/game/render3d/park-road-art.ts",
@@ -303,6 +329,20 @@
       ],
       "predecessor": null,
       "review": "The road mesh derives ribbons, elbows and arm lengths from connected N/E/S/W cells. Locally authored river bed, timber planks and rope rail segments have no textures or external models."
+    },
+    {
+      "path": "src/game/render3d/park-sculpt.ts",
+      "sha256": "1a354ab5fb06a0e30403d10e037dc602dfb5666acf61ab94d03cf6d3d736cf63",
+      "moduleDigest": "a16585278c36a95b632677bca7896fe426f2999b82d1ce5d2f039556c82d4bdc",
+      "assetsDigest": "d1c8e86372cb3b16e05d6b44a8a44f31d95c19b339e0adf1a0f1aa2c72843767",
+      "sites": [
+        "BoxGeometry",
+        "IcosahedronGeometry",
+        "CylinderGeometry",
+        "CylinderGeometry"
+      ],
+      "predecessor": null,
+      "review": "Original multicolour box, crown, leaf and beam helpers. Every source is consumed by Batch and only the final shared geometry survives."
     },
     {
       "path": "src/game/render3d/placement-preview.ts",

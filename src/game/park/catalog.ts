@@ -20,6 +20,18 @@ export const catalog={
     bridge:design('Jembatan kayu','Timber bridge','path',12),
     rope:design('Jembatan gantung','Suspension bridge','path',18),
     border:design('Bedeng bunga','Flower bed','garden',6,2),
+    palm:design('Palem kipas','Fan palm','garden',10),
+    tree:design('Pohon hujan','Rain tree','garden',14,2,2),
+    bush:design('Puring','Croton','garden',4),
+    rocks:design('Batu sungai','River stones','garden',4),
+    waterfall:design('Air terjun','Waterfall','garden',24,2,2),
+    fountain:design('Air mancur teratai','Lotus fountain','garden',22,2,2),
+    statue:design('Patung gajah','Elephant sculpture','garden',18),
+    arch:design('Gerbang kanopi','Canopy arch','garden',19,2),
+    sign:design('Papan arah','Trail sign','garden',5),
+    lantern:design('Lampu rotan','Rattan lantern','garden',7),
+    gazebo:design('Gazebo','Gazebo','garden',20,2,2),
+    pergola:design('Pergola','Pergola','garden',18,2,2),
     bench:design('Bangku','Bench','facility',10)
 } satisfies Record<string,Design>;
 export type Kind=keyof typeof catalog;

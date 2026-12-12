@@ -1,3 +1,5 @@
+import { gardenModel } from './park-garden-art.ts';
+import { gardenLights } from './park-garden-effects.ts';
 import { roadModel,crossing } from './park-road-art.ts';
 import { pathMask,type Network } from '../park/paths.ts';
 import {street,tag} from '../park/catalog.ts';
@@ -31,6 +33,7 @@ export function pickLand(point:{x:number;y:number},canvas:HTMLCanvasElement,came
 export function parkModel(kind:Kind,mask=10){
     if(street(kind))return roadModel(kind,mask);
     if(kind==='bridge'||kind==='rope'||kind==='river')return crossing(kind);
+    if(catalog[kind].family==='garden'&&kind!=='border')return gardenModel(kind);
     const b=new Batch();
     const box=(color:string,x:number,y:number,z:number,w:number,h:number,d:number,yaw=0)=>
         b.add(new BoxGeometry(1,1,1),color,[x,y,z],[w,h,d],yaw);
@@ -68,7 +71,8 @@ export function parkModel(kind:Kind,mask=10){
  * Ghost plates are independent of the world mesh and never become scenery. */
 export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'paths'|'sites'>){
     const group=new Group(),built=new Group(),preview=new Group();
-    group.name='Park furniture';group.add(built,preview);
+    const gardens=gardenLights(map);
+    group.name='Park furniture';group.add(built,preview,gardens.group);
     const material=new MeshLambertMaterial({vertexColors:true});
     const pending=new MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.74,depthWrite:false});
     const legal=new MeshBasicMaterial({color:'#4be4bc',transparent:true,opacity:.68,depthWrite:false});
@@ -126,12 +130,12 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
         preview.add(mesh);
     }
     return {
-        group,
+        group,animate:gardens.animate,
         sync(version:number|string,read:()=>Lot[],ghost:ParkGhost|null){
             if(version!==revision){
                 revision=version;clear(built);
                 const lots=read();net=lots.length?roads?.():undefined;
-                modelsFor(built,lots,false);
+                modelsFor(built,lots,false);gardens.reset(lots);
             }
             if(ghost===last)return;
             last=ghost;clear(preview);
@@ -142,7 +146,7 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
             if(showModel&&lots.length)modelsFor(preview,lots,true);
         },
         dispose(){
-            clear(built);clear(preview);group.clear();plate.dispose();
+            gardens.dispose();clear(built);clear(preview);group.clear();plate.dispose();
             for(const model of models.values())model.dispose();
             models.clear();
             for(const paint of [material,pending,legal,error,access])paint.dispose();

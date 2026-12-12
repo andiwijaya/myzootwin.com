@@ -47,11 +47,11 @@ const label={
     id:{garden:'Dekorasi',facility:'Fasilitas',path:'Jalan',open:'Rancang di sini',close:'Lihat lahan',
         link:'Sambung gerbang',cost:'Bayar',refund:'Kembali',aim:'Pusatkan',turn:'Putar',coord:'Petak',
         confirm:'Terapkan',done:'Tersimpan',start:'Pilih titik awal.',end:'Pilih titik akhir.',saving:'Menyimpan…',
-        facing:['Selatan','Barat','Utara','Timur'],select:'Pilih atau ketuk objek untuk mengubahnya.',items:'objek'},
+        facing:['Selatan','Barat','Utara','Timur'],decoration:'Dekorasi visual. Tidak melayani tamu.',select:'Pilih atau ketuk objek untuk mengubahnya.',items:'objek'},
     en:{garden:'Decor',facility:'Facility',path:'Path',open:'Design here',close:'View plots',
         link:'Connect gate',cost:'Cost',refund:'Refund',aim:'Centre',turn:'Turn',coord:'Tile',
         confirm:'Apply',done:'Saved',start:'Pick the first tile.',end:'Choose the end tile.',saving:'Saving…',
-        facing:['South','West','North','East'],select:'Select or tap an object to change it.',items:'items'}
+        facing:['South','West','North','East'],decoration:'Scenery only. No guest service.',select:'Select or tap an object to change it.',items:'items'}
 };
 
 export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditUI,keys:AbortController,back:()=>void){
@@ -86,7 +86,12 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         mode='pick';source=undefined;target={x:-1,z:7};change();hooks.frame(target);
     });
     const choice=el(editor,'select');choice.dataset.parkKind='';
-    for(const k of kinds)el(choice,'option').value=k;
+    const categories=new Map<string,HTMLOptGroupElement>();
+    for(const k of kinds){
+        const family=catalog[k].family;
+        if(!categories.has(family))categories.set(family,el(choice,'optgroup'));
+        el(categories.get(family)!,'option').value=k;
+    }
     choice.addEventListener('change',()=>{
         kind=choice.value as Kind;source=undefined;turn=0;mode='place';anchor=null;change();
     },events);
@@ -159,6 +164,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         body.hidden=true;editor.hidden=false;
         done.textContent=c.close;link.textContent=c.link;link.hidden=!view.owned.includes(1)||lots.some(l=>l.x===-1&&l.z===7&&catalog[l.kind].family==='path');
         choice.setAttribute('aria-label',c.select);
+        for(const family of ['garden','facility','path'] as const)categories.get(family)!.label=c[family];
         for(const option of choice.options){
             const spec=catalog[option.value as Kind];
             option.textContent=c[spec.family]+' · '+spec[lang]+' · '+spec.price+' ZC';
@@ -184,7 +190,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         const saving=busy;
         const problem=issue??blocked;
         const message=saving?c.saving:status==='ok'?c.done:status?issues[status][index]:problem?issues[problem][index]:
-            mode==='sweep'?(anchor?c.end:c.start):c.select;
+            mode==='sweep'?(anchor?c.end:c.start):catalog[kind].family==='garden'?c.decoration:c.select;
         hint.textContent=message;
         hint.dataset.issue=issue??'';
         const price=plan?.price??0;

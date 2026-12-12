@@ -613,6 +613,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     if(!visibleKind||visibleKind==='macaw-aviary')restKit?.update(simulationTimeMs,simulation.perchView().exploring,policy.reducedMotion);
     if(visitorsDirty&&visitors){const v=simulation.visitorSnapshot();visitors.sync(v.visitors,v.width,v.height,v.tick,v.gate);visitorsDirty=false;announceVisitors();}
     const remainder=frame.accumulatorMs;
+    if(worldLayer.visible)furniture?.animate(simulationTimeMs+remainder,sky.night,policy.reducedMotion,policy.low);
     // Hidden rigs keep receiving authoritative tick snapshots; pose only the visible habitat.
     // Time-based poses and interpolation catch up immediately when that habitat is shown.
     if(!visibleKind)visitors?.update(remainder/100,simulationTimeMs+remainder,policy.reducedMotion);
