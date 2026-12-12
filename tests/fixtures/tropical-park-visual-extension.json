@@ -2,10 +2,24 @@
   "base": "2ae3371b71228c58765919dbaf1feeb392b36a08",
   "modules": [
     {
+      "path": "src/game/render3d/contact-shade.ts",
+      "sha256": "4660ec30eff7097462bf9fafc6de0d2e70bee85ed54a9c119192d6948453f14f",
+      "moduleDigest": "02b9e651fc273f822fced89ae0c771017c1fa323275912b075b05333d90fbc4f",
+      "assetsDigest": "22b6e451a415e90f66b15dd3ec244470d96d053e95327906e690db96960c8f4c",
+      "sites": [
+        "BufferGeometry",
+        "MeshBasicMaterial",
+        "InstancedMesh",
+        null
+      ],
+      "predecessor": null,
+      "review": "Retained instance pool for body and foot shadows. No picking or gameplay tags."
+    },
+    {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "11dd98b31ad185b0dd5c75d39bfd8ecdd12b50e3028302510fb0af96fb215591",
-      "moduleDigest": "a0100870fa434fbc7dedb273d00877d7f30519a73e93e82d4a4600921821c74f",
-      "assetsDigest": "fadfcb4ae940e56b392602f269a7e277778965d994fd47d232c4dc8b5766be01",
+      "sha256": "3195a6c2eae24331e8d69b3081cd46666f009c0c74a1d86e67a8ed03d623880c",
+      "moduleDigest": "01f0e4d740fa75dfc7f5b01009f9de8383dcc044d5f6a4daff2332674ca854aa",
+      "assetsDigest": "7d1c2b89fa8b8e49cbb57fa810cd6addf71208fd10fde17d7524014bf4cc9335",
       "sites": [
         "Scene",
         "Group",
@@ -13,13 +27,47 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Publish paired placement, care state and map status. Same scene and resource ownership."
+      "review": "Connect the retained beds, contact layer, sight lines, arrival and consumption cues to the existing scene and clock."
+    },
+    {
+      "path": "src/game/render3d/garden.ts",
+      "sha256": "487ea07c112e11aade71aef0842c30c86c947608b890a6fa722ac3a0ce6b933a",
+      "moduleDigest": "d1e2f71ccf30d0f3c0d52eed9be21586a9a3c73906f2747bffd398d63da5f360",
+      "assetsDigest": "044f023968d382274ad88280b15f652a2ce209df374da195c5fb59510421fb6e",
+      "sites": [
+        "BufferGeometry"
+      ],
+      "predecessor": null,
+      "review": "Original gradient surface, boulders, folded leaves, grass, wooden stems and boards in unindexed static batches."
+    },
+    {
+      "path": "src/game/render3d/habitat-focus.ts",
+      "sha256": "4929b90c7bc2d7bf8ed6b02ad61fc283b2005fa43dfbcadc1877efa6613a8a04",
+      "moduleDigest": "b435d908db59a852582c57d86488bcba2da1f5b907a28892c0dc4cb3c4cc90b3",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "f1da3e4c07b646440b212af412228acc012a124a506939a1e3d7abb05e154cce",
+      "review": "Context-only lawn and real path layers, with existing cell containment and picker scope unchanged."
+    },
+    {
+      "path": "src/game/render3d/habitat-landscape.ts",
+      "sha256": "752946689942f3e55714e9ec8cd87a7c4a197f9b1a42850ca971f68c7e0e9e48",
+      "moduleDigest": "32a8dcc13bf608dd82fdf4687cd6ceceebb9d4e9b6d2274fc411ff89f5c35d0a",
+      "assetsDigest": "ae2bc0145eb65763013ccb51323e4e3521b2360a15c73d0cfbac89d306277799",
+      "sites": [
+        "Group",
+        "MeshStandardMaterial",
+        "Mesh",
+        null
+      ],
+      "predecessor": null,
+      "review": "Five distinct habitat gardens, exterior beds and waterside verge, separate from collision and tile ownership."
     },
     {
       "path": "src/game/render3d/macaw/autonomous-birds.ts",
-      "sha256": "75e7b5116a6ab785f1e8fe7bbf4ee739fba7b31fa732742e2146c9ed5f706eeb",
-      "moduleDigest": "cdb352a022714e8bba9d1293af9ea376d50dc8ecc0255b54de90da200681791a",
-      "assetsDigest": "40caea8a20a91da34502144f1c7114b87b74eced54e69ce495f4a25b37c758d6",
+      "sha256": "7b29aefff698b42de2ef77f663abe44694c7d5c225440471fc1cf7871af52e65",
+      "moduleDigest": "c1962dbe794bea72af4aa6463d0707f6fb70fe9583743805da5ed03b308f8e61",
+      "assetsDigest": "a724453a4efe51775d4aae5bba896fb11a9df890675a03995512481010c01b8a",
       "sites": [
         "Group",
         "CylinderGeometry",
@@ -29,7 +77,21 @@
         null
       ],
       "predecessor": "5ac95df120d1f37d3eab41aa949c1ba0fbd12fc372284a3bf3cbbeda121ca517",
-      "review": "Visible model count for the welcome state. The two landing-branch cylinders are unchanged."
+      "review": "Welcome motion, staggered fruit inspection and consumption burst bound to the original slot and perches. Tail counter-rotation preserves clearance during braking."
+    },
+    {
+      "path": "src/game/render3d/macaw/landing.ts",
+      "sha256": "6d4abe46ec6340703a6fe8fe931b8b558dbe5a0507770df8c3edb926b690e675",
+      "moduleDigest": "83f4c1e2fdfb2e380ac27a80709a6784a1042fb529e69b57b27e8db5fa44c601",
+      "assetsDigest": "4824a6e36afc90a33c5f5c78a33b152952f09952697e4dcfadfa00c802558ccf",
+      "sites": [
+        "InstancedMesh",
+        "IcosahedronGeometry",
+        "MeshStandardMaterial",
+        null
+      ],
+      "predecessor": null,
+      "review": "Staggered braking and a bounded eight-instance fruit burst allocated only after consumption."
     },
     {
       "path": "src/game/render3d/placement-preview.ts",
@@ -67,6 +129,15 @@
       ],
       "predecessor": "01c2e033e5dd0442b3d5268717e1fed109c4deeff8557bdefa2cacd552a9168a",
       "review": "Relay the new starter command and its confirmation result."
+    },
+    {
+      "path": "src/game/render3d/sightlines.ts",
+      "sha256": "d1d3b39e4733c640f1b8cca36c35fc776ae78ad37326e665e45545ab40e70ddc",
+      "moduleDigest": "f6f774d9db7c10982b7570df80c3b64a535e45a20177b0abfe17997be3be7e28",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Occlusion feathering on foreground fragments along actual resident lines of sight. Restore at edit, exit and disposal."
     }
   ]
 }

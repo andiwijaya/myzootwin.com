@@ -81,15 +81,19 @@ export function createHabitatRenderMask() {
     material.clipIntersection = false;
     material.needsUpdate = true;
   }
-  function apply(root: Object3D, catalog: SceneCatalog, world: RuntimeWorld, hidden: (Object3D | undefined)[]) {
+  function apply(root: Object3D, catalog: SceneCatalog, world: RuntimeWorld, hidden: (Object3D | undefined)[], context: (Object3D | undefined)[] = []) {
     if (!home) return;
+    // Keep the real lawn, stream and path batches for orientation. These meshes
+    // remain subject to the original cell and identity filters for picking.
+    const landmark=(object:Object3D)=>object.parent!==null&&context.includes(object.parent);
     for (const object of hidden) if (object) hide(object);
     for (const batch of catalog.batches) {
       // Mixed terrain batches are cut by planes; a wholly unrelated owned mesh need not be submitted.
-      if (batch.ranges.length && batch.ranges.every(r => r.id !== null && !belongs(catalog.identities.get(r.id) ?? null,world))) hide(batch.mesh);
+      if (!landmark(batch.mesh) && batch.ranges.length && batch.ranges.every(r => r.id !== null && !belongs(catalog.identities.get(r.id) ?? null,world))) hide(batch.mesh);
     }
     // Hidden habitat branches are skipped by the renderer and shadow pass.
     root.traverseVisible(object => {
+      if(landmark(object))return;
       const renderable = object as Object3D & {material?: Material | Material[]; customDepthMaterial?: Material};
       if (Array.isArray(renderable.material)) renderable.material.forEach(clip);
       else if (renderable.material) clip(renderable.material);
