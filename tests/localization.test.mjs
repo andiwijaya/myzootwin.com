@@ -24,6 +24,8 @@ const dictionarySizes = {
   'lion-panel.ts': [21],
   'mission-panel.ts': [19],
   'onboarding-panel.ts': [38],
+  'park-editor.ts': [19],
+  'park-panel.ts': [21],
   'priority-dock.ts': [26],
   'recovery-panel.ts': [18],
   'restart-panel.ts': [15],

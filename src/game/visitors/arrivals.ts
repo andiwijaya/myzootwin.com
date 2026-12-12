@@ -41,7 +41,12 @@ export function stepArrivals(s:RuntimeState,allow?:(s:RuntimeState,next:Point)=>
  f.cooldownTicks=Math.min(f.cooldownTicks,attraction.intervalTicks);
  if(f.cooldownTicks>0)f.cooldownTicks--;
  if(f.cooldownTicks>0||s.visitors.length>=ARRIVAL_RULES.capacity)return viewed;
- if(target&&s.visitors.some(v=>ownsCorridor(v)&&crossesDoor(s.world.gate,v.position)))return viewed;
+ // Legacy V1–V5 playback has one whole-route owner. Its admission times
+ // also determine when a zero-balance keeper can buy water. Preserve those
+ // saved timelines until migration. Every V6 slot uses the local door.
+ if(target&&s.visitors.some(v=>ownsCorridor(v)&&(s.park
+    ?crossesDoor(s.world.gate,v.position)
+    :v.position.z>s.world.gate.z-VISIT_RULES.footprint)))return viewed;
  if(s.park?.flow?.guests.some(v=>v.next&&v.phase==='approach'&&v.at.x===s.world.gate.x&&v.at.z===s.world.gate.z))return viewed;
  const used=new Set(s.visitors.flatMap(v=>v.arrival&&!ownsCorridor(v)?[v.arrival.slot]:[]));
  const slots=target?(s.visitors.some(ownsCorridor)?[0,2]:[1,0,2]):[0,1,2];
