@@ -1,6 +1,7 @@
+import {railDesigner} from './park-rail-design.ts';
 import type {ParkUI} from './park-panel.ts';
 import type {RailDraft,RailQuote} from '../game/park/rail-editor.ts';
-import {alignment,circuit,stopNames,type Route} from '../game/park/railway.ts';
+import {alignment,circuit,forestLoop,stopNames,type Route} from '../game/park/railway.ts';
 import {railLine,stopAt,nextStation,journey,SEATS,TARIFF,UPKEEP,INSPECTION,REPAIRS,liveries,themes} from '../game/park/train.ts';
 import {departure} from '../game/park/transit-view.ts';
 import type {VisitView} from '../game/park/guests.ts';
@@ -41,10 +42,13 @@ function add<K extends keyof HTMLElementTagNameMap>(parent:HTMLElement,tag:K){
 export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
     const panel=add(host,'details'),head=add(panel,'summary'),body=add(panel,'div');
     panel.dataset.parkTrain='';
-    const guide=add(body,'p'),select=add(body,'select'),routes=[add(select,'option'),add(select,'option')];
+    const guide=add(body,'p'),select=add(body,'select'),routes=Array.from({length:5},()=>add(select,'option'));
     select.dataset.trainRoute='';routes.forEach((r,i)=>r.value=String(i));
     const chart=add(body,'canvas');
     chart.width=416;chart.height=196;chart.setAttribute('role','img');
+    const editor=railDesigner(body,signal,()=>route,r=>{
+        chosen=true;route=r;select.value='4';message=last=stamp='';refresh();
+    },()=>h.train()?.route??null);
     const quote=add(body,'p'),tools=add(body,'div'),response=add(body,'p');
     tools.className='park-tools';response.setAttribute('role','status');response.dataset.railResult='';
     const live=add(body,'section'),schedule=add(live,'strong'),passengers=add(live,'p');
@@ -106,16 +110,28 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
         const pen=chart.getContext('2d'),a=alignment(route);
         if(!pen)return;
         pen.fillStyle='#e5efcf';pen.fillRect(0,0,chart.width,chart.height);
-        if(!a.ok)return;
-        const {steps,stops}=a.line;
+        const {steps,stops}=a.ok?a.line:{steps:route.nodes.map(v=>({x:v.x+.5,z:v.z+.5})),stops:[]};
         const x=Math.min(...steps.map(p=>p.x)),z=Math.min(...steps.map(p=>p.z));
         const w=Math.max(...steps.map(p=>p.x))-x,d=Math.max(...steps.map(p=>p.z))-z;
-        const scale=Math.min((chart.width-62)/w,(chart.height-46)/d);
+        const scale=Math.min((chart.width-62)/Math.max(w,1),(chart.height-46)/Math.max(d,1));
         const X=(u:number)=>(u-x-w/2)*scale+chart.width/2,Z=(v:number)=>(v-z-d/2)*scale+chart.height/2;
         pen.lineJoin='round';pen.beginPath();
         for(const p of steps)pen.lineTo(X(p.x),Z(p.z));
-        pen.closePath();pen.lineWidth=9;pen.strokeStyle='#325849';pen.stroke();
+        pen.closePath();pen.lineWidth=9;pen.strokeStyle=a.ok?'#325849':'#a03f31';pen.stroke();
         pen.lineWidth=3;pen.setLineDash([6,5]);pen.strokeStyle='#ffefb4';pen.stroke();pen.setLineDash([]);
+        route.nodes.forEach((node,i)=>{
+            const p=route.nodes[(i+1)%route.nodes.length];
+            if(a.ok&&node.span){
+                pen.beginPath();pen.setLineDash(node.span===1?[]:[8,4]);
+                pen.moveTo(X(.5+.66*node.x+.34*p.x),Z(.5+.66*node.z+.34*p.z));
+                pen.lineTo(X(.5+.34*node.x+.66*p.x),Z(.5+.34*node.z+.66*p.z));
+                pen.strokeStyle=node.span===1?'#2678bd':'#5e3a2e';pen.lineWidth=10;pen.stroke();pen.setLineDash([]);
+            }
+            if(select.value==='4'||!a.ok){
+                pen.fillStyle='#42271b';pen.font='bold 16px system-ui';pen.textAlign='center';
+                pen.fillText(String.fromCharCode(65+i),X(.5+node.x),Z(.5+node.z)+4);
+            }
+        });
         stops.forEach(({at},i)=>{
             const u=X(at.x+.5),v=Z(at.z+.5);
             pen.fillStyle='#ad462b';pen.beginPath();pen.arc(u,v,15,0,Math.PI*2);pen.fill();
@@ -131,9 +147,11 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
         if(!panel.open)return;
         if(!chosen&&t?.route){
             chosen=true;route=t.route;
-            select.value=JSON.stringify(route)===JSON.stringify(circuit(true))?'1':'0';
+            const choice=[circuit(false),circuit(true),{...circuit(true),third:true},forestLoop()].findIndex(r=>JSON.stringify(r)===JSON.stringify(route));
+            select.value=String(choice<0?4:choice);
         }
         const v=h.view(),blocked=busy||!!h.blocked();
+        editor.refresh(lang);
         const key=[lang,v.operation,v.command,v.balance,v.reserve,select.value,t?.run,t?.fault,t?.wear,blocked].join('/');
         if(key!==stamp){
             stamp=key;
@@ -141,11 +159,16 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
                 'Link 1 Gate and 2 Savanna on B1. Build access, install the train, then start service.'));
             select.setAttribute('aria-label',label('Pilih lintasan','Choose a circuit'));
             write(routes[0],label('Lingkar pendek','Short circuit'));write(routes[1],label('Lingkar panjang','Long circuit'));
+            write(routes[2],label('Rimba · Tiga stasiun · Lv 19','Forest · Three stations · Lv 19'));
+            write(routes[3],label('B1 + C1 · Jembatan dan terowongan · Lv 23','B1 + C1 · Bridge and tunnel · Lv 23'));
+            write(routes[4],label('Rancangan sendiri','Custom circuit'));
             chart.setAttribute('aria-label',label('Rencana rel dan nomor peron','Track plan and platform numbers'));
             build=h.railQuote({rail:'build',route});roads=h.railQuote({rail:'roads',route});
             const issue=build.reason==='road'?roads.reason??build.reason:build.reason;
             const cost=(n:number)=>(n<0?label('Refund ','Refund '):'')+Math.abs(n)+' ZC';
-            write(quote,issue?translate(issue):label('Siap dibangun.','Ready to build.'));
+            const level=route.nodes.some(n=>n.span)?23:route.third?19:9;
+            write(quote,issue==='level'&&level>9?label('Perlu level ','Requires level ')+level:
+                issue?translate(issue):label('Siap dibangun.','Ready to build.'));
             write(connect,label('Akses ','Access ')+roads.roads+label(' petak · ',' tiles · ')+cost(roads.price));
             write(buildTrack,(t?.route?label('Ganti rel','Replace track'):label('Bangun kereta','Build railway'))+' · '+cost(build.price));
             connect.hidden=roads.reason==='unchanged'||!!t?.route&&roads.reason==='busy';
@@ -171,7 +194,7 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
             t.fault?translate('mechanic'):!moving?label('Layanan tutup','Service closed'):
             here>=0?stationName(here)+label(' · berangkat ',' · leaves in ')+sec(t.left):
             label('Tiba di ','Arriving at ')+stationName(next)+' · '+sec(journey(line,t.step,next));
-        write(schedule,info);
+        write(schedule,info+label(' · Ruas ',' · Block ')+String.fromCharCode(65+line.steps[t.step].block));
         write(passengers,label('Kursi tersisa ','Seats left ')+(SEATS-aboard.length)+'/'+SEATS+' · '+TARIFF+' ZC'+
             (aboard.length?' · '+aboard.map(a=>'#'+a.serial+' → '+((a.trip?.seat??0)+1)).join('  '):''));
         write(start,label('Berangkat','Start service'));start.hidden=moving;
@@ -205,7 +228,12 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
         overhaul.disabled=blocked||moving||!t.wear&&!t.fault;
         emergency.disabled=blocked||t.run!=='open';remove.disabled=blocked||moving;
     }
-    select.addEventListener('change',()=>{chosen=true;route=circuit(select.value==='1');message=last=stamp='';refresh()},{signal});
+    select.addEventListener('change',()=>{
+        chosen=true;
+        const plans=[circuit(false),circuit(true),{...circuit(true),third:true},forestLoop()];
+        route=plans[Number(select.value)]??structuredClone(route);
+        message=last=stamp='';editor.reset(select.value==='4');refresh();
+    },{signal});
     panel.addEventListener('toggle',()=>{if(!panel.open)camera(false);else{last=stamp='';refresh()}},{signal});
     document.addEventListener('keydown',ev=>{
         if(inCab&&ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();camera(false);enter.focus({preventScroll:true})}

@@ -18,6 +18,11 @@ export function circuit(large:boolean):Route{
     const west=large?-20:-14,south=large?24:22;
     return {nodes:[corner(west,11),corner(-3,11),corner(-3,south),corner(west,south)],third:false};
 }
+/** A two-parcel example of an independent outer extension. The south
+ * trestle and the planted tunnel are different physical blocks. */
+export function forestLoop():Route{
+    return {nodes:[corner(-13,11),corner(-3,11),corner(-3,24,1),corner(-29,24),corner(-29,5,-1),corner(-13,5)],third:true};
+}
 const validNode=(n:Corner)=>shape(n,'span,x,z')&&safe(n.x,-72,-1)&&safe(n.z,-78,25)&&safe(n.span,-1,1);
 const turn=(a:Point,b:Point)=>Math.atan2(b.x-a.x,b.z-a.z);
 const plus=(a:Point,b:Point,d:number)=>({x:a.x+b.x*d,z:a.z+b.z*d});

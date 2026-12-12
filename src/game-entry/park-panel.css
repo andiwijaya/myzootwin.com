@@ -160,3 +160,8 @@ section[data-play-entry][data-on-train] :is(.zoo-camera-toolbar,[data-zoo-pan-pa
 [data-park-train] .park-tools button {flex:1 1 auto}
 [data-park-train] [data-rail-schedule] {border-top:1px solid #d8b47b;padding-top:8px}
 [data-park-train] p:empty {display:none}
+
+[data-rail-design] {margin:.3rem 0;padding:0 7px;color:#52412b;border:1px solid #e1c38b;border-radius:8px}
+[data-rail-design] .rail-pos {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:6px 0}
+[data-rail-design] input[type=checkbox] {display:inline-block;width:22px;min-height:22px;height:22px;vertical-align:middle;margin:10px 8px 10px 0}
+[data-rail-design] summary {font-size:14px;line-height:1.4;padding-top:8px}

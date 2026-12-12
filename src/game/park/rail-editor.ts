@@ -1,8 +1,8 @@
 import type {Point,RuntimeState} from '../core/state.ts';
 import type {ParkRuntime} from '../persistence/save-v6.ts';
-import {blankLayout,catalog,LOT_LIMIT,safe,shape,SWEEP_LIMIT,tag,type Lot} from './catalog.ts';
+import {blankLayout,bridge,catalog,step,LOT_LIMIT,safe,shape,SWEEP_LIMIT,tag,type Lot} from './catalog.ts';
 import {invalidTerrain,network,reserved} from './paths.ts';
-import {landReserve} from './land.ts';
+import {landCell,landReserve} from './land.ts';
 import {transfer} from './accounts.ts';
 import {careerLevel} from './progress.ts';
 import {alignment,clearance,type Route,type Alignment,type RailProblem} from './railway.ts';
@@ -19,21 +19,47 @@ const failure=(reason:Problem,price=0):Proposal=>({reason,price});
 export function railLevel(route:Route){
     return route.nodes.some(node=>node.span!==0)?23:route.third?19:9;
 }
+/** The two original platforms share a spine at z=9. A third stop can sit
+ * beyond a freeform bend. Trace a path out from the door to the closest
+ * reachable sidewalk. Never lay a road across an at-grade track. */
 function approach(s:RuntimeState,line:Alignment):Proposal{
     const layout=s.park?.layout??blankLayout(),nav=network(s);
-    const access=new Map<string,Point>();
-    for(const stop of line.stops){
+    const access=new Map<string,Point>(),previous=railLine(s.park?.train);
+    function add(p:Point){if(!nav.parent.has(tag(p)))access.set(tag(p),p)}
+    for(const stop of line.stops.slice(0,2)){
         if(nav.parent.has(tag(stop.door)))continue;
-        for(let x=0;x>=stop.door.x;x--)access.set(x+',9',{x,z:9});
-        for(let z=10;z<=stop.door.z;z++)access.set(stop.door.x+','+z,{x:stop.door.x,z});
+        for(let x=0;x>=stop.door.x;x--)add({x,z:9});
+        for(let z=10;z<=stop.door.z;z++)add({x:stop.door.x,z});
     }
-    const paths=[...access.values()].filter(p=>!nav.paths.has(tag(p))).map((p,i):Lot=>({
+    const door=line.stops[2]?.door;
+    if(door&&!nav.parent.has(tag(door))){
+        const trackSpace=new Set([...line.cells,...(previous?.cells??[])].filter(([,v])=>!v.cross).map(([k])=>k));
+        const queue=[door],links=new Map<string,Point|null>([[tag(door),null]]);
+        let found=false;
+        for(let i=0;i<queue.length&&!found;i++){
+            const p=queue[i];
+            if(trackSpace.has(tag(p))||nav.sites.has(tag(p))||landCell(s,p)!=='free')continue;
+            for(const d of step){
+                const v={x:p.x+d.x,z:p.z+d.z},k=tag(v);
+                if(links.has(k))continue;
+                if(access.has(k)||nav.parent.has(k)&&!bridge(nav.sites.get(k)?.kind??'dirt')){
+                    for(let at:Point|null=p;at;at=links.get(tag(at))??null)add(at);
+                    found=true;break;
+                }
+                if(v.x>=0)continue;
+                links.set(k,p);queue.push(v);
+            }
+        }
+        if(!found)return failure('road');
+    }
+    const paths=[...access.values()].slice(0,SWEEP_LIMIT).map((p,i):Lot=>({
         ...p,kind:'dirt',id:layout.next+i,turn:0
     }));
     if(!paths.length)return failure('unchanged');
-    if(paths.length>SWEEP_LIMIT||paths.length+layout.lots.length>LOT_LIMIT||!safe(layout.next+paths.length))return failure('limit');
+    if(paths.length+layout.lots.length>LOT_LIMIT||!safe(layout.next+paths.length))return failure('limit');
     const price=paths.length*catalog.dirt.price,lots=[...layout.lots,...paths];
-    const reason=invalidTerrain(s,lots)??clearance(s,lots,line,network(s,lots).parent)??
+    const blocked=clearance(s,lots,line,network(s,lots).parent);
+    const reason=invalidTerrain(s,lots)??(blocked==='road'&&paths.length<access.size?null:blocked)??
         (reserved(s,paths)?'busy':null);
     return {price,reason,paths};
 }

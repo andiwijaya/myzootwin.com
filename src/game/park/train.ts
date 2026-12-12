@@ -147,7 +147,7 @@ export function validTrain(s:ZooSaveV5,p:ParkState){
         !t.seen.every(id=>s.world.habitats.some(h=>h.id===id)&&s.animals.some(a=>a.habitatId===id)))return false;
     if(t.route===null)return !t.open.length&&t.step===0&&t.left===0&&t.run==='closed'&&!guests.some(occupied);
     const line=railLine(t);
-    if(!line||!unlocked(s)||!p.layout||!safe(t.step,0,line.length-1)||!safe(t.left,0,DWELL)||
+    if(!line||!unlocked(s)||!p.layout||careerLevel(s)<(t.route.nodes.some(v=>v.span)?23:t.route.third?19:9)||!safe(t.step,0,line.length-1)||!safe(t.left,0,DWELL)||
         t.open.length!==line.stops.length||!t.open.every(v=>typeof v==='boolean')||
         t.run==='open'&&(t.fault||!t.open.some(Boolean))||
         (t.run==='closed'?t.left!==0||stopAt(line,t.step)<0:!!t.left!==(stopAt(line,t.step)>=0)))return false;
