@@ -1,3 +1,6 @@
+import {isRide,rides,type RideKind} from '../game/park/rides.ts';
+import type {RideView} from '../game/park/ride-operations.ts';
+import {ridePanel} from './park-rides.ts';
 import {isShop,termsFor,type ShopKind} from '../game/park/menu.ts';
 import type {MarketView,Suggested} from '../game/park/recommendation.ts';
 import type {ParkCommand} from '../game/park/operations.ts';
@@ -13,6 +16,8 @@ export interface EditUI {
     blocked():'paused'|'storage'|null;
     preview(d:Draft):Plan;
     lots():Lot[];
+    drive(id:number):RideView;
+    rideSite(k:RideKind,id:number):Draft|null;
     market(k:ShopKind):MarketView;
     recommend(k:ShopKind,id:number):Suggested;
     submit(q:ParkCommand):Promise<'ok'|Reason>;
@@ -20,6 +25,10 @@ export interface EditUI {
     redraw():void;
 }
 const issues:Record<Reason,[string,string]>={
+    noise:['Zona tenang. Jauhkan radius oranye dari lahan satwa.','Quiet area. Keep the orange buffer clear of wildlife.'],
+    shared:['Sediakan pintu tersendiri untuk tiap wahana.','Give each ride its own entrance.'],
+    returnPath:['Hubungkan jalan pulang di pintu seberang.','Connect the exit path at the far end.'],
+    serviceDue:['Servis sebelum bongkar agar nilai kembali penuh.','Service before removal for a full refund.'],
     invalid:['Pilihan tidak sah.','Invalid selection.'],
     bounds:['Di luar peta.','Outside the map.'],
     unowned:['Beli lahannya dulu.','Buy this land first.'],
@@ -105,7 +114,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
     const choice=el(editor,'select');choice.dataset.parkKind='';
     const categories=new Map<string,HTMLOptGroupElement>();
     for(const k of kinds){
-        const family=isShop(k)?'shops':catalog[k].family;
+        const family=isRide(k)?'rides':isShop(k)?'shops':catalog[k].family;
         if(!categories.has(family))categories.set(family,el(choice,'optgroup'));
         el(categories.get(family)!,'option').value=k;
     }
@@ -184,8 +193,27 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
             busy=false;refresh(true);hooks.redraw();
         }
     });
+    const drive=ridePanel(editor,hooks,keys.signal,async q=>{
+        if(!opened||busy||hooks.blocked())return;
+        busy=true;refresh(true);
+        try{
+            const result=await hooks.submit(q);
+            if(opened&&!keys.signal.aborted)status=result;
+        }finally{busy=false;refresh(true);hooks.redraw()}
+    },k=>{
+        if(!opened||busy)return false;
+        const spot=hooks.rideSite(k,id);
+        if(!spot)return false;
+        kind=k;turn=spot.turn;mode='place';anchor=null;source=undefined;
+        target={x:spot.x,z:spot.z};change();hooks.frame(target);
+        return true;
+    });
+    function fair(){
+        drive(kind,source,ghost?.lots[0],lang,mode==='place',busy);
+    }
     function business(){
         if(!opened||keys.signal.aborted)return;
+        fair();
         report(isShop(kind)?hooks.market(kind):null,lang,busy||!!hooks.blocked());
     }
     function selectAt(p:Point){
@@ -213,10 +241,11 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         done.textContent=c.close;link.textContent=c.link;link.hidden=!view.owned.includes(1)||lots.some(l=>l.x===-1&&l.z===7&&catalog[l.kind].family==='path');
         choice.setAttribute('aria-label',c.select);
         for(const family of ['garden','facility','path'] as const)categories.get(family)!.label=c[family];
+        categories.get('rides')!.label=lang==='id'?'Taman hiburan':'Amusement park';
         categories.get('shops')!.label=lang==='id'?'Makanan dan toko':'Food and shops';
         for(const option of choice.options){
             const k=option.value as Kind,spec=catalog[k];
-            option.textContent=(isShop(k)?'Lv '+termsFor[k].level:c[spec.family])+' · '+spec[lang]+' · '+spec.price+' ZC';
+            option.textContent=(isRide(k)?'Lv '+rides[k].level:isShop(k)?'Lv '+termsFor[k].level:c[spec.family])+' · '+spec[lang]+' · '+spec.price+' ZC';
         }
         choice.value=kind;
         const hours=source?.closed?['Buka kembali','Reopen']:actions.hours;
@@ -253,7 +282,8 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
             suggest.hidden=!shop.permitted||mode!=='place';
             if(!shop.permitted&&issue==='locked')hint.textContent=lock;
             else hint.textContent=message;
-        }else hint.textContent=message;
+        }else hint.textContent=issue==='locked'&&isRide(kind)?
+            (lang==='id'?'Terbuka di level ':'Unlocks at level ')+rides[kind].level:message;
         hint.dataset.issue=issue??'';
         const price=plan?.price??0;
         offer=plan?.quote??null;
@@ -263,6 +293,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         submit.disabled=saving||!offer||!!blocked;
         submit.textContent=(mode==='hours'?hours[index]:mode==='pick'?c.confirm:actions[mode][index])+' · '+(price<0?c.refund:c.cost)+' '+Math.abs(price)+' ZC';
         ghost={target,lots:objects,danger:!!issue,showModel:!!plan&&mode!=='remove'&&!(mode==='undo'&&price<0)};
+        fair();
     }
     return {
         pick,hide,business,retry(){if(hint.dataset.issue==='busy')refresh(true)},active:()=>opened,ghost:()=>ghost,

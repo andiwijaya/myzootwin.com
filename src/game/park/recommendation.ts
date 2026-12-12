@@ -1,3 +1,5 @@
+import {rides,type RideKind} from './rides.ts';
+import {returnDoor} from './ride-layout.ts';
 import type {RuntimeState,Point} from '../core/state.ts';
 import {economyView} from '../economy/spending.ts';
 import {catalog,footprint,front,tag} from './catalog.ts';
@@ -55,3 +57,21 @@ export function marketView(s:RuntimeState,kind:ShopKind){
 }
 export type MarketView=ReturnType<typeof marketView>;
 export type Suggested=ReturnType<typeof recommend>;
+
+export function findRideSite(s:RuntimeState,kind:RideKind,parcel:number){
+    if(!s.park?.parcels.includes(parcel)||careerLevel(s)<rides[kind].level)return null;
+    const nav=network(s);
+    for(const key of nav.parent.keys()){
+        const at=nav.paths.get(key)!;
+        if(parcelAt(at)!==parcel)continue;
+        for(const turn of [2,0,1,3]){
+            const off=front({id:1,x:0,z:0,turn,kind});
+            const l={id:1,x:at.x-off.x,z:at.z-off.z,turn,kind};
+            if(parcelAt(l)!==parcel||footprint(l).some(c=>!inLand(s.park!,c)||!parcelAt(c)||nav.sites.has(tag(c))))continue;
+            if(!nav.parent.has(tag(returnDoor(l))))continue;
+            const draft=brush(kind,l,turn);
+            if(!plan(s,draft).reason)return draft;
+        }
+    }
+    return null;
+}

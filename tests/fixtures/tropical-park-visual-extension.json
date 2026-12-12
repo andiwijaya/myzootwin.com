@@ -66,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "172073b84abbe673504595ee15c8e0b3ae226796c05b4914f09a38ae4fad065f",
-      "moduleDigest": "6ed52a2c71174dade9283199967c46b27db5923c54ac7b357a8d75b2faceef96",
-      "assetsDigest": "ecc4bd7afe7d663688a1e6e70f85c24c30bad1e4a5f3e82166061c657d4b0704",
+      "sha256": "cebe707bb18331c600a8c22a15cec81ecd70517a5f2dd299c5c2529fed4f58c8",
+      "moduleDigest": "8da2d13e19cf09cc2248afed31d71471b28c17ab0da5a01f36b42337e0acebc7",
+      "assetsDigest": "69ba732649c1f35e80980a49f1a33f760ae4a32b6924afa61b4adfa600eb91fe",
       "sites": [
         "Scene",
         "Group",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Connect passenger view, leave and departure bell events. Draw seasonal scenery around the rails in the park only. Preserve user orbit and restore input."
+      "review": "Reviewed dispatch and lifetime. Frame, map placement and inspection use a snapshot of ride state. The attraction renderer follows visibility, motion policy and world disposal."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -321,9 +321,9 @@
     },
     {
       "path": "src/game/render3d/park-objects.ts",
-      "sha256": "2819b71193307037e82e67bec0e2374833cd45d33530088609ab8a2f1f088701",
-      "moduleDigest": "6f1d642f0cf4cb33b0d9827b00c3d26ca1699405672414d02466c0157a6f5877",
-      "assetsDigest": "c956a04a386dd0ffbaec0362d92c58ac22689479b974e440ba2428b4c872958f",
+      "sha256": "8ec289aca99b82ed766526bd83c2e646cf949ee9e12f47c5cfb6f30220e6bcb7",
+      "moduleDigest": "1ee01a04ae89dd77afd2be5e87ed91831363923289cc99091e5d55ae713671e5",
+      "assetsDigest": "729708dcee002b16fd90a4afe186816ea9b05200c172f80012eff9ae468e0036",
       "sites": [
         "BoxGeometry",
         "IcosahedronGeometry",
@@ -336,6 +336,7 @@
         "MeshBasicMaterial",
         "MeshBasicMaterial",
         "MeshBasicMaterial",
+        "MeshBasicMaterial",
         "BoxGeometry",
         "Object3D",
         "InstancedMesh",
@@ -343,13 +344,13 @@
         null
       ],
       "predecessor": null,
-      "review": "Batches include the earned canopy variant in the model key. The same approved local geometry draws in the preview and the committed plot, sharing disposal."
+      "review": "Reviewed batches and disposal of the additional translucent noise plates and landing access markers. Ride platforms use cached static models."
     },
     {
       "path": "src/game/render3d/park-people.ts",
-      "sha256": "109b2348914a7ad5c20acc60f87f53a9c7e266c209df744d874eef997b85afca",
-      "moduleDigest": "aa5f85608803f72449be5131994c561f3b82033219f71669f9cb6e550adb2ffc",
-      "assetsDigest": "7d2e395b8e3c82ea2276bfe991799ec0e490ef24707543f1bbb1eb0d3dafcabc",
+      "sha256": "f034a80ec439d447f375b888e78b29616b6585de1bd34293c7cf5ba42f4b40db",
+      "moduleDigest": "9f274dae029743109f3ef2b46033fd48264628de65be92f54392b3c8fbafd72b",
+      "assetsDigest": "008669d9c831c4b8725edfe21bdd62d45f00ecb0b15dc51172b71db08ec2bef6",
       "sites": [
         "Group",
         "MeshLambertMaterial",
@@ -358,7 +359,7 @@
         "InstancedMesh"
       ],
       "predecessor": null,
-      "review": "Animate platform queues and seated, boarding and alighting visitors in the existing pooled rigs, including travel grade and scaled hip height."
+      "review": "Passenger positions, pitch, seated knees and arm poses use the current ride pivot and ticket. Stow souvenirs in motion and honour reduced motion."
     },
     {
       "path": "src/game/render3d/park-rail-garden.ts",
@@ -374,6 +375,40 @@
       ],
       "predecessor": null,
       "review": "A single optional patch of wild vegetation, pool, ferns and palms regenerates around clear player-owned sites and never obstructs buildable objects."
+    },
+    {
+      "path": "src/game/render3d/park-ride-cars.ts",
+      "sha256": "8f8af0cb27f764583cbe53c227a3ffc8d5cf80fa439759c8ffc15c9b3fb3f4bf",
+      "moduleDigest": "f2fa9d42b3805f002d2df2e170baa2c663fe3bb2f05334d4f51bb89284ed1fdb",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Reviewed custom moving props, ride seats, cabin and carriage models. Geometry comes from the existing sculpt helpers and is released with the instance cache."
+    },
+    {
+      "path": "src/game/render3d/park-ride-models.ts",
+      "sha256": "1360c6b63c7dc00dcdeae0bb065e45cef496a7698ae2faccc9f2fbf3135eb8dd",
+      "moduleDigest": "d3e85b2276f4996356897516a793a47e477aba1edc2c7bf30e99c3ae646a1320",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Reviewed newly drawn playground, low-poly timber structures, graded tracks, trestles, paths, cabins supports, splash attractions, foliage, canopies and trim. Static geometry shares the furniture cache."
+    },
+    {
+      "path": "src/game/render3d/park-rides.ts",
+      "sha256": "8b83c0d02ab55bcd0b55eaab9b1638db79c3128b6046950e361a761168084a3e",
+      "moduleDigest": "04bc798860def2aeda143ed803aba55e45e6eda5f3ec86a6055e3a32f4483774",
+      "assetsDigest": "e0d3812c7b34a25a49003bdf810491712a959661a3c0acbd424c662becac13a5",
+      "sites": [
+        "Group",
+        "MeshLambertMaterial",
+        "Object3D",
+        "Object3D",
+        "InstancedMesh",
+        null
+      ],
+      "predecessor": null,
+      "review": "Reviewed all InstancedMesh allocations, resizes and disposal, passenger anchors and rotation. Reuse geometry while the scene is mounted. No remote models or frame-driven economic state."
     },
     {
       "path": "src/game/render3d/park-road-art.ts",

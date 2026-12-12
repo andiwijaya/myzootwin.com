@@ -1,3 +1,6 @@
+import {railLine,REPAIRS} from './train.ts';
+import {rides} from './rides.ts';
+import {serviceRide} from './ride-operations.ts';
 import type {Point,RuntimeState} from '../core/state.ts';
 import type {ParkRuntime} from '../persistence/save-v6.ts';
 import {PRICES} from '../economy/prices.ts';
@@ -33,7 +36,7 @@ const machinery=new Set(['elephant-pond','lion-scent','lion-scratch','giraffe-en
 const green=new Set(['border','tree','bush','palm','pergola']);
 type Task={
     at:Point;subject:string;priority:number;gain:number;price:number;
-    type:'refill'|'stock'|'rest'|'guest';apply:()=>boolean;
+    type:'refill'|'service'|'stock'|'rest'|'guest';apply:()=>boolean;
 };
 function reachable(nav:Network,zone:number){
     if(zone===-1)return nav.parent.size>1;
@@ -72,6 +75,24 @@ function queue(s:RuntimeState,nav:Network,w:Worker){
                 if(r.kind==='food'||r.kind==='water')r.portions=[Math.ceil(r.capacity/2),Math.floor(r.capacity/2)];
                 return true;
             }});
+        }
+    }
+    if(k==='mechanic'){
+        const t=p.train,door=railLine(t)?.stops[0]?.door;
+        if(t?.fault&&t.run==='closed'&&door&&include(door)){
+            tasks.push({at:door,subject:'rail-repair',priority:-2,type:'service',price:REPAIRS,gain:1,
+                apply(){
+                    if(!t.fault||t.run!=='closed'||!transfer(s,'railcost',REPAIRS,t.repairs+1,false))return false;
+                    t.fault=false;t.wear=0;t.repairs++;return true;
+                }});
+        }
+        for(const u of p.fair?.units??[]){
+            if(!u.fault||u.left||u.returning)continue;
+            const lot=p.layout!.lots.find(l=>l.id===u.lot)!;
+            const at=front(lot);
+            if(!include(at))continue;
+            tasks.push({at,subject:'ride-'+u.kind,priority:-1,type:'service',price:rides[u.kind].service,
+                gain:1,apply:()=>u.fault&&serviceRide(s,u,false)});
         }
     }
     if(k==='vendor'||k==='manager'){
@@ -136,6 +157,7 @@ export function dispatch(s:RuntimeState){
         if(!transfer(s,'wages',wage,paymentCode(k),false))throw new Error('Invalid staff journal sequence');
         recordCost(r,s.tick,amount);
         claimed.add(task.subject);
+        if(task.type==='service')w.servicing=(w.servicing??0)+task.price;
         if(task.type==='refill')w.refills+=task.price;
         if(task.type==='stock')w.goods+=task.price;
         w.count++;w.gain+=task.gain;

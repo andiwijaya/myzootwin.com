@@ -1,3 +1,4 @@
+import {isRide,rides} from '../game/park/rides.ts';
 import {mountRail} from './park-train.ts';
 import type {Train,fieldNotes} from '../game/park/train.ts';
 import type {RailDraft,RailQuote} from '../game/park/rail-editor.ts';
@@ -133,11 +134,15 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
             });
         }
         const counts=view.usage.map(row=>catalog[row.kind][lang]+' × '+row.count+' (+'+row.gain+')');
+        const ride=actor?.trip?.mode;
+        const riding=isRide(ride)?rides[ride][lang]:null;
         const current=actor?('#'+actor.serial+' · '+(actor.phase==='approach'?(id?'Menuju habitat':'To the habitat'):
             actor.phase==='watch'?(id?'Mengamati satwa':'Watching wildlife'):
+            actor.phase==='transfer'&&riding?(id?'Menuju ':'To ')+riding:
+            actor.phase==='platform'&&riding?(id?'Antre ':'Waiting for ')+riding:
             actor.phase==='transfer'?(id?'Menuju peron':'Walking to platform'):
             actor.phase==='platform'?(id?'Menunggu kereta':'Waiting for train'):
-            actor.phase==='aboard'?(id?'Kursi ':'Seat ')+((actor.trip?.seat??0)+1)+' · '+(actor.trip?.price??0)+' ZC':
+            actor.phase==='aboard'?(riding?riding+' · ':'')+(id?'Kursi ':'Seat ')+((actor.trip?.seat??0)+1)+' · '+(actor.trip?.price??0)+' ZC':
             actor.phase==='alight'?(id?'Turun':'Getting off'):
             actor.phase==='meet'?(id?'Titik kumpul':'Meeting point'):
             actor.phase==='line'?(id?'Mengantre':'In line'):

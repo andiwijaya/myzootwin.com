@@ -7,7 +7,7 @@ import {careerLevel} from './progress.ts';
 import {sameCell,shape,safe} from './catalog.ts';
 import {alignment,type Alignment,type Route} from './railway.ts';
 import {changeBay,goTo,WAIT_LIMIT,TOUR_LIMIT,type Book} from './traffic.ts';
-import {reserveTrip,PLATFORM,walkHome,board,unload,DISEMBARK,commuting,validFares} from './fares.ts';
+import {reserveTrip,PLATFORM,walkHome,board,unload,DISEMBARK,commuting} from './fares.ts';
 import {landReserve} from './land.ts';
 import {funds,transfer} from './accounts.ts';
 
@@ -136,7 +136,6 @@ export function handleTrip(s:RuntimeState,v:ParkGuest,nav:Network,book:Book){
 }
 export function validTrain(s:ZooSaveV5,p:ParkState){
     const t=p.train,fares=funds(p),guests=p.flow?.guests??[];
-    if(!validFares(s,p,t?.paid??0,(t?.paid??0)*TARIFF))return false;
     if(!t)return !Object.hasOwn(p,'train')&&!fares.railcost&&!guests.some(railGuest);
     if(!shape(t,'fault,left,name,open,paid,paint,repairs,route,run,seen,starts,step,theme,wear')||
         !validTitle(t.name)||!safe(t.paint,0,liveries.length-1)||!safe(t.theme,0,themes.length-1)||

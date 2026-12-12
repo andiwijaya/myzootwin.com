@@ -1,3 +1,6 @@
+import {isRide,rides} from '../park/rides.ts';
+import {returnDoor,noise,venue} from '../park/ride-layout.ts';
+import {rideModel} from './park-ride-models.ts';
 import {isShop} from '../park/menu.ts';
 import {marketModel} from './park-market-art.ts';
 import { amenityModel } from './park-amenity-art.ts';
@@ -35,6 +38,7 @@ export function pickLand(point:{x:number;y:number},canvas:HTMLCanvasElement,came
     if(hit)return sceneToCell(hit,map);
 }
 export function parkModel(kind:Kind,mask=10,covered=false){
+    if(isRide(kind))return rideModel(kind);
     if(isShop(kind))return marketModel(kind,covered);
     if(isAmenity(kind)&&kind!=='bench')return amenityModel(kind);
     if(street(kind))return roadModel(kind,mask);
@@ -83,6 +87,7 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
     const pending=new MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.74,depthWrite:false});
     const legal=new MeshBasicMaterial({color:'#4be4bc',transparent:true,opacity:.68,depthWrite:false});
     const error=new MeshBasicMaterial({color:'#e64c37',transparent:true,opacity:.75,depthWrite:false});
+    const sound=new MeshBasicMaterial({color:'#fd8738',transparent:true,opacity:.29,depthWrite:false});
     const access=new MeshBasicMaterial({color:'#ffe286',transparent:true,opacity:.82,depthWrite:false});
     const plate=new BoxGeometry(1,.026,1),models=new Map<string,BufferGeometry>();
     let net:Pick<Network,'gate'|'paths'|'sites'>|undefined;
@@ -149,14 +154,25 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
             if(!ghost)return;
             const {target,lots,danger,showModel}=ghost;
             plates(lots.length?lots.map(l=>({...l,...dimensions(l)})):[target],danger?error:legal);
-            plates(lots.filter(l=>catalog[l.kind].family==='facility').map(front),access);
+            const ring=new Map<string,Point>();
+            for(const l of lots.filter(venue)){
+                const {width,depth}=dimensions(l),r=rides[l.kind].noise;
+                for(let x=-r;x<width+r;x++)for(let z=-r;z<depth+r;z++){
+                    if(x>=0&&z>=0&&x<width&&z<depth)continue;
+                    const p={x:l.x+x,z:l.z+z};
+                    if(noise(l,p))ring.set(tag(p),p);
+                }
+            }
+            plates([...ring.values()],sound);
+            plates(lots.flatMap(l=>catalog[l.kind].family!=='facility'?[]:
+                venue(l)&&rides[l.kind].through?[front(l),returnDoor(l)]:[front(l)]),access);
             if(showModel&&lots.length)modelsFor(preview,lots,true);
         },
         dispose(){
             gardens.dispose();clear(built);clear(preview);group.clear();plate.dispose();
             for(const model of models.values())model.dispose();
             models.clear();
-            for(const paint of [material,pending,legal,error,access])paint.dispose();
+            for(const paint of [material,pending,legal,error,access,sound])paint.dispose();
         }
     };
 }

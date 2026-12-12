@@ -1,3 +1,6 @@
+import {ridePassenger} from './ride-motion.ts';
+import {isRide} from './rides.ts';
+import {requestRide,attendRide,stepRides} from './ride-service.ts';
 import {passenger} from './transit-view.ts';
 import {stepTrain,requestTrain,handleTrip} from './train.ts';
 import {commuting,PLATFORM,validTravel,type Trip} from './fares.ts';
@@ -50,7 +53,7 @@ function welcome(s:RuntimeState,p:ParkState,v:Visitor){
     const plans=joinParty(s,v.arrival.serial);
     // Trains bring a steadier stream of arrivals while in service.
     // The existing attraction, door checks and ticket limits still apply.
-    if(p.train?.run==='open')s.visitorFlow.cooldownTicks=Math.min(86,s.visitorFlow.cooldownTicks);
+    if(p.train?.run==='open'||p.fair?.units.some(u=>!u.fault&&!p.layout?.lots.find(l=>l.id===u.lot)?.closed))s.visitorFlow.cooldownTicks=Math.min(86,s.visitorFlow.cooldownTicks);
     if(profileFor(v.arrival.serial)==='family')s.visitorFlow.cooldownTicks=Math.min(8,s.visitorFlow.cooldownTicks);
     flow.entered++;
     flow.guests.push({
@@ -75,7 +78,8 @@ function departure(p:ParkState,v:Vitals):Reason{
     return open.some(l=>benefit(v,l.kind))?'full':'satisfied';
 }
 function afterVisit(s:RuntimeState,v:ParkGuest,reason:Reason){
-    if(!requestTrain(s,v))returnHome(s.park!,v,reason);
+    if(v.serial%3===0&&s.park?.train?.run==='open'&&requestTrain(s,v))return;
+    if(!requestRide(s,v)&&!requestTrain(s,v))returnHome(s.park!,v,reason);
 }
 function serve(s:RuntimeState,flow:Flow,v:ParkGuest,stand:Stand){
     if(++v.elapsed<amenities[stand.kind].duration)return;
@@ -108,11 +112,12 @@ export function stepParkVisits(s:RuntimeState):Viewed[]{
     if(fresh)welcome(s,p,fresh);
     const f=p.flow;
     if(!f?.guests.length){
+        if(p.fair?.units.length)stepRides(s,reservations([]));
         if(p.train?.route)stepTrain(s,reservations([]));
         return viewed;
     }
     const nav=network(s),book=reservations(f.guests);
-    stepTrain(s,book);
+    stepTrain(s,book);stepRides(s,book);
     const needTargets=f.guests.some(v=>v.phase==='watch'||v.phase==='approach');
     const targets=new Map(needTargets?visitTargetsForState(s).map(t=>[t.habitatId,t.cell]):[]);
     const done=new Set<number>();
@@ -123,6 +128,7 @@ export function stepParkVisits(s:RuntimeState):Viewed[]{
         const observing=v.phase==='watch'||v.phase==='approach';
         if(commuting(v)){
             if(v.next){advanceEdge(v,book);if(!v.next)footfall(p,v)}
+            else if(isRide(v.trip?.mode))attendRide(s,v,nav,book);
             else handleTrip(s,v,nav,book);
             continue;
         }
@@ -280,7 +286,7 @@ export function visitView(s:RuntimeState){
         const served=v.phase==='serve'&&site;
         const {width,depth}=dest?dimensions(dest):{width:0,depth:0};
         const span=s.park?.layout?.lots.some(l=>bridge(l.kind)&&sameCell(v.at,l));
-        const travel=passenger(s,v);
+        const travel=ridePassenger(s,v)??passenger(s,v);
         return {
             serial:v.serial,id:guestId(v),phase:v.phase,score:v.score,animal:v.animal,
             ...(travel?{travel}:{}),...(v.trip?{trip:{...v.trip}}:{}),

@@ -83,6 +83,11 @@ export type Reason='refreshed'|'noService'|'satisfied'|'full'|'closed'|'expired'
 export const homeReasons:Reason[]=['refreshed','noService','satisfied','full','closed','expired','lost'];
 export function thought(v:ParkGuest,k: Amenity|undefined):[string,string]|readonly [string,string]{
     if(v.phase==='meet')return thoughts.family;
+    if(v.trip&&v.trip.mode!=='train'){
+        if(v.phase==='transfer')return ['Aku mau coba wahana!','Off to try a ride!'];
+        if(v.phase==='platform')return ['Aku menunggu giliran.','Waiting for my turn.'];
+        if(v.phase==='aboard')return ['Seru sekali!','What a ride!'];
+    }
     if(v.phase==='transfer')return ['Aku menuju stasiun.','Heading to the station.'];
     if(v.phase==='platform')return ['Aku menunggu kereta.','Waiting for the train.'];
     if(v.phase==='aboard')return ['Lihat savana dari kereta!','Look at the savanna from the train!'];

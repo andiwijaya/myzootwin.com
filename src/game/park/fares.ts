@@ -1,3 +1,4 @@
+import {rides,isRide,type RideKind} from './rides.ts';
 import type {Point,RuntimeState} from '../core/state.ts';
 import type {ParkState} from '../core/park-state.ts';
 import type {ZooSaveV5} from '../core/zebra-state.ts';
@@ -9,7 +10,7 @@ import {slotKey,type Book,MAX_PARK_GUESTS} from './traffic.ts';
 
 export const PLATFORM=60,COACH=70,EXIT_BAY=80;
 export const DISEMBARK=7;
-type Mode='train';
+type Mode='train'|RideKind;
 export interface Ticket {
     mode:Mode;place:number;number:number;seat:number;price:number;
 }
@@ -73,7 +74,7 @@ export function validTravel(v:ParkGuest,tick:number){
     if(!t)return !Object.hasOwn(v,'trip')&&!commuting(v)&&
         (v.lane<PLATFORM||v.phase==='home'&&v.lane<COACH);
     if(!shape(t,'mode,number,place,price,seat,since,slot')||!safe(t.since,v.paid+1,tick)||
-        !safe(t.place)||!safe(t.slot,0,COACH-PLATFORM-1)||!safe(t.number)||t.mode!=='train')return false;
+        !safe(t.place)||!safe(t.slot,0,COACH-PLATFORM-1)||!safe(t.number)||t.mode!=='train'&&!isRide(t.mode))return false;
     if(v.phase==='transfer'||v.phase==='platform'){
         return t.number===0&&t.price===0&&t.seat===-1&&
             (v.phase==='transfer'?v.lane<PLATFORM:v.lane===PLATFORM+t.slot&&!v.wait);
@@ -101,8 +102,16 @@ export function validFares(s:ZooSaveV5,p:ParkState,total:number,amount:number){
         if(!shape(r,'end,guest,mode,number,place,post,price,seat,tick,to')||
             !safe(r.number,n+1,f.count)||!safe(r.tick,tick,s.tick)||!safe(r.post,post+1,p.accounts?.serial??0)||
             !safe(r.guest,1,s.visitorFlow.nextSerial-1)||seen.has(r.guest)||!safe(r.end,0,s.tick)||
-            r.mode!=='train'||!safe(r.place,0,2)||!safe(r.seat,0,3)||r.price!==3||
-            (r.end?r.end<=r.tick||!safe(r.to,0,2):r.to!==-1))return false;
+            !r.end&&r.to!==-1)return false;
+        if(r.mode==='train'){
+            if(!safe(r.place,0,2)||!safe(r.seat,0,3)||r.price!==3||
+                r.end&&(r.end<=r.tick||!safe(r.to,0,2)||r.to===r.place))return false;
+        }else{
+            if(!isRide(r.mode)||!safe(r.place,1))return false;
+            const drive=rides[r.mode];
+            if(r.price!==drive.fare||!safe(r.seat,0,drive.seats-1)||
+                r.end&&(r.to!==r.place||r.end!==r.tick+drive.duration))return false;
+        }
         const arrival=admissions.get('arrival-'+r.guest);
         if(arrival===undefined?r.guest>s.economy.checkpoint.visitorThrough:arrival>=r.tick)return false;
         const e=retained.find(e=>e.id==='park-flow-'+r.post);

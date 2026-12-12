@@ -76,6 +76,8 @@ import { BufferGeometry, Group, OrthographicCamera, Scene, SRGBColorSpace, WebGL
 import { createParkObjects,pickLand,workFrame } from './park-objects.ts';
 import type { Reason } from '../park/planner.ts';
 import type { ParkCommand } from '../park/operations.ts';
+import {createRideMotion} from './park-rides.ts';
+import type {RideFrame} from '../park/ride-operations.ts';
 import {createParkTrain} from './park-train.ts';
 import {departureBell} from '../park/transit-view.ts';
 import type {Train} from '../park/train.ts';
@@ -318,6 +320,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   const simulation = createSimulation(options.stateStore?.read(),options.stateStore?.readEditor(),options.createClock);
   const parkEnabled='park' in simulation.snapshot();
   let lastBusyRetry=-1;
+  let midway:ReturnType<typeof createRideMotion>|undefined,attractions:RideFrame=[];
   let railway:ReturnType<typeof createParkTrain>|undefined,rolling:Train|null=null,windowSeat=false,trainTick=-1;
   let parkPeople:ReturnType<typeof createParkPeople>|undefined,parkVisitors:VisitView|undefined;
   let furniture:ReturnType<typeof createParkObjects>|undefined;
@@ -621,6 +624,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     if(!visibleKind||visibleKind==='macaw-aviary')restKit?.update(simulationTimeMs,simulation.perchView().exploring,policy.reducedMotion);
     if(visitorsDirty&&visitors){const v=simulation.visitorSnapshot();visitors.sync(v.visitors,v.width,v.height,v.tick,v.gate);if(parkEnabled){
         parkVisitors=simulation.parkVisitView();
+        attractions=simulation.parkRides();
         const next=simulation.parkTrain();
         if(next&&departureBell(rolling,next,frame.tick-trainTick)&&!document.hidden&&!frame.paused&&worldLayer.visible){
           host.dispatchEvent(new CustomEvent('scene-nature-signal',{bubbles:true,detail:{
@@ -631,6 +635,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       }
       visitorsDirty=false;announceVisitors();}
     const remainder=frame.accumulatorMs;
+    if(worldLayer.visible)midway?.update(attractions,remainder/100,policy.reducedMotion,parkPanel?.ghost());
     if(worldLayer.visible)railway?.update(rolling,remainder/100,rolling?.route?simulation.landView().operation:undefined,simulation.parkLots);
     if(parkVisitors){
       parkPanel?.visits(parkVisitors);
@@ -769,7 +774,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     safe(()=>birds?.dispose());safe(()=>visitors?.dispose());
     safe(()=>lighting?.dispose());
     if(gameRoot)delete gameRoot.dataset.onTrain;
-    safe(()=>railway?.dispose());safe(()=>parkPeople?.dispose());safe(()=>furniture?.dispose());safe(()=>parkPanel?.dispose());safe(()=>meadow?.dispose());
+    safe(()=>midway?.dispose());safe(()=>railway?.dispose());safe(()=>parkPeople?.dispose());safe(()=>furniture?.dispose());safe(()=>parkPanel?.dispose());safe(()=>meadow?.dispose());
     safe(()=>surroundings?.dispose());
     delete host.dataset.landscapeReady;delete host.dataset.residentDetail;
     delete host.dataset.birdModels;
@@ -851,7 +856,8 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       furniture=createParkObjects(initialWorld,simulation.parkRoads,simulation.parkCanopy);
       parkPeople=createParkPeople(initialWorld);
       railway=createParkTrain(initialWorld);
-      worldLayer.add(meadow.group,furniture.group,railway.group,parkPeople.group);
+      midway=createRideMotion(initialWorld);
+      worldLayer.add(meadow.group,furniture.group,railway.group,midway.group,parkPeople.group);
       if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
         viewport:host,train:simulation.parkTrain,railQuote:simulation.railQuote,sightings:simulation.trainNotes,
         ride(on){
@@ -862,6 +868,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
         },
         view:simulation.landView,blocked:landBlocked,buy:buyLand,
         lots:simulation.parkLots,preview:simulation.previewEdit,submit:commitParkEdit,
+        drive:simulation.driveView,rideSite:simulation.rideSite,
         market:simulation.parkMarket,recommend:simulation.shopSite,staff:simulation.parkStaff,
         frame(point){controls?.setHabitatView(workFrame(point,initialWorld));render()},
         redraw(){if(!disposed&&!lost)render()},

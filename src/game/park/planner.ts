@@ -1,3 +1,4 @@
+import {rideEdit,syncFair,venue,returnDoor} from './ride-layout.ts';
 import {railLine} from './train.ts';
 import {counter,eligible,syncMarket} from './market.ts';
 import {isBranch,MOVE_FEE,type Branch} from './menu.ts';
@@ -17,7 +18,7 @@ export const tools=['place','sweep','move','rotate','copy','remove','hours','und
 export type Tool=typeof tools[number];
 export interface Draft extends Point {tool:Tool;kind:Kind;source:number;turn:number;toX:number;toZ:number}
 export interface Quote {draft:Draft;command:number;operation:number;price:number}
-export type Reason=Block|'invalid'|'stale'|'limit'|'locked'|'missing'|'unchanged'|'funds'|'undo'|'paused'|'storage';
+export type Reason=Block|'invalid'|'stale'|'limit'|'locked'|'missing'|'unchanged'|'funds'|'undo'|'serviceDue'|'paused'|'storage';
 export type Plan={ghost:Lot[];price:number;reason:Reason|null;quote:Quote|null};
 export function brush(kind:Kind,p:Point,turn=0):Draft{
     return {tool:'place',kind,source:0,turn,x:p.x,z:p.z,toX:p.x,toZ:p.z};
@@ -117,6 +118,8 @@ function change(s:RuntimeState,d:Draft):Change|Failure{
     if(restore.some(l=>isBranch(l)&&!eligible(s,l.kind)))return failure('locked');
     if(!safe(next)||lots.length>LOT_LIMIT)return failure('limit');
     if(restore.some(l=>parcelAt(l)<0))return failure('bounds');
+    const restriction=rideEdit(s.park,taken,lots);
+    if(restriction)return failure(restriction);
     if(d.tool!=='hours'&&reserved(s,[...taken,...restore]))return failure('busy');
     const reason=invalidTerrain(s,lots);
     if(reason)return failure(reason);
@@ -140,11 +143,12 @@ export function prepareEdit(s:RuntimeState,q:Quote){
     if(result.price!==q.price)return fail('stale');
     const state=structuredClone(s) as ParkRuntime;
     state.park.layout=structuredClone(result.layout);
+    syncFair(state.park,result.layout.lots);
     syncMarket(state,result.layout.lots,result.moved);
     if(q.price!==0&&!transfer(state,result.moved?'moving':q.price>0?'construction':'resale',Math.abs(q.price),q.operation))return fail('funds');
     state.economy.nextCommand++;state.park.nextOperation++;
     return {ok:true,state} as const;
 }
 export function previewCells(items:Lot[]){
-    return items.flatMap(l=>[...footprint(l),...(catalog[l.kind].family==='facility'?[front(l)]:[])]);
+    return items.flatMap(l=>[...footprint(l),...(catalog[l.kind].family==='facility'?[front(l),...(venue(l)?[returnDoor(l)]:[])]:[])]);
 }

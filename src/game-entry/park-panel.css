@@ -165,3 +165,12 @@ section[data-play-entry][data-on-train] :is(.zoo-camera-toolbar,[data-zoo-pan-pa
 [data-rail-design] .rail-pos {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:6px 0}
 [data-rail-design] input[type=checkbox] {display:inline-block;width:22px;min-height:22px;height:22px;vertical-align:middle;margin:10px 8px 10px 0}
 [data-rail-design] summary {font-size:14px;line-height:1.4;padding-top:8px}
+
+[data-park-ride] {background:#e3f1e4;border:1px solid #94b59f;color:#1f483c;border-radius:12px;margin:.65rem 0;padding:10px}
+[data-park-ride][data-alert="true"] {background:#fff2d9;border-color:#c97542;color:#743b1c}
+[data-park-ride] strong {display:block;font-size:15px;line-height:1.4}
+[data-park-ride] [data-ride-state] {border-top:1px solid #98af9a;margin-top:6px;padding-top:7px}
+[data-park-ride] p:empty {display:none}
+[data-park-ride] p {font-variant-numeric:tabular-nums}
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-ride-action="fault"] {color:#942e1b;border-color:#bd654e}
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] :is([data-ride-action],[data-ride-find],[data-ride-zoom]) {line-height:1.25;height:auto;min-height:44px;white-space:normal}

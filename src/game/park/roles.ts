@@ -1,3 +1,5 @@
+import {REPAIRS} from './train.ts';
+import {rides,isRide} from './rides.ts';
 import type {Point,RuntimeState} from '../core/state.ts';
 import type {ParkState} from '../core/park-state.ts';
 import type {ZooSaveV5} from '../core/zebra-state.ts';
@@ -14,7 +16,7 @@ function job(id:string,en:string,task:string,action:string,level:number,wage:num
 export const jobs={
     keeper:job('Penjaga satwa','Keeper','Isi pakan dan air','Refill food and water',5,1,20,'#3a9057'),
     vet:job('Dokter hewan','Vet','Pulihkan energi satwa lelah','Help tired animals recover energy',6,3,180,'#30a5a5'),
-    mechanic:job('Teknisi','Technician','Rawat kolam dan pengayaan','Service pools and enrichment',8,2,60,'#4559b0',24),
+    mechanic:job('Teknisi','Technician','Servis kereta, wahana, kolam dan pengayaan','Service trains, rides, pools and enrichment',8,2,60,'#4559b0',24),
     manager:job('Manajer','Manager','Tangani sisa antrean perawatan dan toko','Cover outstanding care and supply requests',10,3,70,'#984781'),
     cleaner:job('Petugas kebersihan','Cleaner','Bersihkan jalan di sekitar tamu','Clean paths near visitors',5,1,80,'#1f94bf'),
     gardener:job('Tukang kebun','Gardener','Rawat tanaman dekat tamu','Tend greenery near guests',5,1,70,'#91a829'),
@@ -33,7 +35,7 @@ export interface Service extends Point {
 }
 export interface Worker {
     role:Profession;active:boolean;zone:number;trained:boolean;since:number;
-    count:number;gain:number;refills:number;goods:number;last:Service|null;
+    servicing?:number;count:number;gain:number;refills:number;goods:number;last:Service|null;
 }
 export interface Roster {
     cap:number;reserve:number;period:number;outlay:number;team:Worker[];
@@ -71,6 +73,15 @@ function validActivity(s:ZooSaveV5,p:ParkState,w:Worker){
     if(w.role==='vendor'||w.role==='manager'&&isShop(a.subject)){
         if(!isShop(a.subject)||charge!==PACK*termsFor[a.subject].cost||a.benefit!==PACK||
             !p.market?.chains.some(c=>c.shop===a.subject))return false;
+    }else if(w.role==='mechanic'&&(a.subject==='rail-repair'||a.subject.startsWith('ride-'))){
+        const key=a.subject.slice(5);
+        if(a.benefit!==1||!w.servicing||charge>w.servicing)return false;
+        if(a.subject==='rail-repair'){
+            if(charge!==REPAIRS||!p.train?.repairs)return false;
+        }else if(!isRide(key)||charge!==rides[key].service)return false;
+        const receipt=s.ledger.find(e=>e.id==='park-flow-'+(a.post-1));
+        if(receipt&&(receipt.amount!==-charge||receipt.tick!==a.tick||
+            !receipt.relatedId?.startsWith(a.subject==='rail-repair'?'park-railcost-':'park-ridecost-')))return false;
     }else if(w.role==='keeper'||w.role==='mechanic'||w.role==='manager'){
         if(!/^(feeder|water|elephant|lion|giraffe|zebra)-/.test(a.subject)||charge<=0||charge>w.refills)return false;
     }else if(w.role==='vet'){
@@ -88,18 +99,19 @@ export function validRoster(s:ZooSaveV5,p:ParkState){
         !safe(r.period,0,shift(s.tick))||!safe(r.outlay,0,9999)||!Array.isArray(r.team)||r.team.length>professions.length||
         careerLevel(s)<5)return false;
     const seen=new Set<Profession>();
-    let refills=0,goods=0;
+    let refills=0,goods=0,servicing=0;
     for(const w of r.team){
-        if(!shape(w,'active,count,gain,goods,last,refills,role,since,trained,zone')||
+        if(!w||!shape(w,'active,count,gain,goods,last,refills,role,'+(w.servicing!==undefined?'servicing,':'')+'since,trained,zone')||
+            w.servicing!==undefined&&(w.role!=='mechanic'||!safe(w.servicing,1,10*w.count))||
             !isProfession(w.role)||seen.has(w.role)||!access(s,w.role)||!zoneOK(p,w.zone)||
             typeof w.active!=='boolean'||typeof w.trained!=='boolean'||w.trained&&careerLevel(s)<jobs[w.role].training||
             !safe(w.since,0,s.tick)||!safe(w.count,0,s.tick)||!safe(w.gain,w.count,w.count*100)||
             !safe(w.refills,0,w.count*999)||!safe(w.goods,0,w.count*999)||!validActivity(s,p,w))return false;
         if(w.refills&&!['keeper','manager','mechanic'].includes(w.role)||w.goods&&!['manager','vendor'].includes(w.role))return false;
-        seen.add(w.role);refills+=w.refills;goods+=w.goods;
+        seen.add(w.role);refills+=w.refills;goods+=w.goods;servicing+=w.servicing??0;
     }
     if(totalPay(r)!==b.wages||totalTuition(r)!==b.training||refills!==b.refills||goods>b.inventory||
-        r.outlay>b.wages+b.training+refills+goods)return false;
+        servicing>b.railcost+b.ridecost||r.outlay>b.wages+b.training+refills+goods+servicing)return false;
     const counts=new Map<Profession,number>(),trained=new Set<Profession>();
     for(const e of s.ledger){
         const match=/^park-(wages|training|refills)-([0-9]+)$/.exec(e.relatedId??'');

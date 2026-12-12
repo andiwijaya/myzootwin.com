@@ -1,3 +1,4 @@
+import {rides} from './rides.ts';
 import type {Point} from '../core/state.ts';
 
 export type Family='path'|'garden'|'facility';
@@ -53,7 +54,8 @@ export const catalog={
     souvenir:design('Suvenir Rimba','Jungle Souvenirs','facility',115,3,2),
     studio:design('Bilik Foto','Photo Booth','facility',110,3,2),
     balloons:design('Gerobak Balon','Balloon Cart','facility',65,3,2),
-    toys:design('Toko Mainan','Toy Shop','facility',92,3,2)
+    toys:design('Toko Mainan','Toy Shop','facility',92,3,2),
+    ...rides
 } satisfies Record<string,Design>;
 export type Kind=keyof typeof catalog;
 export const kinds=Object.keys(catalog) as Kind[];

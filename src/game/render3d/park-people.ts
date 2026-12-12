@@ -43,6 +43,13 @@ export function servicePose(actor:Person,time:number,reduced=false){
     const moving=still||ride?0:(1-enter)*dayStep,breath=reduced?0:Math.sin(time*.006+actor.serial);
     const effect=Math.sin(t*Math.PI),wave=reduced?0:Math.sin(t*tau*2);
     const seated=ride?ride.sit:sit?enter:shop&&!keep?enter*smooth(Math.max(0,Math.min(1,(elapsed-32)/5))):0;
+    const attraction=!!ride&&actor.travel?.mode!=='train'&&actor.phase==='aboard';
+    const playing=attraction&&ride.sit<.5&&!reduced;
+    const stride=playing?Math.sin(time*.015+actor.serial):0;
+    const excited=attraction&&!reduced?Math.sin(time*.01+actor.serial)*.16:0;
+    const grip=actor.travel?.mode==='zipline'||actor.travel?.mode==='swings';
+    const hands=attraction?(grip?-1.497:actor.travel?.mode==='coaster'?-1.656+excited:
+        actor.travel?.mode==='splash'?-.93+excited:playing?-.174:0):0;
     const bite=carry&&!reduced?seated*Math.sin(Math.PI*(elapsed-33)/13)**2:0;
     const display=gifted?(order.goods==='tote' ? .36:order.goods==='heart'||order.goods==='balloon'?1.04:1.72):0;
     const pose=gifted&&serving&&elapsed>34?wave:0;
@@ -56,11 +63,11 @@ export function servicePose(actor:Person,time:number,reduced=false){
         hips:ride?.hips??actor.height+.527-.222*seated+Math.abs(moving)*.022+stepUp,
         hidden:inside&&enter>.7,
         pitch:sip*.52+toss*.23+.27*bag+(kind==='lounge'?-.18*seated:0)+breath*.018,
-        leftArm:-2.08*camera-2.26*view-1.68*sign-1.06*bag-.51*moving-.94*seated-1.63*sip+celebrate*(-2.51+wave*.3),
-        rightArm:-Math.max(display+pose*.18,1.55*reach)-1.25*bite-2.08*camera-2.29*view+photo*(-2.62+wave*.36)-.83*bag+.51*moving-.98*seated-1.52*toss+celebrate*(-2.61+wave*.38),
-        thighs:[.52*moving,-.52*moving].map(a=>a-seated*Math.PI/2),
-        knee:seated*1.53,
-        carry:showing&&(keep||elapsed<duration-8)?order.goods:null,
+        leftArm:hands-.47*stride-2.08*camera-2.26*view-1.68*sign-1.06*bag-.51*moving-.94*seated-1.63*sip+celebrate*(-2.51+wave*.3),
+        rightArm:hands+.47*stride-Math.max((attraction?0:display)+pose*.18,1.55*reach)-1.25*bite-2.08*camera-2.29*view+photo*(-2.62+wave*.36)-.83*bag+.51*moving-.98*seated-1.52*toss+celebrate*(-2.61+wave*.38),
+        thighs:[.52*moving+.43*stride,-.52*moving-.43*stride].map(a=>a-seated*Math.PI/2),
+        knee:seated*1.53+Math.abs(stride)*.27,
+        carry:!attraction&&showing&&(keep||elapsed<duration-8)?order.goods:null,
         snap,
         exchange:!!collect&&elapsed<HANDOFF_TICK?reach:0,
         badge:serving&&enter>.3&&(!shop||carry),

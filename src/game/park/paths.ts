@@ -1,3 +1,4 @@
+import {rideCheck,returnDoor,venue} from './ride-layout.ts';
 import {alignment,clearance} from './railway.ts';
 import type {Point,RuntimeState} from '../core/state.ts';
 import { visitorPaths,visitorCell } from '../visitors/graph.ts';
@@ -69,7 +70,7 @@ export function network(s:RuntimeState,lots:Lot[]=s.park?.layout?.lots??[]):Netw
     }
     return {paths,gate,sites,parent:tree({gate,paths,sites},gate)};
 }
-export type Block='bounds'|'unowned'|'entry'|'occupied'|'reserved'|'creek'|'path'|'access'|'service'|'busy'|'bank'|'water';
+export type Block='bounds'|'unowned'|'entry'|'occupied'|'reserved'|'creek'|'path'|'access'|'service'|'busy'|'bank'|'water'|'noise'|'shared'|'returnPath'|'locked';
 export function invalidTerrain(s:RuntimeState,lots:Lot[]):Block|null{
     const streams=new Set(lots.filter(item=>item.kind==='river').map(tag));
     const seen=new Set<string>();
@@ -112,7 +113,7 @@ export function invalidTerrain(s:RuntimeState,lots:Lot[]):Block|null{
         const access=front(item),side=nav.sites.get(tag(access));
         if(family==='facility'&&(!nav.parent.has(tag(access))||side&&bridge(side.kind)))return 'service';
     }
-    return null;
+    return rideCheck(s,lots,nav);
 }
 /** Protect the footprint and the service cell when access changes. */
 export function reserved(s:RuntimeState,changes:Lot[]){
@@ -120,6 +121,7 @@ export function reserved(s:RuntimeState,changes:Lot[]){
     for(const lot of changes){
         for(const p of footprint(lot))cells.add(tag(p));
         if(catalog[lot.kind].family==='facility')cells.add(tag(front(lot)));
+        if(venue(lot))cells.add(tag(returnDoor(lot)));
     }
     if(s.park?.flow?.guests.some(v=>cells.has(tag(v.at))||v.next&&cells.has(tag(v.next))||
         changes.some(l=>l.id===v.lot)))return true;
