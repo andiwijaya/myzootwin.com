@@ -16,6 +16,37 @@
       "review": "Retained instance pool for body and foot shadows. No picking or gameplay tags."
     },
     {
+      "path": "src/game/render3d/elephant-residents-scene.ts",
+      "sha256": "6dced61fa85eb64528b3e1e0c68ae0a08cecfd333a61c020e825c8c7286f1015",
+      "moduleDigest": "9d29838bdd66ceef22c7ebef1e1dbf75b2592d4d75e136f5a924d54653ae052e",
+      "assetsDigest": "f738514a22fa22c4910e2b9c1b9c4cd57c4c94799f0e2867bd47eabbb0df8e38",
+      "sites": [
+        "Group",
+        "MeshStandardMaterial",
+        null
+      ],
+      "predecessor": "53358e66fba603c41642abc3d52f6fec30aab87225aab8801d2c58f8d79a17ce",
+      "review": "Use the posed trunk finger for water response and spray, reset effects with the released resident."
+    },
+    {
+      "path": "src/game/render3d/elephant/water-effects.ts",
+      "sha256": "dc359a45ce99e16e8e30653e15410c149af122c18669f60925bf6601d5a756a4",
+      "moduleDigest": "92d106d812119df3961a50bce2a078bc9df927b65c93c1feaa23d4b5792bdd79",
+      "assetsDigest": "fc75ae29d43ee26bbe53669f1b4fa2892c95d75e5394c2c7bfa11ce8b89391f0",
+      "sites": [
+        "InstancedMesh",
+        "RingGeometry",
+        "MeshBasicMaterial",
+        "InstancedMesh",
+        "IcosahedronGeometry",
+        "MeshBasicMaterial",
+        null,
+        null
+      ],
+      "predecessor": null,
+      "review": "One bounded ring and droplet batch gated on water level and contact, with independent material drying and release on LOD change."
+    },
+    {
       "path": "src/game/render3d/foundation-scene.ts",
       "sha256": "3195a6c2eae24331e8d69b3081cd46666f009c0c74a1d86e67a8ed03d623880c",
       "moduleDigest": "01f0e4d740fa75dfc7f5b01009f9de8383dcc044d5f6a4daff2332674ca854aa",
