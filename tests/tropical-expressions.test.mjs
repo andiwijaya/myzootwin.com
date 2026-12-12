@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
+import {createGLBResidentRig} from '../src/game/render3d/glb/resident-rig.ts';
 import {applyAnimalPose,boneContact} from '../src/game/render3d/glb/articulation.ts';
 import {bindFace,blinkAt} from '../src/game/render3d/glb/expressions.ts';
 import {prideMotion} from '../src/game/render3d/lion/pride-motion.ts';
@@ -18,6 +19,9 @@ function glb(name){
     const C=key==='skinIndex'?Uint16Array:Float32Array;
     g.setAttribute(key,new BufferAttribute(new C(bin.buffer,bin.byteOffset+from,a.count*size),size));
  }
+ const data=json.accessors[json.meshes[0].primitives[0].indices],view=json.bufferViews[data.bufferView];
+ const It=data.componentType===5125?Uint32Array:Uint16Array;
+ g.setIndex(new BufferAttribute(new It(bin.buffer,bin.byteOffset+(view.byteOffset??0)+(data.byteOffset??0),data.count),1));
  const bones=json.nodes.slice(1).map(n=>{const b=new Bone();b.name=n.name;b.position.fromArray(n.translation);return b;});
  for(const [i,n] of json.nodes.entries())for(const j of n.children??[])(i?bones[i-1]:mesh).add(bones[j-1]);
  mesh.updateMatrixWorld(true);mesh.bind(new Skeleton(bones));return mesh;
@@ -47,6 +51,13 @@ test('Both shipped levels of every mammal bind their own eyes. Lion ears articul
                 if(n===before+1)ear=i;
             }
         }
+        const faces=copy.geometry.getIndex().array;
+        let mixed=0;
+        for(let i=0;i<faces.length;i+=3){
+            const a=index.getX(faces[i]),b=index.getX(faces[i+1]),c=index.getX(faces[i+2]);
+            if(Math.max(a,b,c)>=before&&(a!==b||b!==c))mixed++;
+        }
+        assert.equal(mixed,0,name+' detached face triangles');
         assert.ok(counts.every(c=>c>230),[name,counts]);
         const paw=()=>bones.get(species==='elephant'?'foreLeftFoot':species==='lion'?'foreLeftPaw':'foreLeftHoof').getWorldPosition(new Vector3());
         const vertex=i=>copy.getVertexPosition(i,new Vector3());
@@ -111,4 +122,29 @@ test('Weight transfers on ascent, returns on level ground, reverses on descent a
  assert.ok(samples(a.id).length>=4);
  assert.notDeepEqual(samples(a.id),samples('lion-sena'));
  assert.ok(times.every(t=>!blinkAt(a.id,t,true)));
+});
+
+test('Peak roar keeps four stationary soles on their own side of the ramp crest while the chest rises',()=>{
+ const name=readdirSync(dir).find(f=>f.startsWith('lion-raka-low'));
+ const mesh=glb(name);bindFace(mesh,'lion');
+ const bones=new Map(mesh.skeleton.bones.map(b=>[b.name,b]));
+ const library={modelId:()=>name,ensure:()=>true,instantiate:()=>({mesh,bones}),release:()=>{mesh.geometry.dispose();mesh.skeleton.dispose();mesh.material.dispose();}};
+ const rig=createGLBResidentRig(library,'lion','raka','lion-raka',true);
+ const groundHeight=(_x,z)=>.729-Math.max(z,0)*.325;
+ try{
+    const a=lion('lion-raka',0,0,'roar');
+    for(const z of [0,.04,-.04]){
+        mesh.position.set(0,groundHeight(0,z),z);
+        mesh.rotation.set(-Math.atan(.1625),Math.PI,0,'YXZ');
+        for(let i=0;i<=30;i++){
+            a.motion.ticksLeft=30-i;
+            rig.setFrame({behavior:'roar',timeMs:i*100,groundHeight,moving:false});
+            rig.apply(lionPose(a,a,0,i*100));
+            for(const name of ['foreLeft','foreRight','hindLeft','hindRight']){
+                const p=bones.get(name+'Paw').localToWorld(new Vector3(0,-.055,0));
+                assert.ok(Math.abs(p.y-groundHeight(p.x,p.z))<.0001,name+' '+[z,i,p.y,groundHeight(p.x,p.z)]);
+            }
+        }
+    }
+ }finally{rig.dispose();}
 });

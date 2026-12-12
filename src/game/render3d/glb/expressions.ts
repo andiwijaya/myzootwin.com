@@ -41,6 +41,22 @@ export function bindFace(mesh:SkinnedMesh,species:AnimalSpecies){
         if(onSurface(x,y,z,features))groups[0]!.ids.push(i);
         else if(species==='lion'&&onSurface(x,y,z,ears))groups[x>0?1:2]!.ids.push(i);
     }
+    // A mane vertex can graze an ear ellipsoid. Keep only triangles whose
+    // three vertices belong to the same detail surface.
+    const topology=g.getIndex();
+    const zones=new Uint8Array(p.count);
+    for(const [i,group] of groups.entries()){
+        for(const id of group.ids)zones[id]=i+1;
+        group.ids.length=0;
+    }
+    const count=topology?.count??p.count;
+    for(let i=0;i<count;i+=3){
+        const a=topology?topology.getX(i):i,zone=zones[a]!&7;
+        if(!zone)continue;
+        const b=topology?topology.getX(i+1):i+1,c=topology?topology.getX(i+2):i+2;
+        if((zones[b]!&7)!==zone||(zones[c]!&7)!==zone)continue;
+        for(const v of [a,b,c])if(zones[v]===zone){groups[zone-1]!.ids.push(v);zones[v]=zone+8;}
+    }
     if(groups.some(group=>group.ids.length<50))return;
     const bones=skeleton.bones.slice();
     const inverse=skeleton.boneInverses[headIndex]!;

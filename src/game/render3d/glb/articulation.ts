@@ -97,7 +97,7 @@ export function applyAnimalPose(species: AnimalSpecies, mesh: SkinnedMesh, bones
         bone('jaw').rotation.x = n(p, 'jaw');
         bone('tail').rotation.y = n(p, 'tail');
         for (const name of names)
-            bone(name).position.y = .38 + drop;
+            bone(name).position.y = .38 + Math.min(0,drop);
     }
     else {
         const d = cap(drop, -.04, .04);
@@ -151,7 +151,15 @@ export function stabilizeFeet(species: Exclude<AnimalSpecies, 'macaw'>, mesh: Sk
             bones.get(name)!.position.y -= settle;
     }
     for (let i = 0; i < 4; i++) {
-        const name=names[i]!,hip=bones.get(name)!,knee=bones.get(name+'Knee')!,foot=bones.get(name+spec.suffix)!,target=(gait.targets?.[i]??sampled[i]!.point).clone(),a=knee.position.clone(),b=foot.position.clone(),l1=a.length(),l2=b.length(),delta=target.sub(hip.position),length=cap(delta.length(),Math.abs(l1-l2)+1e-5,l1+l2-1e-5),dir=delta.normalize(),along=(l1*l1-l2*l2+length*length)/(2*length),height=Math.sqrt(Math.max(0,l1*l1-along*along)),perp=new Vector3().crossVectors(dir,new Vector3(1,0,0)).normalize(),joint=dir.clone().multiplyScalar(along).addScaledVector(perp,height);
+        const name=names[i]!,hip=bones.get(name)!,knee=bones.get(name+'Knee')!,foot=bones.get(name+spec.suffix)!,target=(gait.targets?.[i]??sampled[i]!.point).clone(),a=knee.position.clone(),b=foot.position.clone(),l1=a.length(),l2=b.length();
+        if(species==='lion'&&gait.groundHeight&&gait.targets){
+            // At the crest the front pads stand on the level shelf while the
+            // rear pads still meet the slope. Flex the shoulder independently.
+            const spanSq=(target.x-hip.position.x)**2+(target.z-hip.position.z)**2;
+            const reach=Math.sqrt(Math.max(0,(l1+l2-.0002)**2-spanSq));
+            hip.position.y-=cap(hip.position.y-target.y-reach,0,.095);
+        }
+        const delta=target.sub(hip.position),length=cap(delta.length(),Math.abs(l1-l2)+1e-5,l1+l2-1e-5),dir=delta.normalize(),along=(l1*l1-l2*l2+length*length)/(2*length),height=Math.sqrt(Math.max(0,l1*l1-along*along)),perp=new Vector3().crossVectors(dir,new Vector3(1,0,0)).normalize(),joint=dir.clone().multiplyScalar(along).addScaledVector(perp,height);
         hip.quaternion.setFromUnitVectors(a.clone().normalize(), joint.clone().normalize());
         const distal = dir.clone().multiplyScalar(length).sub(joint).applyQuaternion(hip.quaternion.clone().invert()).normalize();
         knee.quaternion.setFromUnitVectors(b.clone().normalize(), distal);
