@@ -1,3 +1,4 @@
+import type { Bond } from '../park/residents.ts';
 import type { Fair } from '../park/rides.ts';
 import type { Train } from '../park/train.ts';
 import type { FareBook } from '../park/fares.ts';
@@ -39,6 +40,7 @@ export interface ParkState {
     layout?:Layout;
     deeds?:Deed[];
     names?:AnimalName[];
+    bonds?:Bond[];
     slot: ParkSlot;
     parcels: number[];
     nextOperation: number;
@@ -105,7 +107,7 @@ export function validPark(value: unknown): value is ParkState {
     if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return false;
     const p = value as Partial<ParkState>;
     const keys=Object.keys(p);
-    return keys.every(k=>['train','fair','fares','staff','accounts','flow','market','layout','deeds','names','nextOperation','parcels','slot'].includes(k))
+    return keys.every(k=>['train','fair','fares','staff','accounts','flow','market','layout','deeds','names','bonds','nextOperation','parcels','slot'].includes(k))
         && (!Object.hasOwn(p,'names')||validAnimalNames(p.names))
         && isParkSlot(p.slot) && connectedParcels(p.parcels)
         && typeof p.nextOperation === 'number' && Number.isSafeInteger(p.nextOperation)

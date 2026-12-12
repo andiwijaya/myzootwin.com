@@ -66,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "dde69b6b276b92c290cf4c88603fa79be5fa6fe440b40c176f6ae08fe0b932f0",
-      "moduleDigest": "bce173c5c2a7f3e6b1312e7226411edfadf4969459dbe8878403ab0ff5d896a0",
-      "assetsDigest": "69ba732649c1f35e80980a49f1a33f760ae4a32b6924afa61b4adfa600eb91fe",
+      "sha256": "6f1301d7cbf2c932b3c4fae892021999216946c7887d873207f4b8fe1e7936fc",
+      "moduleDigest": "02634792bcce204fe9f320bad461412d891f84bcea70fb8f104e1e7f8b8f9cb9",
+      "assetsDigest": "ac085e833a61d503082a8b8a58aa222dc589d12afaeaa613a01a5b24aa0bce1c",
       "sites": [
         "Scene",
         "Group",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "The planning panel receives the read-only career projection of the existing simulation. It does not alter camera state, lights or the render pass."
+      "review": "Connect the care panel to a read-only resident list, existing focus controls and the post-render projection of one selected name. Hide the marker while editing, on the train or in the studio. No render loop or new scene objects."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -221,8 +221,8 @@
     },
     {
       "path": "src/game/render3d/macaw/autonomous-birds.ts",
-      "sha256": "7b29aefff698b42de2ef77f663abe44694c7d5c225440471fc1cf7871af52e65",
-      "moduleDigest": "c1962dbe794bea72af4aa6463d0707f6fb70fe9583743805da5ed03b308f8e61",
+      "sha256": "99a860c2f32be3270e80ceacd920bef66c63e286d0fcd24b2cd3467e5c7ed314",
+      "moduleDigest": "5a73bc5d59612c7039b60aede52062b47f97ee39433a6da25ab7c0ab0708fa31",
       "assetsDigest": "a724453a4efe51775d4aae5bba896fb11a9df890675a03995512481010c01b8a",
       "sites": [
         "Group",
@@ -233,7 +233,7 @@
         null
       ],
       "predecessor": "5ac95df120d1f37d3eab41aa949c1ba0fbd12fc372284a3bf3cbbeda121ca517",
-      "review": "Welcome motion, staggered fruit inspection and consumption burst bound to the original slot and perches. Tail counter-rotation preserves clearance during braking."
+      "review": "When swapping the GLB for the other level of detail, retain the individual identifier on the root node so the correct name follows the interpolated rig."
     },
     {
       "path": "src/game/render3d/macaw/landing.ts",
@@ -545,6 +545,15 @@
       "sites": [],
       "predecessor": null,
       "review": "Cover projected legs at steep camera angles with a bounded extra marker per mammal, preserving all other rails."
+    },
+    {
+      "path": "src/game/render3d/subject.ts",
+      "sha256": "c49105b3994b56b3d46f6c03766151e7df91d92a498b1049c26190382264576f",
+      "moduleDigest": "36fe71896369e23a742ade79dbc78e0800aa0db81720249dff6f91606f5432ad",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Only the selected subject has a label. Use the world bounds from current animated poses, or the macaw rig world matrix. Clip offscreen subjects and avoid native overlay hit tests."
     },
     {
       "path": "src/game/render3d/tropical-diorama.ts",

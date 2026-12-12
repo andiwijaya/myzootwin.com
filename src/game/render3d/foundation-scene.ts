@@ -82,6 +82,7 @@ import {createParkTrain} from './park-train.ts';
 import {departureBell} from '../park/transit-view.ts';
 import type {Train} from '../park/train.ts';
 import { createParkLandscape,parcelFrame } from './park-landscape.ts';
+import {subjectPoint} from './subject.ts';
 import { mountParkPanel,type ParkCommit } from '../../game-entry/park-panel.ts';
 import type { Survey } from '../park/land.ts';
 import { createTropicalDiorama } from './tropical-diorama.ts';
@@ -351,6 +352,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
     try{
       const committed=await options.stateStore.commitCandidate(prepared.state,{tick:prepared.state.tick,command:offer.command});
       if(disposed||!committed||!simulation.acceptCommittedParkEdit(committed,offer))return 'storage';
+      if('resident'in offer){birdsDirty=true;starterKey=''}
       saveSession();return 'ok';
     }catch{return 'storage'}
     finally{grantBusy=false;if(!disposed){updateRunning();announceEdit();render()}}
@@ -679,6 +681,9 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     const fromTrain=windowSeat&&rolling&&worldLayer.visible?
         railway?.windowView(rolling,remainder/100,canvas.width/Math.max(1,canvas.height),parkPanel?.target()):null;
     renderer?.render(scene, macaw?.view().active&&!macaw.view().habitat?macaw.camera:fromTrain??camera);
+    const subject=parkPanel?.friends.subject(focusedHabitat?.id??null);
+    parkPanel?.friends.project(subject&&diorama&&worldLayer.visible&&!fromTrain&&!editing&&!macaw?.view().active?
+        subjectPoint(subject,camera,diorama.catalog.bounds,birds?.group):null);
     picker?.captureView();
     if (renderer) renderSubmissions++;
     const live=String(birds?.count()??0);
@@ -859,6 +864,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       midway=createRideMotion(initialWorld);
       worldLayer.add(meadow.group,furniture.group,railway.group,midway.group,parkPeople.group);
       if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
+        residents:simulation.parkResidents,spotlight:enterHabitatFocus,
         viewport:host,career:simulation.parkCareer,train:simulation.parkTrain,railQuote:simulation.railQuote,sightings:simulation.trainNotes,
         ride(on){
           windowSeat=on;

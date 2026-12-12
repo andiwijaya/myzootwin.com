@@ -1,3 +1,5 @@
+import {mountResidents} from './park-residents.ts';
+import type {ResidentView} from '../game/park/residents.ts';
 import {mountCareer} from './park-career.ts';
 import type {CareerView} from '../game/park/progress.ts';
 import {isRide,rides} from '../game/park/rides.ts';
@@ -20,6 +22,8 @@ export type ParkCommit = 'ok'|'stale'|'storage'|'paused';
 export interface ParkUI extends EditUI {
     viewport:HTMLElement;
     career:()=>CareerView;
+    residents:()=>ResidentView[];
+    spotlight(id:string):void;
     train:()=>Train|null;
     railQuote:(d:RailDraft)=>RailQuote;
     sightings:()=>ReturnType<typeof fieldNotes>;
@@ -78,6 +82,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     note.setAttribute('role','status');
     purchase.dataset.parkBuy='';
     const keys=new AbortController(),events={signal:keys.signal};
+    const friends=mountResidents(root,hooks,keys.signal);
     let active=false,busy=false,disposed=false,selected=1,last='';
     let result:ParkCommit|null=null,displayed:Survey|null=null;
     const cells=Array.from({length:count},(_,i)=>{
@@ -193,6 +198,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         if(disposed)return;
         const rank=hooks.career();
         career.update(rank,lang);
+        friends.refresh(lang);
         const key=[rank.level,view.open,view.operation,view.balance,view.reserve,view.command,lang,selected,active,busy,result,blocked].join('/');
         if(key===last)return;
         last=key;
@@ -257,7 +263,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         if(event.key==='Escape'&&active){event.preventDefault();close();toggle.focus()}
     },events);
     return {
-        refresh,visits,target:rail.target,retry:editor.retry,close,pick:editor.pick,ghost:editor.ghost,active:()=>active,selection:()=>active?selected:null,
-        dispose(){disposed=true;keys.abort();career.dispose();history.remove();wrapper.remove();delete root.dataset.parkOpen}
+        refresh,visits,friends,target:rail.target,retry:editor.retry,close,pick:editor.pick,ghost:editor.ghost,active:()=>active,selection:()=>active?selected:null,
+        dispose(){disposed=true;keys.abort();career.dispose();friends.dispose();history.remove();wrapper.remove();delete root.dataset.parkOpen}
     };
 }

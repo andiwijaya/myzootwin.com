@@ -1,3 +1,4 @@
+import {careLabels,residentView} from '../park/residents.ts';
 import {careerView} from '../park/progress.ts';
 import {findRideSite} from '../park/recommendation.ts';
 import type {RideKind} from '../park/rides.ts';
@@ -162,6 +163,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     localeView:()=>state.preferences.locale,
     rideSite:(k:RideKind,parcel:number)=>findRideSite(state,k,parcel),
     driveView:(id:number)=>driveView(state,id),
+    parkResidents:()=>residentView(state),
     parkCareer:()=>careerView(state),
     parkRides:()=>animationFrame(state),
     railQuote:(d:RailDraft)=>railQuote(state,d),
@@ -222,7 +224,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
       if(serializeZooSave(next)!==serializeZooSave(prepared.state))return false;
       state=next;invalidateEdit();compactNow();publish(Object.freeze({type:'zebra-mission-claimed',missionId:q.id,amount:ZEBRA_MISSION_RULES[q.id].coins,tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;
     },
-    zebraCareView:()=>({recovery:zebraRecoveryView(state,editor.revision),exists:state.world.habitats.some(h=>'kind'in h&&h.kind==='zebra-grasslands'),qualified:zebraHabitatView(state).qualified,command:state.economy.nextCommand,balance:state.currency,editRevision:editor.revision,undoCost:zebraResourceUndo(editor.undo)?editor.undo!.refundIds.reduce((n,id)=>n+(ledgerProof(state,id)?.amount??0),0):null,residents:zebras(state.animals).map(a=>({id:a.id,name:a.name,welfare:zebraWelfareExplanation(state,a),hunger:Math.round(a.hunger),thirst:Math.round(a.thirst),foodEaten:a.foodEaten,waterDrunk:a.waterDrunk,energy:Math.round(a.energy),shadeRest:Math.round(a.shadeRest),enrichment:Math.round(a.enrichment),restedTicks:a.restedTicks,enrichedTicks:a.enrichedTicks,trots:a.trots,socialComfort:Math.round(a.socialComfort),groomings:a.groomings,partner:zebras(state.animals).find(b=>b.id===a.motion.partnerId)?.name??null,leader:zebras(state.animals).find(b=>b.id===a.motion.herdLeaderId)?.name??null,behavior:a.currentBehavior})),resources:zebraResources(state.world.resources).map(r=>({...structuredClone(r),refillPrice:zebraServicePrice(r.kind)}))}),
+    zebraCareView:()=>careLabels(state,({recovery:zebraRecoveryView(state,editor.revision),exists:state.world.habitats.some(h=>'kind'in h&&h.kind==='zebra-grasslands'),qualified:zebraHabitatView(state).qualified,command:state.economy.nextCommand,balance:state.currency,editRevision:editor.revision,undoCost:zebraResourceUndo(editor.undo)?editor.undo!.refundIds.reduce((n,id)=>n+(ledgerProof(state,id)?.amount??0),0):null,residents:zebras(state.animals).map(a=>({id:a.id,name:a.name,welfare:zebraWelfareExplanation(state,a),hunger:Math.round(a.hunger),thirst:Math.round(a.thirst),foodEaten:a.foodEaten,waterDrunk:a.waterDrunk,energy:Math.round(a.energy),shadeRest:Math.round(a.shadeRest),enrichment:Math.round(a.enrichment),restedTicks:a.restedTicks,enrichedTicks:a.enrichedTicks,trots:a.trots,socialComfort:Math.round(a.socialComfort),groomings:a.groomings,partner:zebras(state.animals).find(b=>b.id===a.motion.partnerId)?.name??null,leader:zebras(state.animals).find(b=>b.id===a.motion.herdLeaderId)?.name??null,behavior:a.currentBehavior})),resources:zebraResources(state.world.resources).map(r=>({...structuredClone(r),refillPrice:zebraServicePrice(r.kind)}))})),
     prepareZebraEdit:(q:ZebraEditRequest)=>disposed||clock.inspect().paused?{ok:false as const,reason:'command' as const}:prepareZebraEdit(state,editor,q),
     acceptCommittedZebraEdit(candidate:ZooSave,q:ZebraEditRequest){if(disposed||candidate.schemaVersion!==5||!validateState(candidate).ok)return false;const prepared=prepareZebraEdit(state,editor,q);if(!prepared.ok)return false;const next=structuredClone(candidate);next.preferences={...state.preferences};prepared.state.preferences={...state.preferences};if(serializeZooSave(next)!==serializeZooSave(prepared.state))return false;state=next;editor=prepared.editor;publish(Object.freeze({type:'world-edited',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     defaultZebraCareCell:(kind:import('./zebra-state.ts').ZebraResourceKind)=>defaultZebraCareCell(state,kind),
@@ -244,7 +246,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     giraffeGrantView:()=>giraffeGrantView(state),
     giraffeHabitatView:()=>giraffeHabitatView(state),
     giraffeResidentsView:()=>giraffeResidentsView(state),
-    giraffeCareView:()=>({command:state.economy.nextCommand,balance:state.currency,resources:giraffeResources(state.world.resources).map(r=>({...structuredClone(r),refillPrice:giraffeServicePrice(r.kind)})),residents:giraffes(state.animals).map(a=>({...structuredClone(a),welfareParts:giraffeWelfareExplanation(state,a)}))}),
+    giraffeCareView:()=>careLabels(state,({command:state.economy.nextCommand,balance:state.currency,resources:giraffeResources(state.world.resources).map(r=>({...structuredClone(r),refillPrice:giraffeServicePrice(r.kind)})),residents:giraffes(state.animals).map(a=>({...structuredClone(a),welfareParts:giraffeWelfareExplanation(state,a)}))})),
     giraffeSnapshot:()=>({animals:structuredClone(giraffes(state.animals)),width:state.world.width,height:state.world.height}),
     defaultGiraffeCareCell:(kind:GiraffeResourceKind)=>defaultGiraffeCareCell(state,kind),
     validateGiraffeCarePlacement:(kind:GiraffeResourceKind,cell:Point|null)=>validateGiraffeCarePlacement(state,kind,cell),
@@ -274,7 +276,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     lionGrantView:()=>lionGrantView(state),
     lionHabitatView:()=>lionHabitatView(state),
     lionResidentsView:()=>lionResidentsView(state),
-    lionCareView:()=>{const s=state;return {command:s.economy.nextCommand,balance:s.currency,resources:(s.schemaVersion===3||(s.schemaVersion===4||s.schemaVersion===5))?lionResources(s).map(r=>({...structuredClone(r),refillPrice:lionServicePrice(r.kind)})):[],residents:(s.schemaVersion===3||(s.schemaVersion===4||s.schemaVersion===5))?lions(s.animals).map(a=>({...structuredClone(a),welfareParts:lionWelfareExplanation(s,a)})):[]};},
+    lionCareView:()=>{const s=state;return careLabels(state,{command:s.economy.nextCommand,balance:s.currency,resources:(s.schemaVersion===3||(s.schemaVersion===4||s.schemaVersion===5))?lionResources(s).map(r=>({...structuredClone(r),refillPrice:lionServicePrice(r.kind)})):[],residents:(s.schemaVersion===3||(s.schemaVersion===4||s.schemaVersion===5))?lions(s.animals).map(a=>({...structuredClone(a),welfareParts:lionWelfareExplanation(s,a)})):[]});},
     defaultLionCareCell:(kind:LionResourceKind)=>defaultLionCareCell(state,kind),
     validateLionCarePlacement:(kind:LionResourceKind,cell:Point|null)=>validateLionCarePlacement(state,kind,cell),
     prepareLionGrant:(quote:LionGrantQuote)=>disposed||clock.inspect().paused?{ok:false as const,reason:'stale' as const}:prepareLionGrant(state,quote),
@@ -377,7 +379,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
       state=valid.value;topology=connected.topology;invalidateEdit();compactNow();publish(Object.freeze({type:'recovery-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;
     },
     commandRevision:()=>state.economy.nextCommand,
-    elephantCareView:()=>elephantCareView(state),
+    elephantCareView:()=>careLabels(state,elephantCareView(state)),
     elephantCareSnapshot:()=>elephantCareSnapshot(state),
     defaultElephantCareCell:(kind:ElephantCareKind)=>defaultElephantCareCell(state,kind),
     elephantCarePlacementView:(kind:ElephantCareKind,cell:Point|null)=>validateElephantCarePlacement(state,kind,cell),

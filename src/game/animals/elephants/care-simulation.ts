@@ -1,4 +1,4 @@
-import {elephantBodyMoveAllowed,elephantBodyTurnAllowed,elephantBodyFrameAllowed,type GroundBody} from './body-clearance.ts';
+import {ELEPHANT_BODY,elephantBodyMoveAllowed,elephantBodyTurnAllowed,elephantBodyFrameAllowed,type GroundBody} from './body-clearance.ts';
 import type {MultiSpeciesSave as ZooSaveV2} from '../../core/zoo-state.ts';
 import type {Point} from '../../core/state.ts';
 import {elephantResources,elephants,type ElephantAnimal,type ElephantResource} from '../../core/species.ts';
@@ -23,14 +23,31 @@ function choose(s:ZooSaveV2,a:ElephantAnimal,kind:ElephantResource['kind'],slot:
  return null;
 }
 /** A finite reverse step gives a pinned turn room; all real body/prop/frame checks still apply. */
-function backAway(s:ZooSaveV2,a:ElephantAnimal){
+function backAway(s:ZooSaveV2,a:ElephantAnimal,start:FrameStart){
  const h=s.world.habitats.find(h=>h.id===a.habitatId&&h.kind==='elephant-grove'),others=elephants(s.animals).filter(b=>b.id!==a.id);if(!h||others.some(b=>b.motion.backing)||!others.some(b=>groundDistance(a.position,b.position)<3))return false;
  const wanted=s.world.resources.some(r=>r.habitatId===h.id&&r.stock>0&&(r.kind==='elephant-browse'&&(a.hunger>=N.seekAt||a.foodEaten===0)||r.kind==='elephant-water'&&(a.thirst>=N.seekAt||a.waterDrunk===0)));if(!wanted)return false;
  const bodies=others.map(b=>({position:b.position,heading:b.motion.heading}));
  for(const distance of [G.backoffDistance,.6,.4]){const point={x:a.position.x-Math.sin(a.motion.heading)*distance,z:a.position.z-Math.cos(a.motion.heading)*distance};if(!groundSegmentAllowed(s.world,h,a.position,point,bodies.map(b=>b.position))||!elephantBodyMoveAllowed(a.position,point,a.motion.heading,bodies))continue;a.currentBehavior='wander';a.target=point;a.targetResourceId=null;a.motion={...a.motion,phase:'wander',backing:true,ticksLeft:G.backoffTicks,sequence:a.motion.sequence+1,waypoints:[{...point}],waypointIndex:0};return true;}
+ // A companion can pin both a forward turn and a straight retreat.
+ // Search at the real turn increment. Pivot on this tick only, then
+ // replan against the moving herd before reserving any reverse steps.
+ if(Math.max(a.hunger,a.thirst)<N.criticalAt||others.some(b=>b.motion.phase!=='idle'))return false;
+ // Only two overlapping turning envelopes can pin each other. If the
+ // companion is outside that radius, let the normal feeding order run.
+ const extent=ELEPHANT_BODY.radius+Math.max(ELEPHANT_BODY.front,-ELEPHANT_BODY.rear);
+ if(!others.some(b=>groundDistance(a.position,b.position)<=2*extent))return false;
+ const from=a.motion.heading;
+ for(let n=1;n<=Math.floor(Math.PI/G.turn);n++)for(const sign of [-1,1]){
+  const yaw=from+sign*n*G.turn;
+  const point={x:a.position.x-Math.sin(yaw)*G.backoffDistance,z:a.position.z-Math.cos(yaw)*G.backoffDistance};
+  if(!groundSegmentAllowed(s.world,h,a.position,point,bodies.map(b=>b.position))||
+     !elephantBodyTurnAllowed(a.position,from,yaw,bodies)||!elephantBodyMoveAllowed(a.position,point,yaw,bodies))continue;
+  turn(s,a,yaw,start);
+  if(Math.abs(angle(from,a.motion.heading))>1e-7){a.motion.ticksLeft=1;return true}
+ }
  return false;
 }
-function seek(s:ZooSaveV2,a:ElephantAnimal,slot:number){
+function seek(s:ZooSaveV2,a:ElephantAnimal,slot:number,start:FrameStart){
  const waterFirst=a.foodEaten===0&&a.waterDrunk===0?a.thirst>=N.criticalAt:a.thirst>=a.hunger,needs=[waterFirst?'elephant-water':'elephant-browse',waterFirst?'elephant-browse':'elephant-water'] as const;
  for(const kind of needs){const need=kind==='elephant-browse'?a.hunger:a.thirst,consumed=kind==='elephant-browse'?a.foodEaten:a.waterDrunk;if(need<N.seekAt&&consumed>0)continue;const selected=choose(s,a,kind,slot);if(!selected)continue;
   const phase=kind==='elephant-browse'?'seek-food':'seek-water';a.currentBehavior=phase;a.target=selected.port;a.targetResourceId=selected.resource.id;a.motion={...a.motion,phase,ticksLeft:G.seekTimeout,sequence:a.motion.sequence+1,waypoints:selected.route,waypointIndex:0};return true;
@@ -40,7 +57,7 @@ function seek(s:ZooSaveV2,a:ElephantAnimal,slot:number){
   for(const kind of optional){const selected=choose(s,a,kind,slot);if(!selected)continue;const phase=kind==='elephant-shade'?'seek-shade':'seek-log';a.currentBehavior=phase;a.target=selected.port;a.targetResourceId=selected.resource.id;a.motion={...a.motion,phase,ticksLeft:G.seekTimeout,sequence:a.motion.sequence+1,waypoints:selected.route,waypointIndex:0};return true;}
  }
  if(a.foodEaten>0&&a.waterDrunk>0&&a.hunger<N.seekAt&&a.thirst<N.seekAt&&a.bathCooldownTicks===0&&a.enrichment<B.seekBelow){const selected=choose(s,a,'elephant-pond',slot);if(selected){a.currentBehavior='seek-bath';a.target=selected.port;a.targetResourceId=selected.resource.id;a.motion={...a.motion,phase:'seek-bath',ticksLeft:G.seekTimeout,sequence:a.motion.sequence+1,waypoints:selected.route,waypointIndex:0};return true;}}
- return backAway(s,a);
+ return backAway(s,a,start);
 }
 function walk(s:ZooSaveV2,a:ElephantAnimal,start:FrameStart){
  const h=s.world.habitats.find(h=>h.id===a.habitatId&&h.kind==='elephant-grove');if(!h||!a.target||--a.motion.ticksLeft<=0){idle(a);return false;}
@@ -90,7 +107,7 @@ export function stepElephantCare(s:ZooSaveV2){
   // A station departure must clear its reserved approach before urgent care is reselected.
   // Cancelling it in place can trap the companion's turn and starve both beside stocked care.
   if(phase==='wander'){if(walk(s,a,start))idle(a);continue;}
-  if(!food&&!water){if(phase==='idle'&&--a.motion.ticksLeft<=0&&!seek(s,a,slot))a.motion.ticksLeft=N.idleTicks+slot*3;continue;}
+  if(!food&&!water){if(phase==='idle'&&--a.motion.ticksLeft<=0&&!seek(s,a,slot,start))a.motion.ticksLeft=N.idleTicks+slot*3;continue;}
   const r=elephantResources(s.world.resources).find(r=>r.id===a.targetResourceId&&'approaches'in r),h=s.world.habitats.find(h=>h.id===a.habitatId&&h.kind==='elephant-grove');
   if(!h||!r||r.habitatId!==h.id||r.kind!==(food?'elephant-browse':'elephant-water')||r.stock<=0||!a.target||groundDistance(a.target,{x:r.cell.x+.5,z:r.cell.z+.5})>1.6||!r.approaches.some(p=>groundDistance(p,a.target!)<1e-6)){idle(a);continue;}
   const opposite=food?a.thirst:a.hunger,current=food?a.hunger:a.thirst;if(opposite>=N.criticalAt&&opposite>current+10&&choose(s,a,food?'elephant-water':'elephant-browse',slot)){idle(a,0);continue;}
