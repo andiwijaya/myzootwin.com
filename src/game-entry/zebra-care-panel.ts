@@ -1,3 +1,4 @@
+import {separateEdit} from './safe-edit.ts';
 import {isHudToolVisible,watchHudVisibility} from './tool-visibility.ts';
 import {updateCareMetrics} from './care-metrics.ts';
 import {zooUiCopy} from './zoo-ui-copy.ts';
@@ -47,7 +48,7 @@ export function mountZebraCarePanel(root:HTMLElement,host:HTMLElement,signal:Abo
     }
     const name=c.labels[r.kind]+(r.kind==='zebra-graze'?' '+(i+1):'');text(nodes.stock,`${c.stock}: ${r.stock}/${r.capacity}`);
     if(nodes.refill){text(nodes.refill,`${c.refill} · ${formatNumber(r.refillPrice,locale)} ZC`);nodes.refill.disabled=disabled||r.stock>=r.capacity||view.balance<r.refillPrice;nodes.refill.setAttribute('aria-label',name+': '+nodes.refill.textContent);}
-    text(nodes.remove,ec.remove);nodes.remove.disabled=disabled;nodes.remove.setAttribute('aria-label',ec.remove+': '+name);
+    text(nodes.remove,ec.remove);nodes.remove.disabled=disabled;nodes.remove.setAttribute('aria-label',ec.remove+': '+name);separateEdit(nodes.remove,locale);
    }
   }
  }

@@ -56,6 +56,9 @@ export function mountStarterDock(root:HTMLElement,host:HTMLElement,signal:AbortS
         const button=document.createElement('button');
         button.type='button';button.dataset.starterAction=id;
         button.hidden=true;
+        button.addEventListener('keydown',event=>{
+            if(event.repeat&&(event.key==='Enter'||event.key===' '))event.preventDefault();
+        },{signal});
         button.addEventListener('click',event=>{
             if(!current||button.disabled||button.hidden||event.detail>1)return;
             if(id==='choose'){
@@ -96,7 +99,7 @@ export function mountStarterDock(root:HTMLElement,host:HTMLElement,signal:AbortS
             const progress=care.fed+'/2 '+c.fed+' · '+care.watered+'/2 '+c.watered;
             message=animals?animals+' · '+progress:progress;
             if(care.ready){
-                selection['claim-care']=c.collect+' +'+n(view.reward)+' ZC';
+                selection['claim-care']=language==='id'?'Buka bunga aviari':'Unlock aviary flowers';
                 focusKey='claim-care';
             }else if(separate){
                 selection.food=c.meal+' '+(food.total?n(food.total)+' ZC':'✓');
@@ -161,7 +164,7 @@ export function mountStarterDock(root:HTMLElement,host:HTMLElement,signal:AbortS
             button.textContent=label;
             button.dataset.main=String(id===focusKey);
             const item=care&&(id==='essentials'||id==='food'||id==='water'||id==='perch')?care.offers[id]:null;
-            button.disabled=lock||Boolean(id==='confirm'&&q&&q.after<0)||Boolean(item&&(!item.total||item.after<0||item.blocked));
+            button.disabled=view.saving||paused&&id!=='look'&&id!=='choose'||Boolean(id==='confirm'&&q&&q.after<0)||Boolean(item&&(!item.total||item.after<0||item.blocked));
             if(id==='confirm'&&q?.habitatCost)button.title=c.mark;else button.removeAttribute('title');
         }
         if(!lock){

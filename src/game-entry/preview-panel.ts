@@ -1,3 +1,5 @@
+import {mountPriorityDock} from './priority-dock.ts';
+import {separateEdit} from './safe-edit.ts';
 import {mountStarterDock} from './starter-dock.ts';
 import {mountMacawBuilder} from './macaw-builder.ts';
 import {zooUiCopy} from './zoo-ui-copy.ts';
@@ -43,7 +45,7 @@ import type {ArrivalView} from '../game/visitors/arrivals.ts';
 import {mountAnimalInfo} from './animal-info.ts';
 import type {PerchView,PerchCommand} from '../game/animals/resting.ts';
 import type {FoodView,FoodCommand} from '../game/animals/feeding.ts';
-import type {BirdsView,BirdCommand} from '../game/animals/autonomy.ts';
+import type {BirdsView} from '../game/animals/autonomy.ts';
 import type {StudioView,StudioCommand} from '../game/render3d/macaw/studio-contract.ts';
 import type {EditView,RemovalQuote,EditTarget} from '../game/world/editing.ts';
 import type {AccessSummary} from '../game/world/paths.ts';
@@ -111,6 +113,12 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
   const speedPanel=mountSpeedPanel(root.querySelector('[data-speed-tools]'),events.signal,value=>controller.speed(value));
   host.addEventListener('scene-speed-change',event=>speedPanel.update((event as CustomEvent<SpeedView>).detail),{signal:events.signal});
   let guidedStart=false;
+  const priorityDock=mountPriorityDock(root,host,events.signal,{
+    elephant:q=>controller.refillElephantCare(q),
+    reward:q=>controller.claimElephantMission(q),
+    mission:q=>controller.claimMission(q),
+    macaw:(kind,revision)=>controller[kind]('refill',revision)
+  });
   const starterDock=mountStarterDock(root,host,events.signal,(command,view)=>{
     if(root.querySelector('dialog[open]'))return;
     if(command==='claim-care'){controller.claimMission({id:'Q02',command:view.command});return;}
@@ -303,8 +311,18 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
   function renderBirds(){
     const tools=root.querySelector<HTMLElement>('[data-bird-tools]');if(!tools)return;const copy=entryMessages[locale];tools.hidden=state.status!=='ready'||studio.active;
     for(const el of tools.querySelectorAll<HTMLElement>('[data-entry-text]'))setText(el,copy[el.dataset.entryText as EntryMessage]);
-    const welcome=tools.querySelector<HTMLButtonElement>('[data-birds-command="welcome"]'),reserve=tools.querySelector<HTMLButtonElement>('[data-birds-command="reserve"]');
-    if(welcome){welcome.hidden=birds.placed>0;welcome.disabled=!birds.habitat;welcome.textContent=copy.birdsWelcome;}if(reserve){reserve.hidden=birds.placed===0;reserve.textContent=copy.birdsReserve;}
+    const welcome=tools.querySelector<HTMLButtonElement>('[data-birds-command="welcome"]'),reserve=root.querySelector<HTMLButtonElement>('[data-birds-command="reserve"]');
+    if(welcome){welcome.hidden=birds.placed>0;welcome.disabled=!birds.habitat;welcome.textContent=copy.birdsWelcome;}if(reserve){
+      reserve.hidden=birds.placed===0;reserve.textContent=copy.birdsReserve;
+      const editor=reserve.closest<HTMLDetailsElement>('[data-edit-birds]');
+      if(editor)editor.hidden=reserve.hidden||tools.hidden;
+      const id=locale==='id';
+      setText(root.querySelector('[data-birds-edit-title]'),id?'Edit aviari':'Edit aviary');
+      setText(root.querySelector('#reserve-title'),id?'Pindahkan kedua makaw ke cadangan?':'Move both macaws to reserve?');
+      setText(root.querySelector('#reserve-description'),id?'Aviari akan kosong. Rentang kenyamanan yang belum selesai akan diulang. Nama tetap tersimpan.':'The aviary will be empty. Unfinished comfort streaks will reset. Names will be kept.');
+      setText(root.querySelector('[data-reserve-cancel]'),id?'Tetap di aviari':'Keep in aviary');
+      setText(root.querySelector('[data-reserve-confirm]'),id?'Pindahkan keduanya':'Move both birds');
+    }
     setText(tools.querySelector('[data-birds-status]'),copy[birds.placed?'birdsPlaced':birds.habitat?'birdsWaiting':'birdsNeedHabitat']);
     if(names){
       names.hidden=birds.placed!==2;
@@ -321,6 +339,7 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
     const preview=root.querySelector<HTMLElement>('[data-food-preview]');if(preview)preview.hidden=!food.preview;const actions=tools.querySelector<HTMLElement>('[data-food-actions]');if(actions)actions.hidden=!food.exists||food.preview;
     for(const [cmd,key]of [['confirm','foodConfirm'],['cancel','foodCancel'],['refill','foodFill']]as const){const b=root.querySelector<HTMLButtonElement>(`[data-food-command="${cmd}"]`);if(b){b.textContent=c[key];if(cmd==='refill')b.disabled=food.stock>=food.capacity;if(cmd==='confirm')b.disabled=!food.canPlace;}}
     tools.querySelector('[data-food-remove]')?.replaceChildren(c.foodRemove);
+    separateEdit(tools.querySelector('[data-food-remove]'),locale);
     const reasons={missing:'foodMissing',exists:'foodExists',stale:'foodStale',full:'foodFull',invalid:'foodInvalid',busy:'foodBusy',funds:'economyFunds',capacity:'economyCapacity'}as const;
     const text=c[food.reason?reasons[food.reason]:food.preview&&!food.canPlace?'foodBusy':!food.habitat?'foodNeedHabitat':!food.exists?'foodReady':!food.reachable?'foodUnreachable':food.stock===0?'foodEmpty':food.portions.some(n=>n===0)?'foodOneEmpty':'foodStock'].replace('{n}',formatNumber(food.stock,locale)).replace('{cap}',formatNumber(food.capacity,locale)).replace('{a}',formatNumber(food.portions[0],locale)).replace('{b}',formatNumber(food.portions[1],locale));const status=tools.querySelector('[data-food-status]');if(status?.textContent!==text)status?.replaceChildren(text);
     root.querySelector('[data-food-keep]')?.replaceChildren(c.foodKeep);root.querySelector('[data-food-remove-confirm]')?.replaceChildren(c.foodRemoveConfirm);root.querySelector('#food-dialog-title')?.replaceChildren(c.foodRemoveTitle);root.querySelector('[data-entry-text="foodRemoveHint"]')?.replaceChildren(c.foodRemoveHint);renderCosts();macawBuilder.show(state.status==='ready'&&!studio.active,locale);
@@ -331,6 +350,7 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
     const preview=root.querySelector<HTMLElement>('[data-water-preview]');if(preview)preview.hidden=!water.preview;const actions=tools.querySelector<HTMLElement>('[data-water-actions]');if(actions)actions.hidden=!water.exists||water.preview;
     for(const [cmd,key]of [['confirm','waterConfirm'],['cancel','waterCancel'],['refill','waterFill']]as const){const b=root.querySelector<HTMLButtonElement>(`[data-water-command="${cmd}"]`);if(b){b.textContent=c[key];if(cmd==='refill')b.disabled=water.stock>=water.capacity;if(cmd==='confirm')b.disabled=!water.canPlace;}}
     tools.querySelector('[data-water-remove]')?.replaceChildren(c.waterRemove);
+    separateEdit(tools.querySelector('[data-water-remove]'),locale);
     const reasons={missing:'waterMissing',exists:'waterExists',stale:'waterStale',full:'waterFull',invalid:'waterInvalid',busy:'waterBusy',funds:'economyFunds',capacity:'economyCapacity'}as const;
     const text=c[water.reason?reasons[water.reason]:water.preview&&!water.canPlace?'waterBusy':!water.habitat?'waterNeedHabitat':!water.exists?'waterReady':!water.reachable?'waterUnreachable':water.stock===0?'waterEmpty':water.portions.some(n=>n===0)?'waterOneEmpty':'waterStock'].replace('{n}',formatNumber(water.stock,locale)).replace('{cap}',formatNumber(water.capacity,locale)).replace('{a}',formatNumber(water.portions[0],locale)).replace('{b}',formatNumber(water.portions[1],locale));const status=tools.querySelector('[data-water-status]');if(status?.textContent!==text)status?.replaceChildren(text);
     root.querySelector('[data-water-keep]')?.replaceChildren(c.waterKeep);root.querySelector('[data-water-remove-confirm]')?.replaceChildren(c.waterRemoveConfirm);root.querySelector('#water-dialog-title')?.replaceChildren(c.waterRemoveTitle);root.querySelector('[data-entry-text="waterRemoveHint"]')?.replaceChildren(c.waterRemoveHint);renderCosts();macawBuilder.show(state.status==='ready'&&!studio.active,locale);
@@ -340,6 +360,7 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
     const place=root.querySelector<HTMLButtonElement>('[data-perch-command="preview"]');if(place){place.hidden=perch.exists||perch.preview;place.disabled=!perch.habitat;place.textContent=c.perchPlace;}
     const preview=root.querySelector<HTMLElement>('[data-perch-preview]');if(preview)preview.hidden=!perch.preview;const actions=tools.querySelector<HTMLElement>('[data-perch-actions]');if(actions)actions.hidden=!perch.exists||perch.preview;
     const confirm=root.querySelector<HTMLButtonElement>('[data-perch-command="confirm"]');if(confirm){confirm.textContent=c.perchConfirm;confirm.disabled=!perch.canPlace;}root.querySelector('[data-perch-command="cancel"]')?.replaceChildren(c.perchCancel);tools.querySelector('[data-perch-remove]')?.replaceChildren(c.perchRemove);
+    separateEdit(tools.querySelector('[data-perch-remove]'),locale);
     const reasons={missing:'perchMissing',exists:'perchExists',stale:'perchStale',invalid:'perchInvalid',busy:'perchBusy',funds:'economyFunds',capacity:'economyCapacity'}as const;
     const text=c[perch.reason?reasons[perch.reason]:perch.preview&&!perch.canPlace?'perchBusy':!perch.habitat?'perchNeedHabitat':!perch.exists?'perchReady':!perch.reachable?'perchUnreachable':'perchStatus'].replace('{r}',formatNumber(perch.resting,locale)).replace('{g}',formatNumber(perch.exploring,locale)).replaceAll('{cap}',formatNumber(perch.capacity,locale));const status=tools.querySelector('[data-perch-status]');if(status?.textContent!==text)status?.replaceChildren(text);
     root.querySelector('[data-perch-keep]')?.replaceChildren(c.perchKeep);root.querySelector('[data-perch-remove-confirm]')?.replaceChildren(c.perchRemoveConfirm);root.querySelector('#perch-dialog-title')?.replaceChildren(c.perchRemoveTitle);root.querySelector('[data-entry-text="perchRemoveHint"]')?.replaceChildren(c.perchRemoveHint);renderCosts();macawBuilder.show(state.status==='ready'&&!studio.active,locale);
@@ -367,6 +388,7 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
     const previous = state.status;
     state = next;
     starterDock.sync(next.status==='ready'&&!studio.active,locale);
+    priorityDock.sync(next.status==='ready'&&!studio.active,locale);
     if (!panel || !illustration || !host || !feedback || !title || !detail || !caption || !open || !close || !retry || !reload) return;
     const copy = entryMessages[locale];
     for(const el of root.querySelectorAll<HTMLElement>('[data-guide-toolbar] [data-entry-text]'))el.textContent=copy[el.dataset.entryText as EntryMessage];
@@ -457,7 +479,33 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
   root.querySelector('[data-perch-keep]')?.addEventListener('click',dismissPerch,{signal:events.signal});perchDialog?.addEventListener('close',()=>{perchRemovalRevision=null;controller.setPaused(false);},{signal:events.signal});
   root.querySelector('[data-perch-remove-confirm]')?.addEventListener('click',()=>{const rev=perchRemovalRevision;perchRemovalRevision=null;dismissPerch();if(rev!==null)controller.perch('remove',rev);restoreHudActionFocus(root.querySelector('[data-perch-remove]'),root.querySelector('[data-perch-tools]'));},{signal:events.signal});
   host.addEventListener('scene-birds-change' ,event=>{birds=(event as CustomEvent<BirdsView>).detail;renderBirds();},{signal:events.signal});
-  for(const button of root.querySelectorAll<HTMLButtonElement>('[data-birds-command]'))button.addEventListener('click',()=>{controller.birds(button.dataset.birdsCommand as BirdCommand);},{signal:events.signal});
+  const reserveDialog=root.querySelector<HTMLDialogElement>('[data-reserve-dialog]');
+  const reserveTrigger=root.querySelector<HTMLButtonElement>('[data-birds-command="reserve"]');
+  const keep=root.querySelector<HTMLButtonElement>('[data-reserve-cancel]');
+  function closeReserve(){
+    reserveDialog?.close();
+    root.dispatchEvent(new Event('hud-layout-change'));
+    controller.setPaused(false);
+  }
+  root.querySelector('[data-birds-command="welcome"]')?.addEventListener('click',()=>{
+    if(!birds.placed)controller.birds('welcome');
+  },{signal:events.signal});
+  reserveTrigger?.addEventListener('click',()=>{
+    if(!reserveDialog||birds.placed!==2||root.querySelector('dialog[open]'))return;
+    reserveDialog.showModal();
+    controller.setPaused(true);
+    keep?.focus({preventScroll:true});
+  },{signal:events.signal});
+  keep?.addEventListener('click',closeReserve,{signal:events.signal});
+  reserveDialog?.addEventListener('close',()=>{
+    if(!reserveDialog.open)controller.setPaused(false);
+  },{signal:events.signal});
+  root.querySelector('[data-reserve-confirm]')?.addEventListener('click',()=>{
+    if(!reserveDialog?.open||birds.placed!==2)return;
+    closeReserve();
+    controller.birds('reserve');
+    restoreHudActionFocus(reserveTrigger,host);
+  },{signal:events.signal});
   host.addEventListener('scene-studio-change' ,event=>{studio=(event as CustomEvent<StudioView>).detail;renderPlacement();renderSelection();renderStudio();},{signal:events.signal});
   for(const button of root.querySelectorAll<HTMLButtonElement>('[data-studio-command]'))button.addEventListener('click',()=>{const command=button.dataset.studioCommand as StudioCommand;controller.studio(command);if(command!=='pause'){host.focus({preventScroll:true});scrollHudTarget(host);}},{signal:events.signal});
   root.querySelector<HTMLSelectElement>('[data-macaw-clip]')?.addEventListener('change',event=>{controller.studio('clip',(event.target as HTMLSelectElement).value);scrollHudTarget(host);},{signal:events.signal});
