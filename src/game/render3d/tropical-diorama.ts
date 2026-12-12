@@ -152,7 +152,8 @@ export function createTropicalDiorama(world: RuntimeWorld) {
     const object=new Mesh(geometry,material); object.name=name; object.castShadow=batch===plants||batch===props;object.receiveShadow=selectable.includes(batch)&&batch!==water; group.add(object);if(selectable.includes(batch))catalog.batches.push({mesh:object,ranges:batch.ranges});return object;
   }
   const standard=()=>new MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,flatShading:true});
-  mesh(terrain,'land and creek banks',standard()); const canopyMaterial=standard();const canopy=mesh(plants,'tropical canopy and reeds',canopyMaterial); mesh(props,'gate and rocks',standard());
+  const lawn=standard();
+  mesh(terrain,'land and creek banks',lawn); const canopyMaterial=standard();const canopy=mesh(plants,'tropical canopy and reeds',canopyMaterial); mesh(props,'gate and rocks',standard());
   mesh(water,'creek water',new MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.02}));
   const glints=mesh(sparkle,'water glints',new MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.62,depthWrite:false}));
   const contactShade=mesh(shadows,'soft contact shade',new MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.08,depthWrite:false}));
@@ -160,6 +161,11 @@ export function createTropicalDiorama(world: RuntimeWorld) {
   const bounds=new Box3().setFromObject(group);
   let visualGameTimeMs=0, waterFlowOffset=0;
   return { group, bounds, geometries, materials, catalog,
+    setNight(n:number){
+      // Keep the playfield in the colour family of the outer hills while
+      // preserving the fill light on animals, paths and signposts.
+      lawn.color.setRGB(1-.50*n,1-.45*n,1-.13*n);
+    },
     setLowGraphics(low:boolean){glints.visible=!low;contactShade.visible=true;canopy.material=canopyMaterial;},
     update(gameTimeMs:number,reducedMotion:boolean) { visualGameTimeMs=gameTimeMs; waterFlowOffset=reducedMotion?0:Math.sin(gameTimeMs*.0006)*.06; glints.position.z=waterFlowOffset; },
     inspect:()=>({sceneryGlintsVisible:glints.visible,sceneryShadeVisible:contactShade.visible,scenerySimpleLighting:canopy.material===glints.material,sceneryCanopyLit:canopy.material===canopyMaterial,visualGameTimeMs,waterFlowOffset,terrainTiles:world.tiles.length,creekTiles:world.tiles.filter(t=>t.terrain==='creek').length,palmTrees:6,broadleafTrees:4,understoryClumps:10,riverbankSegments:world.tiles.filter(t=>t.terrain==='creek').length,entranceGates:1}),

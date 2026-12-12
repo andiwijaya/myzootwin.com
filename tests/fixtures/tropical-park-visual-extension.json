@@ -57,9 +57,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "4bf0019716d5b02ad455cfecea2ba33f04406fbdceb0cce1321b805537e1a3e7",
-      "moduleDigest": "d1ab2ee35b940acbb708738ed12bb7f7c7b3c491725072d948901a8dbed546c9",
-      "assetsDigest": "707b75feea05f7b437b547cca65a9f666aabe5c588fd0ebd6f9dcf5079601097",
+      "sha256": "01ba12f948aeb87545477e85ae43b6e5df815ecd33695c397ffaee46881a0cff",
+      "moduleDigest": "42a25e6321e7f4aab3a98f900bbf994f2f590c966bc9587ce9c2609051aff301",
+      "assetsDigest": "d1a7e7ecb1afa7f98f99c92428028516d586b8772a99690509fe3b81bbeb111f",
       "sites": [
         "Scene",
         "Group",
@@ -67,7 +67,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Sample the existing game clock during render and restore neutral lighting in the animal studio. No independent timer or scene controller."
+      "review": "Cool the ground separately so that night fill on animated residents does not wash out the park."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -279,8 +279,8 @@
     },
     {
       "path": "src/game/render3d/sanctuary-lighting.ts",
-      "sha256": "c287c7d7eade7984fe2cda2c9cad8373e7d34c88ebad8e8675a3d11f9635e809",
-      "moduleDigest": "187613cacd4a2a2780509e3523acc690a8a0ad3b2f7ec2f0e237884fc4ffeca6",
+      "sha256": "9fc8a124223064da2578f6cc7508721ef383f997b91459cbb73e3be209f1988b",
+      "moduleDigest": "ac26be3cd15ce06c9a6f542d0b9684d1c8cfc31ac9f8a8a39bea0c29b9d1fee3",
       "assetsDigest": "8217cbddfa0c98481748a12f49ea146ced238f83a65f4b8fed492deff373f944",
       "sites": [
         "MeshDepthMaterial",
@@ -303,9 +303,9 @@
     },
     {
       "path": "src/game/render3d/tropical-diorama.ts",
-      "sha256": "0166920562d2ee7c1b1a64e7207aedd32990eb87375bbe5232e65f2c3d942a3d",
-      "moduleDigest": "0b92905d15faf67f4d57ea8bc5908b04fbd75a659c2e5794e4f24451e280e704",
-      "assetsDigest": "74269e5345d722c2cea296210b13dd23103168458255196b96a206b29e2a2554",
+      "sha256": "b268befef13860c8d0b92e9dbf02ba00d013c4eb8c30bda4ab7dafcccd140d00",
+      "moduleDigest": "42a5ebf6731ba5e35cd9a130f478142fbb0258b928031c163ed0fb67138dfff0",
+      "assetsDigest": "0e5e2911399c90a0dcf38486173fbc7195ce621f9f22cd4bf5a176b6d5fc66db",
       "sites": [
         "BufferGeometry",
         "BufferGeometry",
@@ -332,12 +332,12 @@
         null
       ],
       "predecessor": "5bdc5ffae0f6455adefc1ee20a5c7ac4f5c42a25ba710e368bbc68292d52b07a",
-      "review": "Reuse existing turf batch for two top faces per land tile with continuous colour and unchanged triangle ownership."
+      "review": "Retain the same shared terrain batch, changing only RGB at night to meet the edge of the meadow."
     },
     {
       "path": "src/game/render3d/tropical-surroundings.ts",
-      "sha256": "87fe33572ecabd70c16a6626960795f086d8452082beb1184f05fa11d0ad217e",
-      "moduleDigest": "f510c58e8c6c0568ea68bbb371dbf429acf47054f296b9f9a9470f2a5107ad85",
+      "sha256": "27ea4546322d9d00f18a97ba029dff20d910218181e6c8f88a441c1f7cdac9f5",
+      "moduleDigest": "0fda23f818f8a34ee073b4ab59fddf330e1bc7a27bb8f931e1968595863ec2b8",
       "assetsDigest": "d9f8ad756f5be1b57d0a25201ab463284372d152e5c2f61a38d79d6309355f0b",
       "sites": [
         "BufferGeometry",

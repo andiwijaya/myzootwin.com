@@ -513,6 +513,9 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       surroundings.group.visible = worldLayer.visible;
       surroundings.setDaylight(sky.night,sky.warmth,sky.cloud);
     }
+    const night=worldLayer.visible?sky.night:0;
+    diorama?.setNight(night);
+    landscape.material.color.setRGB(1-.39*night,1-.30*night,1-.05*night);
     lighting?.illuminate(sky,worldLayer.visible);
     if(clockPanel.hidden===worldLayer.visible)clockPanel.hidden=!worldLayer.visible;
     scenery?.sync(policy.low);announceZebraCare(frame);announceSpeed(false,frame);announceLion();announceGiraffe();announceGrant(frame);announceElephantCare(frame);announceElephantMissions(frame);announceElephantRecovery(frame);announceElephantGuide(frame);

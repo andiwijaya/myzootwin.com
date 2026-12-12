@@ -1,3 +1,4 @@
+import {createTropicalDiorama} from '../src/game/render3d/tropical-diorama.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Scene,OrthographicCamera} from 'three';
@@ -108,4 +109,26 @@ test('Rain stays attached to the view. Pause replays identical vertices. Low cap
     cast(760000,false,false,true,true);assert.equal(rain.inspect().pathLights,0);
     rain.dispose();rain.dispose();
     assert.equal(scene.children.length,0);assert.equal(disposed,2);
+});
+
+test('Only terrain changes tint, with no rebuild or additive changes after a day',()=>{
+    const park=createTropicalDiorama(createInitialState().world);
+    try{
+        const terrain=park.group.getObjectByName('land and creek banks');
+        const count=park.materials.length,vertices=terrain.geometry;
+        const colours=park.materials.map(m=>m.color.clone());
+        park.setNight(1);
+        assert.ok(terrain.material.color.b>terrain.material.color.g);
+        assert.ok(terrain.material.color.g>terrain.material.color.r);
+        const cool=terrain.material.color.clone();
+        for(let i=0;i<1200;i++)park.setNight(i%13/12);
+        park.setNight(1);assert.deepEqual(terrain.material.color,cool);
+        park.setNight(0);
+        assert.deepEqual(park.materials.map(m=>m.color),colours);
+        assert.equal(terrain.geometry,vertices);
+        assert.equal(park.materials.length,count);
+    }finally{
+        for(const g of park.geometries)g.dispose();
+        for(const m of park.materials)m.dispose();
+    }
 });
