@@ -102,6 +102,85 @@ export function amenityModel(kind:Exclude<Amenity,'bench'>){
             beam(deep,0,.846,-.31,0,.85,-.151,.034);
             beam('#a2dcf5',0,.85,-.139,0,.711,-.072,.021);
             break;
+        case 'info':
+            floor(1.92,.93);
+            for(const x of signs)drum(timber,x*.826,.749,-.14,.072,1.318);
+            box(honey,0,.614,-.17,1.73,1.079,.12);
+            box(cream,0,.786,-.103,1.384,.605,.041);
+            for(let i=-2;i<=2;i++){
+                const y=.781+Math.sin(i)*.123;
+                oval(i%2?'#68a9a0':'#71a15f',i*.22,y,-.071,.16,.093,.02);
+                if(i%2)oval(clay,i*.22,y,-.041,.041,.055,.017);
+            }
+            box(green,0,1.352,-.029,1.947,.126,.803);
+            box('#2c7797',0,1.43,.341,.322,.368,.081);
+            box(cream,0,1.399,.392,.045,.137,.024);
+            oval(cream,0,1.507,.392,.033,.035,.019);
+            break;
+        case 'carpark':
+            box('#72797a',0,.065,0,2.956,.07,1.958);
+            for(const x of [-1.334,-.404,.489,1.346])box(cream,x,.101,0,.04,.016,1.672);
+            for(const side of signs){
+                const x=side*.89,z=-.143;
+                for(const ax of signs)for(const az of signs){
+                    const wheel=x+ax*.321;
+                    beam('#313b41',wheel-.052,.248,z+az*.414,wheel+.052,.248,z+az*.414,.138);
+                }
+                box(side>0?'#e1a432':'#5687bf',x,.378,z,.694,.306,1.31);
+                box('#415b63',x,.614,z-.063,.634,.247,.803);
+                box(side>0?'#f3b24e':'#8bb8c6',x,.742,z-.05,.669,.062,.744);
+                for(const ax of signs)box('#ffe193',x+ax*.23,.382,z+.651,.124,.088,.032);
+            }
+            drum(deep,0,.62,-.706,.032,1.07);
+            box('#387ba0',0,1.267,-.712,.389,.446,.051);
+            box(cream,-.071,1.27,-.673,.051,.284,.019);
+            box(cream,.005,1.32,-.672,.176,.163,.031);
+            box('#387ba0',.018,1.322,-.651,.075,.068,.026);
+            break;
+        case 'aid':
+            room(1.54);
+            for(const x of signs){
+                box('#558d8e',x*.47,.708,.791,.346,.438,.039);
+                box(cream,x*.47,.692,.825,.036,.412,.021);
+            }
+            box('#df8d60',0,1.263,0,1.893,.149,1.872);
+            box('#fbf6dc',0,1.279,.913,.54,.522,.092);
+            box('#31805a',0,1.279,.972,.364,.1,.024);
+            box('#31805a',0,1.279,.984,.1,.364,.024);
+            break;
+        case 'deck':
+        case 'tower': {
+            const raised=kind==='tower',y=raised?1.59:.22;
+            for(const side of signs)for(const x of signs)
+                box(timber,x*.837,(y+.5)/2,side*.81,.114,y+.463,.114);
+            for(let i=-4;i<=4;i++)box(i%2?honey:'#c28759',0,y,i*.207,1.863,.09,.199);
+            for(const side of signs){
+                box(timber,side*.837,y+.431,0,.092,.089,1.817);
+                box(timber,side*.663,y+.436,.817,.43,.084,.084);
+            }
+            box(timber,0,y+.432,-.812,1.834,.093,.099);
+            if(raised){
+                for(const x of signs){
+                    beam(honey,x*.321,.123,.945,x*.321,y,.63,.045);
+                    beam(honey,x*.833,.109,-.798,x*.833,y,.796,.045);
+                    beam(honey,x*.833,.109,.796,x*.833,y,-.798,.045);
+                }
+                for(let i=0;i<9;i++)box(honey,0,.18+i*.17,.906-i*.036,.664,.055,.119);
+                drum(deep,.415,y+.367,-.544,.061,.694);
+                beam('#456063',.415,y+.658,-.321,.415,y+.825,-.867,.117,.177);
+            }else{
+                for(const side of signs)drum(green,.81*side,1.053,-.65,.069,1.71);
+                box(green,0,1.85,-.646,1.834,.137,.129);
+                for(let i=-3;i<=3;i++){
+                    oval('#8ab845',i*.229,1.936,-.654,.15,.13,.154);
+                    oval(i%2?'#df655b':cream,i*.229,1.928,-.527,.084,.082,.075);
+                }
+                drum(deep,.54,.694,.654,.046,.89);
+                box('#4d5654',.52,1.19,.65,.314,.234,.159);
+                beam('#333e44',.52,1.2,.613,.52,1.2,.454,.08);
+            }
+            break;
+        }
     }
     return finish();
 }

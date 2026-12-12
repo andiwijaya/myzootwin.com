@@ -3,7 +3,9 @@ import test from 'node:test';
 import { amenitiesZoo,until,career,construct } from './helpers/park-visits.mjs';
 import { createSimulation } from '../src/game/core/simulation.ts';
 import { compactFinance } from '../src/game/economy/journal.ts';
-import { brush } from '../src/game/park/planner.ts';
+import { debit } from '../src/game/economy/spending.ts';
+import { landReserve } from '../src/game/park/land.ts';
+import { brush,plan } from '../src/game/park/planner.ts';
 import { catalog } from '../src/game/park/catalog.ts';
 import { amenities,amenityList,condition,receive,benefit } from '../src/game/park/amenities.ts';
 import { createParkPeople,servicePose } from '../src/game/render3d/park-people.ts';
@@ -39,7 +41,7 @@ for(const kind of amenityList)test('a paid animal visit continues to '+kind+' wi
         const settled=servicePose({...a,use:.5},250);
         assert.ok(settled.badge);
         assert.notEqual(settled.z,servicePose({...a,use:0},250).z);
-        assert.equal(settled.hidden,['wc','prayer'].includes(kind));
+        assert.equal(settled.hidden,['wc','prayer','aid'].includes(kind));
         assert.deepEqual(servicePose({...a,use:.5},0,true),servicePose({...a,use:.5},830,true));
         const render=createParkPeople(state.world);
         render.update({...active,actors:[{...a,use:.5}]},490,false);
@@ -113,5 +115,31 @@ test('closing entry en route cancels the service before any gain and returns the
         const final=until(sim,v=>!v.actors.length,160);
         assert.equal(final.departed,1);assert.deepEqual(final.usage,[]);
         assert.ok(career.parse(career.serialize(sim.snapshot())).ok);
+    }finally{sim.dispose()}
+});
+
+for(const kind of ['info','carpark','aid','deck','tower'])test(kind+' requires a connected entrance and charges its exact build price above the care reserve',()=>{
+    const {price,width,depth}=catalog[kind];
+    const sim=amenitiesZoo([]);
+    try{
+        const draft=brush(kind,{x:-width-1,z:7-depth});
+        assert.equal(sim.previewEdit(draft).reason,'service');
+        construct(sim,{...brush('dirt',{x:-2,z:7}),tool:'sweep',toX:-width-1});
+        assert.equal(sim.previewEdit(draft).quote.price,price);
+        for(const short of [1,0]){
+            const low=sim.snapshot();
+            assert.equal(debit(low,low.currency-landReserve(low)-price+short,'supplies','fee','test-expense'),null);
+            low.economy.nextCommand++;
+            assert.ok(career.parse(career.serialize(low)).ok);
+            const before=career.serialize(low);
+            assert.equal(plan(low,draft).reason,short?'funds':null);
+            assert.equal(career.serialize(low),before);
+        }
+        const initial=sim.snapshot().currency;
+        construct(sim,draft);
+        const ready=sim.snapshot();
+        assert.equal(ready.currency,initial-price);
+        assert.equal(ready.park.accounts.amounts.construction,price+catalog.dirt.price*(width+2));
+        assert.ok(career.parse(career.serialize(ready)).ok);
     }finally{sim.dispose()}
 });

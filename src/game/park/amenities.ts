@@ -16,7 +16,12 @@ export const amenities={
     wc:effect('relief',55,32,'Menggunakan toilet','Use the restroom'),
     prayer:effect('joy',28,48,'Beribadah','Visit the prayer room'),
     lounge:effect('energy',42,52,'Berteduh','Rest in the shade'),
-    spring:effect('hydration',48,24,'Minum air','Drink water')
+    spring:effect('hydration',48,24,'Minum air','Drink water'),
+    info:effect('comfort',27,26,'Membaca peta','Read the map'),
+    carpark:effect('comfort',20,32,'Mengambil barang','Collect belongings'),
+    aid:effect('energy',33,40,'Beristirahat di P3K','Rest at first aid'),
+    deck:effect('joy',27,38,'Berfoto','Take a photo'),
+    tower:effect('fun',36,56,'Melihat panorama','Enjoy the view')
 } satisfies Partial<Record<Kind,ReturnType<typeof effect>>>;
 export type Amenity=keyof typeof amenities;
 export const isAmenity=(v:unknown):v is Amenity=>typeof v==='string'&&Object.hasOwn(amenities,v);

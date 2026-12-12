@@ -13,11 +13,11 @@ export function servicePose(actor:Person,time:number,reduced=false){
     const enter=serving?smooth(Math.min(1,t*4,(1-t)*4)):0;
     const turn=site?-site.turn*Math.PI/2:0;
     const sit=kind==='bench'||kind==='picnic'||kind==='lounge';
-    const inside=kind==='wc'||kind==='prayer';
-    const forward=kind==='picnic' ? .332:kind==='lounge' ? .395:kind==='bench' ? .023:inside ? .02:kind==='plaza'?0:.44;
+    const inside=kind==='wc'||kind==='prayer'||kind==='aid';
+    const forward=kind==='picnic' ? .332:kind==='lounge' ? .395:kind==='bench' ? .023:inside ? .02:kind==='plaza'||kind==='deck'||kind==='tower'?0:.44;
     const x=actor.at.x+(site?site.x+forward*Math.sin(turn)-actor.at.x:0)*enter;
     const z=actor.at.z+(site?site.z+forward*Math.cos(turn)-actor.at.z:0)*enter;
-    const facing=turn+(kind==='bench'?0:Math.PI);
+    const facing=turn+(kind==='bench'||kind==='deck'?0:Math.PI);
     const angle=actor.heading+Math.atan2(Math.sin(facing-actor.heading),Math.cos(facing-actor.heading))*enter;
     const dayStep=reduced?0:Math.sin(time*.011+actor.serial);
     const moving=(1-enter)*dayStep,breath=reduced?0:Math.sin(time*.006+actor.serial);
@@ -25,17 +25,20 @@ export function servicePose(actor:Person,time:number,reduced=false){
     const seated=sit?enter:0;
     const sip=kind==='spring'?effect:0,toss=kind==='bin'?effect:0;
     const celebrate=kind==='plaza'?enter:0;
+    const stepUp=enter*(kind==='tower'?1.585:kind==='deck' ? .201:kind==='plaza' ? .067:0);
+    const view=kind==='tower'?effect:0,sign=kind==='info'?effect:0;
+    const photo=kind==='deck'?effect:0,bag=kind==='carpark'?effect:0;
     return {
-        x,z,angle:angle+celebrate*(reduced?0:t*tau),
-        hips:actor.height+.527-.222*seated+Math.abs(moving)*.022+(kind==='plaza'?enter*.067:0),
+        x,z,angle:angle+view*wave*.51+celebrate*(reduced?0:t*tau),
+        hips:actor.height+.527-.222*seated+Math.abs(moving)*.022+stepUp,
         hidden:inside&&enter>.7,
-        pitch:sip*.52+toss*.23+(kind==='lounge'?-.18*seated:0)+breath*.018,
-        leftArm:-.51*moving-.94*seated-1.63*sip+celebrate*(-2.51+wave*.3),
-        rightArm:.51*moving-.98*seated-1.52*toss+celebrate*(-2.61+wave*.38),
+        pitch:sip*.52+toss*.23+.27*bag+(kind==='lounge'?-.18*seated:0)+breath*.018,
+        leftArm:-2.26*view-1.68*sign-1.06*bag-.51*moving-.94*seated-1.63*sip+celebrate*(-2.51+wave*.3),
+        rightArm:-2.29*view+photo*(-2.62+wave*.36)-.83*bag+.51*moving-.98*seated-1.52*toss+celebrate*(-2.61+wave*.38),
         thighs:[.52*moving,-.52*moving].map(a=>a-seated*Math.PI/2),
         knee:seated*1.53,
         badge:serving&&enter>.3,
-        raised:inside?1.92:kind==='lounge'?2:1.33
+        raised:inside?2.17:kind==='lounge'?2:1.33+stepUp
     };
 }
 type Part='body'|'shirt'|'arm'|'thigh'|'shin'|'note';

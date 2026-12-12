@@ -39,7 +39,12 @@ export const catalog={
     wc:design('Toilet','Restroom','facility',20),
     prayer:design('Musala','Prayer room','facility',25,2,2),
     lounge:design('Area istirahat','Rest lounge','facility',25,2,2),
-    spring:design('Air minum','Drinking water','facility',9)
+    spring:design('Air minum','Drinking water','facility',9),
+    info:design('Pusat informasi','Information desk','facility',24,2),
+    carpark:design('Parkir','Parking','facility',30,3,2),
+    aid:design('P3K','First aid','facility',22,2,2),
+    deck:design('Dek foto','Photo deck','facility',24,2,2),
+    tower:design('Menara pandang','Lookout tower','facility',36,2,2)
 } satisfies Record<string,Design>;
 export type Kind=keyof typeof catalog;
 export const kinds=Object.keys(catalog) as Kind[];
