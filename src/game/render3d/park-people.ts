@@ -1,3 +1,4 @@
+import {between} from '../park/transit-view.ts';
 import {jobs} from '../park/roles.ts';
 import {handheld} from './park-market-goods.ts';
 import {HANDOFF_TICK,termsFor,type Goods,recipe} from '../park/menu.ts';
@@ -31,6 +32,7 @@ export function servicePose(actor:Person,time:number,reduced=false){
     const inside=kind==='wc'||kind==='prayer'||kind==='aid';
     const forward=kind==='picnic' ? .332:kind==='lounge' ? .395:kind==='bench' ? .023:inside ? .02:kind==='plaza'||kind==='deck'||kind==='tower'?0:.44;
     const right=shop?-.164+.984*cross:0,along=shop ? .491-.135*cross:forward;
+    const ride=actor.travel?between(actor.travel.start,actor.travel.end,(time%100)/100):undefined;
     const x=actor.at.x+(site?site.x+along*Math.sin(turn)+right*Math.cos(turn)-actor.at.x:0)*enter;
     const z=actor.at.z+(site?site.z+along*Math.cos(turn)-right*Math.sin(turn)-actor.at.z:0)*enter;
     const facing=turn+(kind==='bench'||kind==='deck'?0:Math.PI);
@@ -38,9 +40,9 @@ export function servicePose(actor:Person,time:number,reduced=false){
     const dayStep=reduced?0:Math.sin(time*.011+actor.serial);
     const still=actor.wait>0||actor.phase==='line'||actor.phase==='meet'||actor.phase==='watch';
     const camera=actor.role==='photographer'&&actor.phase==='watch'?1:0;
-    const moving=still?0:(1-enter)*dayStep,breath=reduced?0:Math.sin(time*.006+actor.serial);
+    const moving=still||ride?0:(1-enter)*dayStep,breath=reduced?0:Math.sin(time*.006+actor.serial);
     const effect=Math.sin(t*Math.PI),wave=reduced?0:Math.sin(t*tau*2);
-    const seated=sit?enter:shop&&!keep?enter*smooth(Math.max(0,Math.min(1,(elapsed-32)/5))):0;
+    const seated=ride?ride.sit:sit?enter:shop&&!keep?enter*smooth(Math.max(0,Math.min(1,(elapsed-32)/5))):0;
     const bite=carry&&!reduced?seated*Math.sin(Math.PI*(elapsed-33)/13)**2:0;
     const display=gifted?(order.goods==='tote' ? .36:order.goods==='heart'||order.goods==='balloon'?1.04:1.72):0;
     const pose=gifted&&serving&&elapsed>34?wave:0;
@@ -50,8 +52,8 @@ export function servicePose(actor:Person,time:number,reduced=false){
     const view=kind==='tower'?effect:0,sign=kind==='info'?effect:0;
     const photo=kind==='deck'?effect:0,bag=kind==='carpark'?effect:0;
     return {
-        x,z,angle:angle+pose*.285+view*wave*.51+celebrate*(reduced?0:t*tau),
-        hips:actor.height+.527-.222*seated+Math.abs(moving)*.022+stepUp,
+        x:ride?.x??x,z:ride?.z??z,grade:ride?.grade??0,sit:ride?.sit??0,angle:ride?.angle??angle+pose*.285+view*wave*.51+celebrate*(reduced?0:t*tau),
+        hips:ride?.hips??actor.height+.527-.222*seated+Math.abs(moving)*.022+stepUp,
         hidden:inside&&enter>.7,
         pitch:sip*.52+toss*.23+.27*bag+(kind==='lounge'?-.18*seated:0)+breath*.018,
         leftArm:-2.08*camera-2.26*view-1.68*sign-1.06*bag-.51*moving-.94*seated-1.63*sip+celebrate*(-2.51+wave*.3),
@@ -166,13 +168,13 @@ export function createParkPeople(map:MapSize){
             const pose=servicePose(a,time,reduced),pos=toScene(pose,map,0);
             const size=a.role==='child' ? .71:a.role==='student' ? .9:1;
             const colour=profiles[a.role].colour;
-            root.position.set(pos.x,pose.hips-(1-size)*.527,pos.z);
+            root.position.set(pos.x,pose.hips-(1-size)*(.527-.468*pose.sit),pos.z);
             root.scale.setScalar(size);
-            root.rotation.y=pose.angle;root.updateMatrix();
+            root.rotation.set(-pose.grade,pose.angle,0,'YXZ');root.updateMatrix();
             if(pose.snap)place('flash',root.matrix,0,.587,.456,0);
             if(pose.badge)place('note',root.matrix,0,pose.raised-pose.hips,0,0);
             if(pose.hidden)continue;
-            if(detailed>=24&&!pose.carry&&!pose.badge&&a.phase!=='watch'&&a.phase!=='serve'){
+            if(detailed>=24&&!a.travel&&!pose.carry&&!pose.badge&&a.phase!=='watch'&&a.phase!=='serve'){
                 place('crowd',root.matrix,0,0,0,0,colour);continue;
             }
             detailed++;
@@ -205,7 +207,7 @@ export function createParkPeople(map:MapSize){
             const stroke=reduced?0:Math.sin(w.age*.41);
             root.position.set(pos.x,.606+stroke*.013,pos.z);
             root.scale.setScalar(reduced?1:Math.min(1,(w.age+1)/3,(25-w.age)/4));
-            root.rotation.y=(index%2?1:-1)*.92;root.updateMatrix();
+            root.rotation.set(0,(index%2?1:-1)*.92,0,'YXZ');root.updateMatrix();
             place('body',root.matrix,0,0,0,.08+stroke*.055);
             torso.copy(matrix);
             place('shirt',torso,0,0,0,0,duty.tint);

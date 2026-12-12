@@ -1,3 +1,4 @@
+import {prepareRail,type RailOrder} from './rail-editor.ts';
 import {prepareStaff,type StaffCommand} from './staffing.ts';
 import type {RuntimeState} from '../core/state.ts';
 import type {ParkRuntime} from '../persistence/save-v6.ts';
@@ -9,11 +10,12 @@ import {prepareEdit,type Quote,type Reason} from './planner.ts';
 export const actions=['item','price','mode','pack','claim'] as const;
 export type Action=typeof actions[number];
 export interface Operation {command:number;operation:number;action:Action;shop:ShopKind}
-export type ParkCommand=Quote|Operation|StaffCommand;
+export type ParkCommand=Quote|Operation|StaffCommand|RailOrder;
 
 export function prepareCommand(s:RuntimeState,q:ParkCommand){
     const fail=(reason:Reason)=>({ok:false,reason} as const);
     if(!q||typeof q!=='object')return fail('invalid');
+    if('railEdit'in q)return prepareRail(s,q);
     if('role'in q)return prepareStaff(s,q);
     if('draft'in q)return prepareEdit(s,q);
     if(!s.park||s.schemaVersion!==5||!shape(q,'action,command,operation,shop')||

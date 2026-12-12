@@ -41,7 +41,7 @@ export function joinParty(s:RuntimeState,serial:number){
 }
 export function validParty(v:ParkGuest,guests:ParkGuest[]){
     const role=roleOf(v);
-    if(!Number.isSafeInteger(v.wallet)||v.wallet<0||v.wallet!==profiles[role].budget-(v.order?.number?v.order.price:0))return false;
+    if(!Number.isSafeInteger(v.wallet)||v.wallet<0||v.wallet!==profiles[role].budget-(v.order?.number?v.order.price:0)-(v.trip?.price??0))return false;
     if(v.party===0)return v.phase!=='meet';
     if(!Number.isSafeInteger(v.party)||v.party<1)return false;
     const adult=role==='family';
@@ -83,6 +83,10 @@ export type Reason='refreshed'|'noService'|'satisfied'|'full'|'closed'|'expired'
 export const homeReasons:Reason[]=['refreshed','noService','satisfied','full','closed','expired','lost'];
 export function thought(v:ParkGuest,k: Amenity|undefined):[string,string]|readonly [string,string]{
     if(v.phase==='meet')return thoughts.family;
+    if(v.phase==='transfer')return ['Aku menuju stasiun.','Heading to the station.'];
+    if(v.phase==='platform')return ['Aku menunggu kereta.','Waiting for the train.'];
+    if(v.phase==='aboard')return ['Lihat savana dari kereta!','Look at the savanna from the train!'];
+    if(v.phase==='alight')return ['Sudah sampai.','Here we are.'];
     if(v.order?.number&&(v.phase==='home'||v.elapsed>=HANDOFF_TICK))return response[v.order.shop];
     if(v.reason)return thoughts[v.reason];
     if(v.phase==='line')return thoughts.queue;

@@ -76,6 +76,9 @@ import { BufferGeometry, Group, OrthographicCamera, Scene, SRGBColorSpace, WebGL
 import { createParkObjects,pickLand,workFrame } from './park-objects.ts';
 import type { Reason } from '../park/planner.ts';
 import type { ParkCommand } from '../park/operations.ts';
+import {createParkTrain} from './park-train.ts';
+import {departureBell} from '../park/transit-view.ts';
+import type {Train} from '../park/train.ts';
 import { createParkLandscape,parcelFrame } from './park-landscape.ts';
 import { mountParkPanel,type ParkCommit } from '../../game-entry/park-panel.ts';
 import type { Survey } from '../park/land.ts';
@@ -315,6 +318,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   const simulation = createSimulation(options.stateStore?.read(),options.stateStore?.readEditor(),options.createClock);
   const parkEnabled='park' in simulation.snapshot();
   let lastBusyRetry=-1;
+  let railway:ReturnType<typeof createParkTrain>|undefined,rolling:Train|null=null,windowSeat=false,trainTick=-1;
   let parkPeople:ReturnType<typeof createParkPeople>|undefined,parkVisitors:VisitView|undefined;
   let furniture:ReturnType<typeof createParkObjects>|undefined;
   let parkPanel:ReturnType<typeof mountParkPanel>,meadow:ReturnType<typeof createParkLandscape>|undefined;
@@ -615,8 +619,19 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     if(perchDirty){const view=simulation.perchView();restKit?.sync(structuralWorld(macawWorld!) as typeof macawWorld&{},perchPreview,view.canPlace);birds?.setPerchesVisible(!view.reachable&&!perchPreview);announcePerch();perchDirty=false;}
     if(careDirty&&elephantCareScene){if(zebraCareWorld?.sync(structuralWorld(simulation.worldSnapshot())))picker?.refresh();const facilityWorld=simulation.worldSnapshot();if(facilities?.sync(facilityWorld,simulationTimeMs,policy.reducedMotion,simulation.elephantMissionView().awards.includes('elephant-water-lilies'),[...giraffeModels?.feeding()??[],...zebraModels?.feeding()??[]]))picker?.refresh();const care=simulation.elephantCareSnapshot();if(elephantCareScene.sync([],care.width,care.height,elephantCarePreview?.view()??null,simulation.elephantMissionView().awards.includes('elephant-water-lilies')))picker?.refresh();lionWorld?.sync(structuralWorld(simulation.worldSnapshot()),simulation.lionMissionView().awards.includes('savanna-wildflowers'));giraffeWorld?.sync(structuralWorld(simulation.worldSnapshot()),simulation.giraffeMissionView().awards);if(picker?.selection()?.kind==='giraffe-facility'||picker?.selection()?.habitatKind==='giraffe-plains')picker?.refresh();careDirty=false;}
     if(!visibleKind||visibleKind==='macaw-aviary')restKit?.update(simulationTimeMs,simulation.perchView().exploring,policy.reducedMotion);
-    if(visitorsDirty&&visitors){const v=simulation.visitorSnapshot();visitors.sync(v.visitors,v.width,v.height,v.tick,v.gate);if(parkEnabled)parkVisitors=simulation.parkVisitView();visitorsDirty=false;announceVisitors();}
+    if(visitorsDirty&&visitors){const v=simulation.visitorSnapshot();visitors.sync(v.visitors,v.width,v.height,v.tick,v.gate);if(parkEnabled){
+        parkVisitors=simulation.parkVisitView();
+        const next=simulation.parkTrain();
+        if(next&&departureBell(rolling,next,frame.tick-trainTick)&&!document.hidden&&!frame.paused&&worldLayer.visible){
+          host.dispatchEvent(new CustomEvent('scene-nature-signal',{bubbles:true,detail:{
+            note:'bell',actor:'train',id:'safari-departure/'+frame.tick,name:next.name,gain:windowSeat ? .69 : .31
+          }}));
+        }
+        rolling=next;trainTick=frame.tick;
+      }
+      visitorsDirty=false;announceVisitors();}
     const remainder=frame.accumulatorMs;
+    if(worldLayer.visible)railway?.update(rolling,remainder/100);
     if(parkVisitors){
       parkPanel?.visits(parkVisitors);
       if(worldLayer.visible)parkPeople?.update(parkVisitors,simulationTimeMs+remainder,policy.reducedMotion);
@@ -656,7 +671,9 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       if(focusedHabitat&&focusWorld){const kind=habitatKind(focusedHabitat);habitatMask.apply(worldLayer,diorama.catalog,focusWorld,[visitors?.group,decoration?.group,banner?.group,...(kind!=='macaw-aviary'?[birds?.group,habitats?.group,feeder?.group,waterStation?.group,restKit?.group]:[]),...(kind!=='elephant-grove'?[grove?.group,elephantModels?.group,elephantCareScene?.group]:[]),...(kind!=='lion-savanna'?[lionWorld?.group,lionModels?.group,lionGhost?.group]:[]),...(kind!=='giraffe-plains'?[giraffeWorld?.group,giraffeModels?.group,giraffeGhost?.group]:[]),...(kind!=='zebra-grasslands'?[zebraWorld?.group,zebraModels?.group,zebraCareWorld?.group,zebraCareGhost?.group]:[])],[diorama.group,paths?.group]);}
     }
     announceHabitatFocus();
-    renderer?.render(scene, macaw?.view().active&&!macaw.view().habitat?macaw.camera:camera);
+    const fromTrain=windowSeat&&rolling&&worldLayer.visible?
+        railway?.windowView(rolling,remainder/100,canvas.width/Math.max(1,canvas.height),parkPanel?.target()):null;
+    renderer?.render(scene, macaw?.view().active&&!macaw.view().habitat?macaw.camera:fromTrain??camera);
     picker?.captureView();
     if (renderer) renderSubmissions++;
     const live=String(birds?.count()??0);
@@ -690,8 +707,8 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     simulation.setPaused(shouldPause||assetsWaiting||Boolean(model?.active));announceSpeed();
     if(shouldPause){saveSession();options.stateStore?.checkpoint?.(()=>simulation.snapshot(),true);options.stateStore?.flush?.();}
     // Viewing the world is read-only; a manual pause only blocks simulation and edits.
-    controls?.setEnabled(!disposed&&!lost&&!grantBusy&&!document.hidden&&(!model?.active||model.habitat));
-    picker?.setEnabled(!shouldPause&&!model?.active&&!foodPreview&&!waterPreview&&!perchPreview);
+    controls?.setEnabled(!windowSeat&&!disposed&&!lost&&!grantBusy&&!document.hidden&&(!model?.active||model.habitat));
+    picker?.setEnabled(!windowSeat&&!shouldPause&&!model?.active&&!foodPreview&&!waterPreview&&!perchPreview);
     placement?.setEnabled(!shouldPause&&!model?.active&&!foodPreview&&!waterPreview&&!perchPreview);
     giraffePreview?.setEnabled(!shouldPause&&!model?.active&&!foodPreview&&!waterPreview&&!perchPreview);
     lionPreview?.setEnabled(!shouldPause&&!model?.active&&!foodPreview&&!waterPreview&&!perchPreview);
@@ -751,7 +768,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     safe(()=>feeder?.dispose());safe(()=>waterStation?.dispose());safe(()=>restKit?.dispose());
     safe(()=>birds?.dispose());safe(()=>visitors?.dispose());
     safe(()=>lighting?.dispose());
-    safe(()=>parkPeople?.dispose());safe(()=>furniture?.dispose());safe(()=>parkPanel?.dispose());safe(()=>meadow?.dispose());
+    safe(()=>railway?.dispose());safe(()=>parkPeople?.dispose());safe(()=>furniture?.dispose());safe(()=>parkPanel?.dispose());safe(()=>meadow?.dispose());
     safe(()=>surroundings?.dispose());
     delete host.dataset.landscapeReady;delete host.dataset.residentDetail;
     delete host.dataset.birdModels;
@@ -832,8 +849,15 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       meadow=createParkLandscape(initialWorld);
       furniture=createParkObjects(initialWorld,simulation.parkRoads,simulation.parkCanopy);
       parkPeople=createParkPeople(initialWorld);
-      worldLayer.add(meadow.group,furniture.group,parkPeople.group);
+      railway=createParkTrain(initialWorld);
+      worldLayer.add(meadow.group,furniture.group,railway.group,parkPeople.group);
       if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
+        viewport:host,train:simulation.parkTrain,railQuote:simulation.railQuote,sightings:simulation.trainNotes,
+        ride(on){
+          windowSeat=on;
+          if(on){exitHabitatFocus();cancelFocusPreviews();picker?.clear()}
+          if(!disposed&&!lost){updateRunning();render()}
+        },
         view:simulation.landView,blocked:landBlocked,buy:buyLand,
         lots:simulation.parkLots,preview:simulation.previewEdit,submit:commitParkEdit,
         market:simulation.parkMarket,recommend:simulation.shopSite,staff:simulation.parkStaff,

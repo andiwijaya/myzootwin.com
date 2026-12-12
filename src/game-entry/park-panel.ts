@@ -1,3 +1,6 @@
+import {mountRail} from './park-train.ts';
+import type {Train,fieldNotes} from '../game/park/train.ts';
+import type {RailDraft,RailQuote} from '../game/park/rail-editor.ts';
 import {mountStaff} from './park-staff.ts';
 import type {Profession} from '../game/park/roles.ts';
 import type {StaffView} from '../game/park/work.ts';
@@ -12,6 +15,11 @@ import { count,survey,type LandView,type Survey } from '../game/park/land.ts';
 
 export type ParkCommit = 'ok'|'stale'|'storage'|'paused';
 export interface ParkUI extends EditUI {
+    viewport:HTMLElement;
+    train:()=>Train|null;
+    railQuote:(d:RailDraft)=>RailQuote;
+    sightings:()=>ReturnType<typeof fieldNotes>;
+    ride:(on:boolean)=>void;
     staff:(role:Profession)=>StaffView;
     focus(id:number|null):void;
     buy(offer:Survey):Promise<ParkCommit>;
@@ -81,6 +89,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         last='';refresh();hooks.focus(selected);
     });
     const staff=mountStaff(body,hooks,keys.signal,parcelName);
+    const rail=mountRail(body,hooks,keys.signal);
     const log=appendControl('p',wrapper);log.dataset.parkService='';
     const visitorPane=root.querySelector<HTMLElement>('[data-hud-pane="visitors"]');
     const history=document.createElement('section');
@@ -105,7 +114,10 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         picked=Number(roster.value);if(latest)visits(latest);
     },events);
     function visits(view:VisitView){
-        if(latest!==view&&!body.hidden)staff(root.lang==='en'?'en':'id');
+        if(latest!==view&&!body.hidden){
+            const locale=root.lang==='en'?'en':'id';
+            staff(locale);rail.update(locale,view);
+        }
         if(latest!==view&&editor.active())editor.business();
         latest=view;
         const lang=root.lang==='en'?'en':'id',id=lang==='id';
@@ -123,6 +135,10 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         const counts=view.usage.map(row=>catalog[row.kind][lang]+' × '+row.count+' (+'+row.gain+')');
         const current=actor?('#'+actor.serial+' · '+(actor.phase==='approach'?(id?'Menuju habitat':'To the habitat'):
             actor.phase==='watch'?(id?'Mengamati satwa':'Watching wildlife'):
+            actor.phase==='transfer'?(id?'Menuju peron':'Walking to platform'):
+            actor.phase==='platform'?(id?'Menunggu kereta':'Waiting for train'):
+            actor.phase==='aboard'?(id?'Kursi ':'Seat ')+((actor.trip?.seat??0)+1)+' · '+(actor.trip?.price??0)+' ZC':
+            actor.phase==='alight'?(id?'Turun':'Getting off'):
             actor.phase==='meet'?(id?'Titik kumpul':'Meeting point'):
             actor.phase==='line'?(id?'Mengantre':'In line'):
             actor.merchant?(actor.phase==='walk'?(id?'Menuju kios':'To the shop'):
@@ -174,7 +190,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         body.hidden=!active||editor.active();
         editor.update(active,selected,lang,view.owned.length>1&&view.owned.includes(selected));
         if(!active)return;
-        if(!body.hidden)staff(lang);
+        if(!body.hidden){staff(lang);rail.update(lang,latest)}else rail.leave();
         title.textContent=c.map;
         grid.setAttribute('aria-label',c.map);
         for(const {id,b,name,state} of cells){
@@ -200,7 +216,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     }
     function close(){
         if(!active)return;
-        active=false;result=null;editor.hide();
+        active=false;result=null;editor.hide();rail.leave();
         delete wrapper.dataset.open;delete root.dataset.parkOpen;
         refresh();hooks.focus(null);
     }
@@ -228,7 +244,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         if(event.key==='Escape'&&active){event.preventDefault();close();toggle.focus()}
     },events);
     return {
-        refresh,visits,retry:editor.retry,close,pick:editor.pick,ghost:editor.ghost,active:()=>active,selection:()=>active?selected:null,
+        refresh,visits,target:rail.target,retry:editor.retry,close,pick:editor.pick,ghost:editor.ghost,active:()=>active,selection:()=>active?selected:null,
         dispose(){disposed=true;keys.abort();history.remove();wrapper.remove();delete root.dataset.parkOpen}
     };
 }

@@ -66,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "e53ec12b61972c1674f9691a79bbb717cca1a875fa90acd75580edfc51d94938",
-      "moduleDigest": "b7822b13e902af7e941bad98740a2e0c1eb0784e04519a2aa67171699b69c780",
-      "assetsDigest": "f344b92f935800dbec54330b619129b88c3fec091a691de0a18b22f5d5508954",
+      "sha256": "9e54fe390d7f6a663aedeb8359339d7bd5d320f68855191804c0b3151e8b92b6",
+      "moduleDigest": "4d538f33b33b309794a32072e59404bbbe8745e2e6ae97ca6aba1a2297229490",
+      "assetsDigest": "446f535128c73b2546956519ab363cc88ba9bd2632c97155425b73467e18fa92",
       "sites": [
         "Scene",
         "Group",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Pass the read-only staffing view to the existing plot panel. Requests use the existing versioned park editor commit and cleanup scope."
+      "review": "Mount, update and dispose the Safari train and window camera within the existing park, preserve orbit and gate input, emit one station bell per departure."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -347,9 +347,9 @@
     },
     {
       "path": "src/game/render3d/park-people.ts",
-      "sha256": "112c431946c5045dc2d7e509f65ce7baf82121d423c7ddcd7a40d1c4cdf1fcd7",
-      "moduleDigest": "4645895715e034425cba88b2a3d7dc7a20a380bdd27edefdd4d7c60ff95543cf",
-      "assetsDigest": "42b3f03ce085ff23f280464ca6fb62178b6e2bb6b442862ed9aa9a8dc3329c06",
+      "sha256": "109b2348914a7ad5c20acc60f87f53a9c7e266c209df744d874eef997b85afca",
+      "moduleDigest": "aa5f85608803f72449be5131994c561f3b82033219f71669f9cb6e550adb2ffc",
+      "assetsDigest": "7d2e395b8e3c82ea2276bfe991799ec0e490ef24707543f1bbb1eb0d3dafcabc",
       "sites": [
         "Group",
         "MeshLambertMaterial",
@@ -358,7 +358,7 @@
         "InstancedMesh"
       ],
       "predecessor": null,
-      "review": "Short staff gestures at the recorded task position use pooled uniform parts and role-specific props. The guest rig and goods retain their own render path. Instance limits also cover the eight professionals."
+      "review": "Animate platform queues and seated, boarding and alighting visitors in the existing pooled rigs, including travel grade and scaled hip height."
     },
     {
       "path": "src/game/render3d/park-road-art.ts",
@@ -371,6 +371,21 @@
       ],
       "predecessor": null,
       "review": "The road mesh derives ribbons, elbows and arm lengths from connected N/E/S/W cells. Locally authored river bed, timber planks and rope rail segments have no textures or external models."
+    },
+    {
+      "path": "src/game/render3d/park-rolling-stock.ts",
+      "sha256": "23d93b9c536c4641002e5858526caab908a0190684dbabff60f8456576f18c76",
+      "moduleDigest": "7720649a59f7d78255fc5c1dd2006ed0e066dfdd52254601dfbed414685cbcca",
+      "assetsDigest": "fb304dad504e72d3e1c85292b51e308fb16c00b9db734fc4e4713043004d2a0b",
+      "sites": [
+        "Group",
+        "Mesh",
+        "InstancedMesh",
+        "Object3D",
+        null
+      ],
+      "predecessor": null,
+      "review": "Three independently oriented rail vehicles, painted details and benches, twelve wheels in one shared instance buffer. Turn and climb by route sample."
     },
     {
       "path": "src/game/render3d/park-sculpt.ts",
@@ -394,6 +409,22 @@
       "sites": [],
       "predecessor": null,
       "review": "Local geometry for eight retail stalls. Service counters, signs, product display, shared seat coordinates and shop-specific palettes fit the rotated lot."
+    },
+    {
+      "path": "src/game/render3d/park-train.ts",
+      "sha256": "266c91fc2dace0bf0fae4c535c3d047dca2a5c6035eeb9f6f85afb06541f000e",
+      "moduleDigest": "750d0828d5a5502f580c1971e1a8c918007c47a6d3974c40ef4350becbf75928",
+      "assetsDigest": "af919705cfeb358cd0d869b4ceabbac756b101b9a3fb0208ad679efb7debaa51",
+      "sites": [
+        "Group",
+        "MeshLambertMaterial",
+        "PerspectiveCamera",
+        "Mesh",
+        null,
+        null
+      ],
+      "predecessor": null,
+      "review": "Rail-roadbed, sleepers, rails and accessible platforms use one batched static surface per route. Train camera and asset lifetimes are scoped to the park."
     },
     {
       "path": "src/game/render3d/placement-preview.ts",

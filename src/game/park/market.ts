@@ -1,4 +1,5 @@
 import {admissionProofs} from '../economy/journal.ts';
+import {commuting} from './fares.ts';
 import type {RuntimeState,Point} from '../core/state.ts';
 import type {ZooSaveV5} from '../core/zebra-state.ts';
 import type {ParkState} from '../core/park-state.ts';
@@ -176,12 +177,12 @@ export function validOrder(s:ZooSaveV5,p:ParkState,v:ParkGuest){
     }
     if(!order)return !Object.hasOwn(v,'order');
     if(!p.market||!shape(order,'item,number,place,price,shop')||!validChoice(order)||!suitable(roleOf(v),order.shop,order.item))return false;
-    const leaving=v.phase==='home'||v.phase==='meet';
+    const leaving=v.phase==='home'||v.phase==='meet'||commuting(v);
     if(!leaving&&(order.place!==v.lot||saleStop(p,v)?.kind!==order.shop||!['walk','line','serve'].includes(v.phase)))return false;
     if(!order.number)return !leaving&&(v.phase!=='serve'||v.elapsed<ORDER_TICK);
     const row=p.market.receipts.find(r=>r.number===order.number);
     if(!row||row.place!==order.place||row.shop!==order.shop||row.item!==order.item||row.price!==order.price||
-        row.guest!==v.serial||row.tick<v.paid||v.wallet+row.price!==profiles[roleOf(v)].budget)return false;
+        row.guest!==v.serial||row.tick<v.paid||v.wallet+row.price+(v.trip?.price??0)!==profiles[roleOf(v)].budget)return false;
     return leaving?s.tick-row.tick>=termsFor[row.shop].duration-ORDER_TICK:
         v.phase==='serve'&&s.tick-row.tick===v.elapsed-ORDER_TICK;
 }

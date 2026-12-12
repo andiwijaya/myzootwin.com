@@ -1,3 +1,4 @@
+import {alignment,clearance} from './railway.ts';
 import type {Point,RuntimeState} from '../core/state.ts';
 import { visitorPaths,visitorCell } from '../visitors/graph.ts';
 import { landCell,parcelAt } from './land.ts';
@@ -92,6 +93,12 @@ export function invalidTerrain(s:RuntimeState,lots:Lot[]):Block|null{
         }
     }
     const nav=network(s,lots);
+    if(s.park?.train?.route){
+        const check=alignment(s.park.train.route);
+        if(!check.ok)return 'reserved';
+        const conflict=clearance(s,lots,check.line,nav.parent);
+        if(conflict)return conflict==='road'?'access':'occupied';
+    }
     for(const item of lots){
         const family=catalog[item.kind].family;
         if(bridge(item.kind)){

@@ -1,3 +1,4 @@
+import {railLine} from './train.ts';
 import {counter,eligible,syncMarket} from './market.ts';
 import {isBranch,MOVE_FEE,type Branch} from './menu.ts';
 import type {Point,RuntimeState} from '../core/state.ts';
@@ -53,7 +54,7 @@ export function validLayout(core:ZooSaveV5,park:ParkState){
         if(!validLot(lot,layout.next)||lot.id<=previous)return false;
         previous=lot.id;
     }
-    return account.construction-account.resale===price(layout.lots)&&account.construction>0&&
+    return account.construction-account.resale===price(layout.lots)+(railLine(park.train)?.cost??0)&&account.construction>0&&
         (layout.undo===null||validUndo(park,layout,layout.undo))&&!invalidTerrain({...core,park},layout.lots);
 }
 export function validDraft(d:Draft){

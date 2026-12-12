@@ -105,7 +105,7 @@ export function streetPosition(v:Motion,future=0){
  * nearby pair for this single edge, including either update order this tick. */
 function clears(book:Book,move:Motion,serial:number){
     for(const other of book.guests){
-        if(other.serial===serial||Math.abs(move.at.x-other.at.x)>3||Math.abs(move.at.z-other.at.z)>3)continue;
+        if(move.lane>=60||other.lane>=60||other.serial===serial||Math.abs(move.at.x-other.at.x)>3||Math.abs(move.at.z-other.at.z)>3)continue;
         const end=move.next||other.next?EDGE_TICKS:0;
         for(let i=0;i<=end;i++){
             const a=streetPosition(move,i);

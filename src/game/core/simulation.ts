@@ -1,3 +1,5 @@
+import {fieldNotes} from '../park/train.ts';
+import {railQuote,type RailDraft} from '../park/rail-editor.ts';
 import {dispatch,staffView} from '../park/work.ts';
 import type {Profession} from '../park/roles.ts';
 import { doorAvailable } from '../park/traffic.ts';
@@ -154,6 +156,9 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     setVisualSettings(value:unknown){if(disposed||!isVisualSettings(value)||state.preferences.graphics===value.graphics&&state.preferences.reducedMotion===value.reducedMotion)return false;state.preferences.graphics=value.graphics;state.preferences.reducedMotion=value.reducedMotion;publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     setLocale(value:unknown){if(disposed||(value!=='en'&&value!=='id')||state.preferences.locale===value)return false;state.preferences.locale=value;publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     localeView:()=>state.preferences.locale,
+    railQuote:(d:RailDraft)=>railQuote(state,d),
+    trainNotes:()=>fieldNotes(state),
+    parkTrain:()=>structuredClone((state as RuntimeState).park?.train??null),
     parkStaff:(role:Profession)=>staffView(state,role),
     parkMarket:(kind:ShopKind)=>marketView(state,kind),
     parkCanopy:()=>!!(state as RuntimeState).park?.market?.claimed,
