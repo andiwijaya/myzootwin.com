@@ -90,7 +90,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   let disposed = false;
   let lost = false;
   let animalLibrary:AnimalLibrary|undefined,sceneryLibrary:AnimalLibrary|undefined,fixturesLibrary:AnimalLibrary|undefined,facilities:ReturnType<typeof createGLBFacilitiesScene>|undefined,scenery:ReturnType<typeof createGLBSceneryScene>|undefined,catalogueReady=false,assetsWaiting=false;
-  const assetStatus=document.createElement('div');assetStatus.setAttribute('role','status');assetStatus.style.cssText='position:absolute;left:1rem;bottom:1rem;max-width:calc(100% - 2rem);padding:.5rem .8rem;border-radius:.6rem;background:#173c31;color:white;pointer-events:none;font:inherit';assetStatus.hidden=true;
+  const assetStatus=document.createElement('div');assetStatus.setAttribute('role','status');assetStatus.setAttribute('data-zoo-loading','');assetStatus.style.cssText='position:absolute;left:1rem;bottom:1rem;max-width:calc(100% - 2rem);padding:.5rem .8rem;border-radius:.6rem;background:#173c31;color:white;pointer-events:none;font:inherit';assetStatus.hidden=true;
   let zebraModels:ReturnType<typeof createZebraResidentsScene>|undefined;
   let zebraCareWorld:ReturnType<typeof createZebraCareScene>|undefined,zebraCareGhost:ReturnType<typeof createZebraCareGhost>|undefined,zebraCarePreview:ReturnType<typeof createZebraCarePreview>|undefined,zebraCareFailure:string|null=null,zebraCareViewKey='';let zebraRemoval:RemovalQuote|null=null;const zebraCareInput=new AbortController();
   let zebraWelcomeFailure:string|null=null,zebraGrantFailure:string|null=null,zebraGrantViewKey='';
@@ -164,7 +164,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   }
   function announceStarter(guide:import('../missions/onboarding.ts').FirstMissionGuide,command:number,revision:number,missions:ReturnType<typeof simulation.missionView>){
     if(!parkEnabled)return;
-    const active=Boolean(placement?.active()||foodPreview||waterPreview||perchPreview||macaw?.view().active||focusedHabitat);
+    const active=Boolean(placement?.active()||foodPreview||waterPreview||perchPreview||macaw?.view().active||!focusAllows('macaw-aviary'));
     if(starterPlan&&!starterSaving&&(active||starterPlan.command!==command||
         starterPlan.revision!==revision||starterPlan.before!==guide.coins)){
       resetStarter();
@@ -201,7 +201,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   async function starterAction(action:StarterCommand){
     if(disposed||lost||grantBusy||starterSaving||!parkEnabled||!placement)return;
     if(action==='cancel'){resetStarter();render();return;}
-    if(paused||document.hidden||macaw?.view().active||focusedHabitat)return;
+    if(paused||document.hidden||macaw?.view().active||!focusAllows('macaw-aviary'))return;
     if(action==='essentials'||action==='water'||action==='food'||action==='perch'){
       const offer=starterCare?.offers[action];
       if(!offer)return;
@@ -228,6 +228,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
       }
       return;
     }
+    if(focusedHabitat)return;
     if(action==='review'||action==='another'){
       const plan=action==='another'&&starterPlan?simulation.starterAlternative(starterPlan):simulation.starterQuote();
       if(!plan){resetStarter();starterError='access';render();return;}
@@ -485,6 +486,8 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     renderer?.render(scene, macaw?.view().active&&!macaw.view().habitat?macaw.camera:camera);
     picker?.captureView();
     if (renderer) renderSubmissions++;
+    const live=String(birds?.count()??0);
+    if(host.dataset.birdModels!==live)host.dataset.birdModels=live;
     macaw?.refresh();const waiting=Boolean(animalLibrary&&(!catalogueReady||animalLibrary.inspect().animalPending>0||(sceneryLibrary?.inspect().animalPending??0)>0||(fixturesLibrary?.inspect().animalPending??0)>0));assetStatus.hidden=!waiting;const assetLabel=simulation.localeView()==='id'?'Menyiapkan suaka…':'Preparing the sanctuary…';if(assetStatus.textContent!==assetLabel)assetStatus.textContent=assetLabel;if(waiting!==assetsWaiting){assetsWaiting=waiting;updateRunning();}
     if (catalogueReady && !waiting && !surroundingsRequested) {
       surroundingsRequested = true;
@@ -576,6 +579,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     safe(()=>lighting?.dispose());
     safe(()=>surroundings?.dispose());
     delete host.dataset.landscapeReady;
+    delete host.dataset.birdModels;
     safe(()=>macaw?.dispose());safe(()=>scenery?.dispose());safe(()=>facilities?.dispose());safe(()=>fixturesLibrary?.dispose());safe(()=>animalLibrary?.dispose());safe(()=>sceneryLibrary?.dispose());assetStatus.remove();host.removeEventListener('keydown',onStudioKey,true);host.removeEventListener('camera-view-change',onCameraView);
     safe(saveSession);safe(()=>options.stateStore?.checkpoint?.(()=>simulation.snapshot(),true));safe(()=>options.stateStore?.flush?.());
     unsubscribe();

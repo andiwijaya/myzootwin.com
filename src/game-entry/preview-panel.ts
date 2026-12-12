@@ -124,7 +124,13 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
       return;
     }
     if(command==='claim'){controller.claimMission({id:'Q01',command:view.command});return;}
-    if(command==='welcome'){controller.birds('welcome');return;}
+    if(command==='welcome'||command==='stay'){
+      controller.birds('welcome');
+      if(command==='welcome'&&birds.placed===2){
+        root.querySelector<HTMLButtonElement>('[data-zoo-destination="macaw-aviary"]')?.click();
+      }
+      return;
+    }
     if(command==='manual'){
       root.dataset.guided='false';
       const toggle=root.querySelector<HTMLButtonElement>('[data-zoo-tools-toggle]');
@@ -410,7 +416,7 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
     detail.textContent = copy[detailKey];
     renderStudio();
     focusPanel.update(next.status==='ready',locale);
-    if(next.status==='ready'&&guidedStart){guidedStart=false;if(!missionPanel.focusCare())onboardingPanel.focus();}
+    if(next.status==='ready'&&guidedStart){guidedStart=false;focusGuided();}
     if (previous !== next.status && next.status !== 'closed' && ((root.dataset.mapFirst !== 'true' && root.dataset.guided !== 'true') || failed) && !root.querySelector('dialog[open]')) {
       (failed ? next.status === 'error' && next.reason === 'load' ? reload : retry : close).focus();
     }
@@ -489,11 +495,21 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
   selectionPanel?.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();dismiss();}},{signal:events.signal});
   host.addEventListener('camera-view-change',()=>cameraState(),{signal:events.signal});
   for(const button of root.querySelectorAll<HTMLButtonElement>('[data-camera-command]'))button.addEventListener('click',()=>controller.camera(button.dataset.cameraCommand as CameraCommand),{signal:events.signal});
+  function focusGuided(){
+    if(root.dataset.mapFirst==='true'&&root.querySelector('[data-starter-dock]')){
+      // The pause gate updates the guide in a microtask. Never scroll a new player to the old rail.
+      starterDock.sync(state.status==='ready'&&!studio.active,locale);
+      const primary=root.querySelector<HTMLButtonElement>('[data-starter-dock]:not([hidden]) button[data-main="true"]:not([hidden]):not(:disabled)');
+      (primary??host)?.focus({preventScroll:true});
+      return;
+    }
+    if(!missionPanel.focusCare())onboardingPanel.focus();
+  }
   function startGuided() {
     if (!mayOpen()) return;
     root.dataset.guided = 'true';
     if (state.status === 'ready') {
-      if (!missionPanel.focusCare()) onboardingPanel.focus();
+      focusGuided();
     } else {
       guidedStart = true;
       void controller.open();

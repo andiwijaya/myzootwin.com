@@ -2,7 +2,7 @@ import type { EntryLocale } from './locale.ts';
 import type { StarterCommand, StarterView } from '../game/missions/starter-view.ts';
 import { formatNumber } from './i18n-format.ts';
 
-type Action=StarterCommand|'manual'|'claim'|'welcome'|'claim-care'|'choose'|'look'|'names';
+type Action=StarterCommand|'manual'|'claim'|'welcome'|'stay'|'claim-care'|'choose'|'look'|'names';
 const copy={
     id:{
         basics:'Pakan dan air',together:'Paket',choose:'Pilih satuan',back:'Kembali',meal:'Pakan',drink:'Air',perch:'Tenggeran',
@@ -19,7 +19,7 @@ const copy={
         saving:'Menyimpan…',paused:'Sedang dijeda. Lanjutkan untuk membangun atau merawat.',
         homeLabel:'Aviari',tiles:'petak baru',balance:'Sisa',now:'Saldo',route:'jalan',
         review:'Tinjau',cancel:'Batal',another:'Ubah',manual:'Pilih sendiri',confirm:'Bangun',
-        collect:'Klaim',arrive:'Sambut 2 makaw',accessTitle:'Buka akses',mark:'Emas menandai jalan baru. Hijau menandai aviari.'
+        collect:'Klaim',arrive:'Sambut 2 makaw',stay:'Tanpa zoom',accessTitle:'Buka akses',mark:'Emas menandai jalan baru. Hijau menandai aviari.'
     },
     en:{
         basics:'Food and water',together:'Kit',choose:'Buy separately',back:'Back',meal:'Food',drink:'Water',perch:'Perch',
@@ -36,7 +36,7 @@ const copy={
         saving:'Saving…',paused:'Paused. Resume to build or care for your animals.',
         homeLabel:'Aviary',tiles:'new tiles',balance:'Left',now:'Balance',route:'path',
         review:'Preview',cancel:'Cancel',another:'Change',manual:'Place manually',confirm:'Build',
-        collect:'Claim',arrive:'Welcome 2 macaws',accessTitle:'Make a path',mark:'Gold marks new paths. Green marks the aviary.'
+        collect:'Claim',arrive:'Welcome 2 macaws',stay:'Skip zoom',accessTitle:'Make a path',mark:'Gold marks new paths. Green marks the aviary.'
     }
 } as const;
 
@@ -49,10 +49,10 @@ export function mountStarterDock(root:HTMLElement,host:HTMLElement,signal:AbortS
     const info=dock.querySelector<HTMLElement>('[data-starter-info]')!;
     const note=dock.querySelector<HTMLElement>('[data-starter-note]')!;
     const actions=dock.querySelector<HTMLElement>('[data-starter-actions]')!;
-    let separate=false;
+    let separate=false,restoreAfterSave=false;
     let current:StarterView|null=null,language:EntryLocale='en',ready=false,started=false;
     const buttons=new Map<Action,HTMLButtonElement>();
-    for(const id of ['review','confirm','claim','welcome','another','manual','cancel','essentials','food','water','perch','claim-care','choose','look','names'] as const){
+    for(const id of ['review','confirm','claim','welcome','stay','another','manual','cancel','essentials','food','water','perch','claim-care','choose','look','names'] as const){
         const button=document.createElement('button');
         button.type='button';button.dataset.starterAction=id;
         button.hidden=true;
@@ -82,6 +82,7 @@ export function mountStarterDock(root:HTMLElement,host:HTMLElement,signal:AbortS
         const n=(value:number)=>formatNumber(value,language);
         const active=document.activeElement,refocus=dock!.contains(active);
         const lock=paused||view.saving;
+        if(view.saving&&refocus)restoreAfterSave=true;
         const stage=view.stage;
         let focusKey:Action=stage==='claim'?'claim':stage==='welcome'?'welcome':view.preview?'confirm':'review';
         const selection:Partial<Record<Action,string>>={};
@@ -126,6 +127,7 @@ export function mountStarterDock(root:HTMLElement,host:HTMLElement,signal:AbortS
         }else if(stage==='welcome'){
             headline=c.welcome;message=c.welcomeHint;
             selection.welcome=c.arrive;
+            selection.stay=c.stay;
         }else if(q){
             headline=q.habitatCost?c.home:c.path;
             const price=n(q.total)+' ZC';
@@ -162,9 +164,14 @@ export function mountStarterDock(root:HTMLElement,host:HTMLElement,signal:AbortS
             button.disabled=lock||Boolean(id==='confirm'&&q&&q.after<0)||Boolean(item&&(!item.total||item.after<0||item.blocked));
             if(id==='confirm'&&q?.habitatCost)button.title=c.mark;else button.removeAttribute('title');
         }
-        if(refocus&&!lock&&active instanceof HTMLButtonElement&&(active.hidden||active.disabled)){
-            const first=[...buttons.values()].find(b=>!b.hidden&&!b.disabled);
-            first?.focus({preventScroll:true});
+        if(!lock){
+            const shouldRestore=restoreAfterSave&&active===document.body||refocus&&active instanceof HTMLButtonElement&&(active.hidden||active.disabled);
+            restoreAfterSave=false;
+            if(shouldRestore){
+                const next=buttons.get(focusKey);
+                const first=next&&!next.hidden&&!next.disabled?next:[...buttons.values()].find(b=>!b.hidden&&!b.disabled);
+                first?.focus({preventScroll:true});
+            }
         }
     }
     host.addEventListener('scene-starter-change',event=>{
