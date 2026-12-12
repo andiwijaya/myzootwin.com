@@ -281,6 +281,13 @@ export function createAnimalLibrary(options: Options = {}) {
         disposeTemplate(id, t);
     } templates.clear();failedIds.clear(); imageBytes.clear(); imagePending.clear(); }
     function inspect() { return { animalLibraryDisposed: disposed, animalTemplates: templates.size, animalTemplateGeometries:[...resourceCounts.values()].reduce((n,r)=>n+r.geometries,0),animalTemplateMaterials:[...resourceCounts.values()].reduce((n,r)=>n+r.materials,0),animalPending: pending.size, animalInstances: instances.size, animalSharedTextures: shared.size, animalVerifiedImages: imageBytes.size, animalVerifiedImageBytes: [...imageBytes.values()].reduce((n, b) => n + b.byteLength, 0), animalInstanceBones: [...instances].reduce((n, i) => n + i.bones.size, 0) }; }
-    return { ready, load, ensure, instantiate, instantiateScene, release, modelId, dispose, inspect, loadTimings:()=>timings.map(t=>({...t})) };
+    const settled=()=>!disposed&&!pending.size&&!failedIds.size;
+    return { settled, ready, load, ensure, instantiate, instantiateScene, release, modelId, dispose, inspect, loadTimings:()=>timings.map(t=>({...t})) };
 }
 export type AnimalLibrary = ReturnType<typeof createAnimalLibrary>;
+
+/** All three catalogues belong to the same frame. An absent, failed or
+ * still loading library keeps the simulation and completion render gated. */
+export function assetsSettled(ready:boolean,...sets:(Pick<AnimalLibrary,'settled'>|undefined)[]){
+    return ready&&sets.length>0&&sets.every(set=>set?.settled()===true);
+}

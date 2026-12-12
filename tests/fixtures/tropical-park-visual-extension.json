@@ -57,9 +57,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "58523700961d82ac14b7172b47928cb08c4c5c157151d749a578c91cb2feb15c",
-      "moduleDigest": "87cb0e0c045836bb9320c18ea7f9664da0c1e96a4f4ffdcacb10339560a65631",
-      "assetsDigest": "7d8426e8b9bb827046cd79e0b9415c54cf435b61844b1ef5dafc9d69ad3b1b38",
+      "sha256": "7d1f860638245b5bf277cca47bc3f8fe0d1d0725e4315aadb24ec20fbcc179ef",
+      "moduleDigest": "903d7c26ec8fed12ed51328d03269b5da4a2413581dbf2bc5aae4956045fe861",
+      "assetsDigest": "da4e3a039d9953c4371a143a4126f02db92b31bf57305584470a988957954c21",
       "sites": [
         "Scene",
         "Group",
@@ -67,7 +67,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Reproject foreground cutaways with the submitted camera and restore all materials during editing or disposal."
+      "review": "Wait for the remaining template queue before publishing the next full frame instead of redrawing incomplete terrain on every callback."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -95,12 +95,12 @@
     },
     {
       "path": "src/game/render3d/glb/animal-library.ts",
-      "sha256": "c4725453656c26e8649f9b5f4c11da01469d8628c0c3a1c10c211a587917e36f",
-      "moduleDigest": "de9d6798d5d48eb5dba2b9e16c053cc93dbff1502367580b3fcc755148513449",
+      "sha256": "387bdbca622b0cc5d045f944e9bcb5ddd8a3d9f87e9059253c38bef5932207b1",
+      "moduleDigest": "34d64675f81d658ec303e59832f56a981a669ac92509bcbbae6bf4c27babb256",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": "a50033912a1c15732ce767201e6c720eaa75b529850a2968b2f6c9c9de8814d1",
-      "review": "Split original rigid eye and lion ear weights before the first skeleton clone. Shared geometry is kept intact for all instances."
+      "review": "Read settlement from pending, failure and disposal state without scanning GPU resources. Preserve gating on partial loads."
     },
     {
       "path": "src/game/render3d/glb/articulation.ts",
