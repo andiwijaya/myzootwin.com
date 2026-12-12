@@ -1,3 +1,6 @@
+import {mountStaff} from './park-staff.ts';
+import type {Profession} from '../game/park/roles.ts';
+import type {StaffView} from '../game/park/work.ts';
 import {productName,HANDOFF_TICK} from '../game/park/menu.ts';
 import { profiles } from '../game/park/parties.ts';
 import { amenities } from '../game/park/amenities.ts';
@@ -9,6 +12,7 @@ import { count,survey,type LandView,type Survey } from '../game/park/land.ts';
 
 export type ParkCommit = 'ok'|'stale'|'storage'|'paused';
 export interface ParkUI extends EditUI {
+    staff:(role:Profession)=>StaffView;
     focus(id:number|null):void;
     buy(offer:Survey):Promise<ParkCommit>;
     view():LandView;
@@ -76,6 +80,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     const editor=mountParkEditor(wrapper,body,hooks,keys,()=>{
         last='';refresh();hooks.focus(selected);
     });
+    const staff=mountStaff(body,hooks,keys.signal,parcelName);
     const log=appendControl('p',wrapper);log.dataset.parkService='';
     const visitorPane=root.querySelector<HTMLElement>('[data-hud-pane="visitors"]');
     const history=document.createElement('section');
@@ -100,6 +105,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         picked=Number(roster.value);if(latest)visits(latest);
     },events);
     function visits(view:VisitView){
+        if(latest!==view&&!body.hidden)staff(root.lang==='en'?'en':'id');
         if(latest!==view&&editor.active())editor.business();
         latest=view;
         const lang=root.lang==='en'?'en':'id',id=lang==='id';
@@ -168,6 +174,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         body.hidden=!active||editor.active();
         editor.update(active,selected,lang,view.owned.length>1&&view.owned.includes(selected));
         if(!active)return;
+        if(!body.hidden)staff(lang);
         title.textContent=c.map;
         grid.setAttribute('aria-label',c.map);
         for(const {id,b,name,state} of cells){

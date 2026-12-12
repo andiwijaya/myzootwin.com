@@ -1,3 +1,4 @@
+import {validRoster} from '../park/roles.ts';
 import {validMarket} from '../park/market.ts';
 import { validFlow } from '../park/guests.ts';
 import { validLayout } from '../park/planner.ts';
@@ -43,6 +44,7 @@ export function validateSaveV6(value: unknown, slot: ParkSlot): Result {
     if (!validAccounts(core.value,value.park)) return invalid('$.park.accounts');
     if (!validLayout(core.value,value.park)) return invalid('$.park.layout');
     if (!validMarket(core.value,value.park)) return invalid('$.park.market');
+    if (!validRoster(core.value,value.park)) return invalid('$.park.staff');
     if (!validFlow(core.value,value.park)) return invalid('$.park.flow');
     if (value.park.names?.some(name => !core.value.animals.some(animal => animal.id === name.id))) {
         return invalid('$.park.names');

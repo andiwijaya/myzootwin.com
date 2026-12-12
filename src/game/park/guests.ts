@@ -23,7 +23,7 @@ type Phase='approach'|'watch'|'walk'|'line'|'serve'|'home'|'meet';
 export interface ParkGuest {
     serial:number;paid:number;started:number;habitat:string;animal:number;
     occupied:number;welfare:number;wait:number;lane:number;toLane:number;
-    party:number;wallet:number;reason:Reason|null;order?:Order;passed?:ShopKind[];
+    help?:number;party:number;wallet:number;reason:Reason|null;order?:Order;passed?:ShopKind[];
     at:Point;next:Point|null;progress:number;direction:number;
     phase:Phase;lot:number;elapsed:number;needs:Vitals;score:number;
 }
@@ -197,7 +197,7 @@ export function validFlow(core:ZooSaveV5,park:ParkState){
     };
     const inUse=new Map<number,number>();
     for(const v of f.guests){
-        if(!v||!shape(v,'animal,at,direction,elapsed,habitat,lane,lot,needs,next,occupied,'+
+        if(!v||!shape(v,'animal,at,direction,elapsed,habitat,'+(v.help!==undefined?'help,':'')+'lane,lot,needs,next,occupied,'+
             (v.order!==undefined?'order,':'')+'paid,party,'+(v.passed!==undefined?'passed,':'')+
             'phase,progress,reason,score,serial,started,toLane,wait,wallet,welfare')||
             !safe(v.serial,1,core.visitorFlow.nextSerial-1)||!safe(v.paid,0,core.tick)||!safe(v.started,v.paid,core.tick)||
@@ -205,6 +205,8 @@ export function validFlow(core:ZooSaveV5,park:ParkState){
             typeof v.habitat!=='string'||!/^[-a-z0-9]{1,48}$/.test(v.habitat)||
             !validPoint(v.at,nav)||!safe(v.progress,0,EDGE_TICKS-1)||!safe(v.elapsed)||!safe(v.lot)||
             !['approach','watch','walk','line','serve','home','meet'].includes(v.phase))return false;
+        if(v.help!==undefined&&(!safe(v.help,1,7)||v.phase==='approach'||v.phase==='watch'&&v.help!==4||
+            (['cleaner','gardener','guide'] as const).some((k,i)=>(v.help!&(1<<i))&&!park.staff?.team.find(w=>w.role===k)?.count)))return false;
         if(!validOrder(core,park,v)||!validParty(v,f.guests))return false;
         if(v.phase==='meet'){
             if(v.next||!sameCell(v.at,nav.gate)||!safe(v.lane,MEET,MEET+MAX_PARK_GUESTS/2-1))return false;
@@ -270,7 +272,9 @@ export function visitView(s:RuntimeState){
             needs:{...v.needs},role:roleOf(v),party:v.party,wallet:v.wallet,thought:thought(v,site?.kind)
         };
     });
-    return {entered:f?.entered??0,departed:f?.departed??0,usage:f?structuredClone(f.usage):[],actors};
+    const staff=s.park?.staff?.team.flatMap(w=>w.active&&w.last&&s.tick-w.last.tick<25?
+        [{role:w.role,x:w.last.x,z:w.last.z,age:s.tick-w.last.tick}]:[])??[];
+    return {staff,entered:f?.entered??0,departed:f?.departed??0,usage:f?structuredClone(f.usage):[],actors};
 }
 export type VisitView=ReturnType<typeof visitView>;
 

@@ -1,3 +1,4 @@
+import {jobs} from '../park/roles.ts';
 import {handheld} from './park-market-goods.ts';
 import {HANDOFF_TICK,termsFor,type Goods,recipe} from '../park/menu.ts';
 import { Color,Group,InstancedMesh,Matrix4,MeshLambertMaterial,Object3D,type BufferGeometry } from 'three';
@@ -64,10 +65,36 @@ export function servicePose(actor:Person,time:number,reduced=false){
         raised:inside?2.17:kind==='lounge'?2:1.33+stepUp
     };
 }
-type Part='body'|'shirt'|'arm'|'thigh'|'shin'|'note'|'camera'|'crowd'|'flash'|Goods|'payment';
+type Part='body'|'shirt'|'arm'|'thigh'|'shin'|'note'|'camera'|'crowd'|'flash'|'uniform'|'broom'|'spade'|'pail'|'medicine'|'toolbox'|'crate'|'pennant'|'clipboard'|Goods|'payment';
 function figure(part:Part){
     const {oval,drum,box,beam,finish}=sculpt(),skin='#cf8757',hair='#452f28',navy='#355363';
-    if(part==='flash'){
+    if(part==='uniform'){
+        drum('#ffffff',0,.688,0,.147,.119,.124);
+        box('#ffffff',0,.634,.109,.279,.036,.174);
+    }else if(part==='broom'||part==='spade'){
+        beam('#ac6337',0,-.412,.124,0,.421,-.079,.019);
+        if(part==='broom'){
+            for(let i=-2;i<=2;i++)beam('#f0c653',i*.026,-.379,.127,i*.041,-.581,.182,.028);
+        }else box('#637e81',0,-.456,.134,.164,.216,.044);
+    }else if(part==='pail'){
+        drum('#567584',0,-.098,0,.092,.218,.147);
+        drum('#71c7ea',0,.014,0,.139,.013);
+        for(const side of [-1,1])beam('#c8d5cf',side*.139,0,0,0,.122,0,.009);
+    }else if(part==='pennant'){
+        drum('#b98651',0,.103,0,.018,.593);
+        box('#e85234',.133,.31,0,.268,.168,.036);
+        box('#ffde63',.078,.31,0,.069,.168,.041);
+    }else if(part==='clipboard'){
+        box('#845632',0,.042,0,.226,.303,.036);
+        box('#fff6d9',0,.036,-.021,.185,.24,.009);
+    }else if(part==='medicine'||part==='toolbox'||part==='crate'){
+        box(part==='medicine'?'#fff5db':part==='toolbox'?'#51668b':'#b16934',0,-.067,0,.29,.194,.175);
+        if(part==='medicine'){
+            box('#298863',0,-.059,0,.038,.139,.18);
+            box('#298863',0,-.059,0,.137,.04,.182);
+        }else if(part==='toolbox')box('#efaf45',0,-.031,0,.299,.028,.182);
+        else for(const side of [-1,1])oval(side===1?'#5caf42':'#e35331',.06*side,.03,0,.071,.075,.078);
+    }else if(part==='flash'){
         oval('#fff7cc',0,0,0,.158,.158,.158);
         for(let i=0;i<8;i++)beam('#ffffdd',0,0,0,.274*Math.cos(i*tau/8),.274*Math.sin(i*tau/8),0,.043,.009);
     }else if(part==='payment'){
@@ -121,7 +148,7 @@ export function createParkPeople(map:MapSize){
     function place(part:Part,parent:Matrix4,x:number,y:number,z:number,pitch:number,color?:string){
         let mesh=parts.get(part);
         if(!mesh){
-            mesh=new InstancedMesh(figure(part),material,200);
+            mesh=new InstancedMesh(figure(part),material,216);
             mesh.count=0;mesh.frustumCulled=false;mesh.name='Visitor '+part;
             group.add(mesh);parts.set(part,mesh);
         }
@@ -162,6 +189,37 @@ export function createParkPeople(map:MapSize){
                 place('thigh',root.matrix,side*.079,0,0,pose.thighs[side<0?0:1]);
                 knee.copy(matrix);
                 place('shin',knee,0,-.245,0,pose.knee);
+            }
+        }
+        // A short uniformed work animation marks the actual service cell.
+        // Cosmetic movement never creates another guest or path reservation.
+        const busy=new Map<string,number>();
+        for(const w of view.staff??[]){
+            const key=w.x+','+w.z,index=busy.get(key)??0;
+            busy.set(key,index+1);
+            const point={x:w.x+(index%2 ? .08:.92),z:w.z+.15+Math.floor(index/2)*.31};
+            const pos=toScene(point,map,0);
+            const duty=jobs[w.role],prop:Part=w.role==='keeper'?'pail':w.role==='gardener'?'spade':
+                w.role==='cleaner'?'broom':w.role==='guide'?'pennant':w.role==='manager'?'clipboard':
+                w.role==='vendor'?'crate':w.role==='vet'?'medicine':'toolbox';
+            const stroke=reduced?0:Math.sin(w.age*.41);
+            root.position.set(pos.x,.606+stroke*.013,pos.z);
+            root.scale.setScalar(reduced?1:Math.min(1,(w.age+1)/3,(25-w.age)/4));
+            root.rotation.y=(index%2?1:-1)*.92;root.updateMatrix();
+            place('body',root.matrix,0,0,0,.08+stroke*.055);
+            torso.copy(matrix);
+            place('shirt',torso,0,0,0,0,duty.tint);
+            place('uniform',torso,0,0,0,0,duty.tint);
+            for(const side of [-1,1]){
+                const angle=(prop==='pennant'?-1.86:prop==='clipboard'?-1.53:-1.08)+stroke*.35*side;
+                place('arm',torso,side*.176,.293,0,angle);
+                if(side===1){
+                    hand.copy(matrix);
+                    place(prop,hand,.05,-.326,.037,-angle-.08+stroke*.166);
+                }
+                place('thigh',root.matrix,side*.078,0,0,-.17);
+                knee.copy(matrix);
+                place('shin',knee,0,-.245,0,.26);
             }
         }
         for(const part of parts.values()){

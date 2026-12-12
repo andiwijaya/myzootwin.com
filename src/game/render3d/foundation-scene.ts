@@ -836,7 +836,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
         view:simulation.landView,blocked:landBlocked,buy:buyLand,
         lots:simulation.parkLots,preview:simulation.previewEdit,submit:commitParkEdit,
-        market:simulation.parkMarket,recommend:simulation.shopSite,
+        market:simulation.parkMarket,recommend:simulation.shopSite,staff:simulation.parkStaff,
         frame(point){controls?.setHabitatView(workFrame(point,initialWorld));render()},
         redraw(){if(!disposed&&!lost)render()},
         focus(id){

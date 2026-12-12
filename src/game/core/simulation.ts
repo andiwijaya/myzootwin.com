@@ -1,3 +1,5 @@
+import {dispatch,staffView} from '../park/work.ts';
+import type {Profession} from '../park/roles.ts';
 import { doorAvailable } from '../park/traffic.ts';
 import { countVisitors,stepParkVisits,visitView } from '../park/guests.ts';
 import { network } from '../park/paths.ts';
@@ -112,6 +114,9 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     state.tick++;
     state.gameTimeMs=state.tick*TICK_MS;
     const maintenanceChanged=settleMaintenance(state);
+    const oldSupplies=(state as RuntimeState).park?.accounts?.amounts.refills??0;
+    const worked=dispatch(state);
+    if(worked&&((state as RuntimeState).park?.accounts?.amounts.refills??0)!==oldSupplies)invalidateEdit();
     const random=nextRandom(state.randomState);
     state.randomState=random.state;
     const {fed,watered}=stepAnimals(macawRuntimeView(state)),bathed:(Extract<SimulationEvent,{type:'elephant-bathed'}>|Extract<SimulationEvent,{type:'elephant-enriched'}>|Extract<SimulationEvent,{type:'elephant-socialized'}>)[]=[];if(state.schemaVersion!==1){const care=stepElephantCare(state);fed.push(...care.fed);watered.push(...care.watered);for(const bath of care.bathed??[])bathed.push({type:'elephant-bathed',...bath,tick:state.tick,gameTimeMs:state.gameTimeMs});for(const event of care.enriched??[])bathed.push({type:'elephant-enriched',...event,tick:state.tick,gameTimeMs:state.gameTimeMs});for(const event of care.socialized??[])bathed.push({type:'elephant-socialized',...event,tick:state.tick,gameTimeMs:state.gameTimeMs});}const lionEvents=(state.schemaVersion===3||(state.schemaVersion===4||state.schemaVersion===5))?stepLionCare(state):null;if(lionEvents){fed.push(...lionEvents.fed);watered.push(...lionEvents.watered);}const giraffeEvents=(state.schemaVersion===4||state.schemaVersion===5)?stepGiraffeCare(state):null;if(giraffeEvents){fed.push(...giraffeEvents.fed);watered.push(...giraffeEvents.watered);}if(state.schemaVersion===5)previousZebras=structuredClone(zebras(state.animals));const zebraEvents=state.schemaVersion===5?stepZebraCare(state):null;if(zebraEvents){fed.push(...zebraEvents.fed);watered.push(...zebraEvents.watered);}reconcileWelfare(state);
@@ -119,7 +124,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     const admitted=state.admissions.slice(previousAdmissions).map(a=>({visitorId:a.visitorId,admissionId:a.id,amount:ledgerProof(state,a.ledgerEntryId)!.amount}));
     viewed.push(...stepParkVisits(state));evaluateMissions(state);retireClosedProofs(state);compactNow();
     // Observers and eager checkpoints must see the completed shared tick, including arrival positions.
-    if(maintenanceChanged)publish(Object.freeze({type:'economy-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));
+    if(maintenanceChanged||worked)publish(Object.freeze({type:'economy-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));
     for(const e of watered)publish(Object.freeze({type:'animal-drank',...e,tick:state.tick,gameTimeMs:state.gameTimeMs}));
     for(const e of fed)publish(Object.freeze({type:'animal-fed',...e,tick:state.tick,gameTimeMs:state.gameTimeMs}));
     for(const e of viewed)publish(Object.freeze({type:'visitor-viewed',...e,tick:state.tick,gameTimeMs:state.gameTimeMs}));
@@ -149,6 +154,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     setVisualSettings(value:unknown){if(disposed||!isVisualSettings(value)||state.preferences.graphics===value.graphics&&state.preferences.reducedMotion===value.reducedMotion)return false;state.preferences.graphics=value.graphics;state.preferences.reducedMotion=value.reducedMotion;publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     setLocale(value:unknown){if(disposed||(value!=='en'&&value!=='id')||state.preferences.locale===value)return false;state.preferences.locale=value;publish(Object.freeze({type:'preferences-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     localeView:()=>state.preferences.locale,
+    parkStaff:(role:Profession)=>staffView(state,role),
     parkMarket:(kind:ShopKind)=>marketView(state,kind),
     parkCanopy:()=>!!(state as RuntimeState).park?.market?.claimed,
     shopSite:(kind:ShopKind,id:number)=>recommend(state,kind,id),

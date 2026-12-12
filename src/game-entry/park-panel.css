@@ -128,3 +128,13 @@ section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-pa
 section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-park-market] .park-tools button {max-width:100%;white-space:normal;min-height:44px}
 section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-shop-action="claim"] {color:#fff;background:#236347}
 section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-park-tool="market"] {width:100%;background:#fff0ba;color:#5f4511;border-color:#cbad65;min-height:44px}
+
+[data-park-staff] {margin:10px 0 4px;padding:6px 10px;background:#f0f7ea;border:1px solid #c5dbbe;border-radius:12px;overflow-wrap:anywhere;color:#1e4939}
+[data-park-staff] summary {cursor:pointer;font-weight:700;min-height:44px;line-height:44px}
+[data-park-staff] :is(select,input) {display:block;width:100%;min-width:0;color:#164b39;font-size:16px;min-height:44px;background:#fffef7;border:1px solid #bbc8b2;border-radius:8px;padding:4px}
+[data-park-staff] .staff-limits {display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+[data-park-staff] .staff-limits label {min-width:0;font-size:13px}
+[data-park-staff] .staff-limits input {box-sizing:border-box}
+[data-park-staff] [data-staff-done] {font-weight:700}
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] [data-staff-action] {max-width:100%;min-height:44px;white-space:normal}
+section[data-play-entry].play-shell[data-hud-active="true"] .hud-panels [data-park-panel] :is([data-staff-action="hire"],[data-staff-action="start"]) {background:#245e49;color:#fff}

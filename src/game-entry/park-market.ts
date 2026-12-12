@@ -81,6 +81,7 @@ export function mountMarket(parent:HTMLElement,signal:AbortSignal,submit:(q:Oper
             [id?'Hadiah':'Grants',t.grants],[id?'Kembali':'Refunds',t.refunds],
             [id?'Bangun':'Build',-t.construction],[id?'Perawatan':'Supplies',-t.supplies],
             [id?'Stok':'Stock',-(t.inventory??0)],[id?'Pindah':'Move',-(t.moving??0)],
+            ...(t.wages!==undefined?[[id?'Upah':'Wages',-t.wages],[id?'Pelatihan':'Training',-(t.training??0)]]:[]),
             [id?'Pemeliharaan':'Upkeep',-t.upkeep],[id?'Pemulihan':'Restore',-t.undo]
         ];
         write(cash,totals.map(([name,amount])=>name+' '+amount).join(' · ')+' = '+t.balance+' ZC');

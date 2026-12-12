@@ -59,7 +59,7 @@ export function atCounter(sim,time=0,limit=1700){
 export function verifyBalance(sim){
     const a=sim.economyView();
     assert.equal(a.balance,a.grants+a.ticketIncome+a.refunds+(a.shopIncome??0)-
-        a.construction-a.supplies-a.upkeep-a.undo-(a.inventory??0)-(a.moving??0));
+        a.construction-a.supplies-a.upkeep-a.undo-(a.inventory??0)-(a.moving??0)-(a.wages??0)-(a.training??0));
     const saved=career.serialize(sim.snapshot());
     assert.deepEqual(career.parse(saved).value,sim.snapshot());
 }
