@@ -6,7 +6,7 @@ import {ticketView,ticketLimit,type TicketView} from '../economy/tickets.ts';
 import {newExperience,finishFeedback,interruptedFeedback} from './satisfaction.ts';
 import type {VisitorFeedback,VisitorFeedbackSummary} from '../core/state.ts';
 import {MAX_TICK,type Point,type Visitor,type RuntimeState} from '../core/state.ts';
-import {stepJourneys,ownsCorridor} from './navigation.ts';
+import {stepJourneys,ownsCorridor,VISIT_RULES} from './navigation.ts';
 import {analyzePaths} from '../world/paths.ts';
 
 /** Bounded entrance queue and deterministic excursions; per-visit satisfaction and actual eligible gate admission. */
@@ -22,6 +22,12 @@ export function arrivalPosition(gate:Point,slot:number,age:number):Point {
  return {x:gate.x+.19+slot*.31,z:gate.z+z};
 }
 export function arrivalAge(v:Visitor,tick:number):number{return v.arrival?tick-v.arrival.spawnTick:0;}
+/** An occupied doorway includes the approaching visitor's footprint, on
+ * either side. A distant visitor on the same row never occupies the door. */
+export function crossesDoor(gate:Point,p:Point){
+ const r=.5+VISIT_RULES.footprint;
+ return Math.abs(p.x-gate.x-.5)<r&&Math.abs(p.z-gate.z-.5)<r;
+}
 export function stepArrivals(s:RuntimeState):Array<{visitorId:string;habitatId:string}> {
  const target=visitTargetForState(s);
  for(const v of s.visitors)if(v.phase==='arrival'&&v.arrival&&!v.experience?.feedback&&target&&s.visitorFlow.open&&arrivalAge(v,s.tick)>=20&&arrivalAge(v,s.tick)<80){v.phase='queued';v.position=arrivalPosition(s.world.gate,v.arrival.slot,20);v.journey={habitatId:null,heading:Math.PI,dwellTicks:0,queuedTicks:0,viewed:false,startedTick:null};}
@@ -35,7 +41,7 @@ export function stepArrivals(s:RuntimeState):Array<{visitorId:string;habitatId:s
  f.cooldownTicks=Math.min(f.cooldownTicks,attraction.intervalTicks);
  if(f.cooldownTicks>0)f.cooldownTicks--;
  if(f.cooldownTicks>0||s.visitors.length>=ARRIVAL_RULES.capacity)return viewed;
- if(target&&s.visitors.some(v=>ownsCorridor(v)&&v.position.z>s.world.gate.z-.16))return viewed;
+ if(target&&s.visitors.some(v=>ownsCorridor(v)&&crossesDoor(s.world.gate,v.position)))return viewed;
  const used=new Set(s.visitors.flatMap(v=>v.arrival&&!ownsCorridor(v)?[v.arrival.slot]:[]));
  const slots=target?(s.visitors.some(ownsCorridor)?[0,2]:[1,0,2]):[0,1,2];
  const slot=slots.find(i=>!used.has(i));if(slot===undefined)return viewed;
