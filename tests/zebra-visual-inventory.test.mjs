@@ -117,7 +117,9 @@ test('all production-reachable visual sources and nested geometry/part sites rem
  assert.deepEqual(current.staticVisuals.filter(a=>originalStatic.has(a.assetId)).map(withoutLine),historical.staticVisuals.map(withoutLine));
  assert.deepEqual(uiExtension.staticSources.map(s=>s.path),['src/components/ZooUiIcon.astro']);
  for(const s of uiExtension.staticSources)assert.equal(createHash('sha256').update(readFileSync(s.path,'utf8').replace(/\r\n/g,'\n')).digest('hex'),s.sha256,'Exact original toolbar SVG source');
- assert.deepEqual(current.staticVisuals.filter(a=>!originalStatic.has(a.assetId)).map(withoutLine),[...extension.staticAdditions,...tutorialExtension.staticAdditions,...uiExtension.staticAdditions,...articleExtension.staticAdditions]);
+ assert.deepEqual(current.staticVisuals.filter(a=>!originalStatic.has(a.assetId)).map(withoutLine),[...extension.staticAdditions,tutorialExtension.staticAdditions[0],
+  {assetId:'src/components/ZooParkTour.astro:inline-visual:0',sourcePath:'src/components/ZooParkTour.astro',tag:'img',status:'NOT_RUN'},
+  ...tutorialExtension.staticAdditions.slice(1),...uiExtension.staticAdditions,...articleExtension.staticAdditions]);
  for(const [directory,count,pattern,images] of [
   ['tutorial',12,/^[a-z]+-(desktop|mobile)\.webp$/,tutorialExtension.screenshots],
   ['articles',5,/^(gajah|jerapah|makaw|singa|zebra)\.webp$/,articleExtension.photos],
@@ -164,11 +166,19 @@ test('all production-reachable visual sources and nested geometry/part sites rem
   assert.ok(Array.isArray(added.provenance)&&added.provenance.length===1,'Content-hash-bound GLB provenance '+added.path);
   accepted.set(added.path,added);
  }
- // The shared layout reuses the reviewed V5 social image. The scanner also
- // recognizes its legacy filename alias; keep the original bytes and provenance.
+ // Reconstruct the previous shared layout references including the legacy alias.
  for(const name of ['v5-zoo-social.jpg','zoo-social.jpg']){
   const path='public/images/home/'+name,record=accepted.get(path);assert.ok(record,path);
   accepted.set(path,{...record,sourceStringReferences:[...record.sourceStringReferences,'src/layouts/BaseLayout.astro'].sort()});
+ }
+ // New content-addressed park views replace these references only. Keep
+ // validating every public file, its original bytes and its original rights.
+ for(const name of ['v5-zoo-480.webp','v5-zoo-770.webp','v5-zoo-social.jpg','zoo-social.jpg']){
+  const path='public/images/home/'+name,record=accepted.get(path);assert.ok(record,path);
+  const expected=['src/components/ZooHome.astro'];
+  if(name.endsWith('.jpg'))expected.push('src/layouts/BaseLayout.astro');
+  assert.deepEqual(record.sourceStringReferences,expected);
+  accepted.set(path,{...record,sourceStringReferences:[]});
  }
  assert.deepEqual(current.publicAssets,[...accepted.values()].sort((a,b)=>a.path.localeCompare(b.path)),'All copied assets remain exactly reviewed; no unregistered addition/deletion/content/provenance drift');
  assert.equal(createHash('sha256').update(readFileSync(new URL('../'+extension.evidence.path,import.meta.url))).digest('hex'),extension.evidence.sha256);

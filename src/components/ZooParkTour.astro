@@ -1,0 +1,237 @@
+---
+interface Props {
+    locale: 'id' | 'en';
+    shots: {
+        key:string;
+        label:string;
+        caption:string;
+        alt:string;
+        thumb:string;
+        small:string;
+        srcset:string;
+        full:string;
+    }[];
+}
+const { locale, shots } = Astro.props;
+const id = locale === 'id';
+const ui = id ? {
+    title:'Contoh kebun lengkap', browse:'Pilih area kebun', next:'Area berikutnya', prev:'Area sebelumnya',
+    enlarge:'Perbesar', close:'Tutup', zoom:'Ukuran asli', fit:'Muat di layar', number:'dari',
+    help:'Geser gambar untuk melihat rinciannya.', fallback:'Buka gambar asli',
+    source:'Cuplikan game dari kebun Sandbox level 30. Karier dimulai dari lahan kosong.'
+} : {
+    title:'A fully built zoo', browse:'Choose an area', next:'Next area', prev:'Previous area',
+    enlarge:'Enlarge', close:'Close', zoom:'Actual size', fit:'Fit to screen', number:'of',
+    help:'Pan across the image to explore.', fallback:'Open the original image',
+    source:'In-game views of a level 30 Sandbox park. Career starts with an empty plot.'
+};
+const first = shots[0];
+---
+<section class="tour" id="panorama" data-park-tour data-enlarge-label={ui.enlarge} data-of={ui.number} aria-labelledby="tour-title">
+    <div class="tour-heading">
+        <h2 id="tour-title">{ui.title}</h2>
+        <a class="expand-view" href={first.full} data-enlarge><span aria-hidden="true">⤢</span>{ui.enlarge}</a>
+    </div>
+    <figure>
+        <a class="main-view" data-main-view href={first.full} aria-label={ui.enlarge + ' · ' + first.label}>
+            <slot />
+        </a>
+        <figcaption>
+            <button class="turn" type="button" data-move="-1" aria-label={ui.prev} hidden>←</button>
+            <div class="current" aria-live="polite" aria-atomic="true">
+                <div><span class="count" data-count>1 {ui.number} {shots.length}</span><strong data-current>{first.label}</strong></div>
+                <span data-story>{first.caption}</span>
+            </div>
+            <button class="turn" type="button" data-move="1" aria-label={ui.next} hidden>→</button>
+        </figcaption>
+    </figure>
+    <div class="reel" role="group" aria-label={ui.browse}>
+        {shots.map((shot, i) => (
+            <a data-tour-stop={shot.key} data-srcset={shot.srcset} data-small={shot.small} data-alt={shot.alt}
+                data-caption={shot.caption} href={shot.full} aria-current={i === 0?'true':undefined}>
+                <img src={shot.thumb} width="144" height="90" alt="" loading="lazy" decoding="async" />
+                <span>{shot.label}</span>
+            </a>
+        ))}
+    </div>
+    <p class="tour-note">{ui.source}</p>
+    <dialog data-panorama-dialog aria-labelledby="detail-title">
+        <div class="detail-controls">
+            <h2 id="detail-title" data-current>{first.label}</h2>
+            <button type="button" data-scale data-fit={ui.fit} data-original={ui.zoom} aria-pressed="false">{ui.zoom}</button>
+            <button type="button" data-close autofocus>{ui.close}<span aria-hidden="true"> ×</span></button>
+        </div>
+        <div class="image-window" tabindex="0" role="region" aria-label={ui.help}></div>
+        <div class="detail-bottom">
+            <button type="button" data-move="-1" aria-label={ui.prev} hidden>←</button>
+            <div aria-live="polite" aria-atomic="true"><b data-count>1 {ui.number} {shots.length}</b> <span data-story>{first.caption}</span>
+                <a href={first.full} data-source>{ui.fallback}</a>
+            </div>
+            <button type="button" data-move="1" aria-label={ui.next} hidden>→</button>
+        </div>
+    </dialog>
+</section>
+<script>
+    function wireTour(root: HTMLElement) {
+        const stops = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-tour-stop]'));
+        const poster = root.querySelector<HTMLImageElement>('[data-main-view] img')!;
+        const frame = root.querySelector<HTMLAnchorElement>('[data-main-view]')!;
+        const enlarge = root.querySelector<HTMLAnchorElement>('[data-enlarge]')!;
+        const reel = root.querySelector<HTMLElement>('.reel')!;
+        const dialog = root.querySelector<HTMLDialogElement>('dialog')!;
+        const pan = dialog.querySelector<HTMLElement>('.image-window')!;
+        const scale = dialog.querySelector<HTMLButtonElement>('[data-scale]')!;
+        const source = dialog.querySelector<HTMLAnchorElement>('[data-source]')!;
+        const detail = document.createElement('img');
+        detail.width = 1536;
+        detail.height = 960;
+        detail.decoding = 'async';
+        let current = 0;
+
+        function zoom(active: boolean) {
+            pan.classList.toggle('zoomed', active);
+            scale.setAttribute('aria-pressed', String(active));
+            scale.textContent = active ? scale.dataset.fit! : scale.dataset.original!;
+            pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2;
+            pan.scrollTop = (pan.scrollHeight - pan.clientHeight) / 2;
+        }
+        function showDetail() {
+            const link = stops[current];
+            detail.alt = link.dataset.alt!;
+            detail.src = link.href;
+            if (!detail.isConnected) pan.append(detail);
+            zoom(false);
+        }
+        function center(link: HTMLElement) {
+            const left = link.getBoundingClientRect().left - reel.getBoundingClientRect().left;
+            reel.scrollLeft += left + (link.offsetWidth - reel.clientWidth) / 2;
+        }
+        function select(index: number, moveFocus = false) {
+            current = (index + stops.length) % stops.length;
+            const item = stops[current];
+            const label = item.querySelector('span')!.textContent!;
+            for (const link of stops) {
+                if (link === item) link.setAttribute('aria-current', 'true');
+                else link.removeAttribute('aria-current');
+            }
+            poster.alt = item.dataset.alt!;
+            poster.srcset = item.dataset.srcset!;
+            poster.src = item.dataset.small!;
+            frame.href = enlarge.href = source.href = item.href;
+            frame.setAttribute('aria-label', root.dataset.enlargeLabel + ' · ' + label);
+            root.querySelectorAll('[data-current]').forEach(el => el.textContent = label);
+            root.querySelectorAll('[data-count]').forEach(el => {
+                el.textContent = (current + 1) + ' ' + root.dataset.of + ' ' + stops.length;
+            });
+            root.querySelectorAll('[data-story]').forEach(el => el.textContent = item.dataset.caption!);
+            if (dialog.open) showDetail();
+            else {
+                if (moveFocus) item.focus({preventScroll:true});
+                center(item);
+            }
+        }
+        const plain = (e:MouseEvent) => !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0;
+        for (const [i, link] of stops.entries()) {
+            link.addEventListener('click', e => {
+                if (plain(e)) { e.preventDefault(); select(i); }
+            });
+            link.addEventListener('keydown', e => {
+                if (e.key===' ') { e.preventDefault(); select(i); }
+            });
+        }
+        root.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(button => {
+            button.hidden = false;
+            button.addEventListener('click', () => select(current + Number(button.dataset.move)));
+        });
+        root.addEventListener('keydown', e => {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.target === pan) return;
+            const origin = stops.indexOf(e.target as HTMLAnchorElement);
+            const start = origin < 0 ? current : origin;
+            const next = e.key === 'ArrowRight' ? start+1 : e.key === 'ArrowLeft' ? start-1 :
+                e.key === 'Home' ? 0 : e.key === 'End' ? stops.length-1 : null;
+            if (next === null) return;
+            e.preventDefault();
+            select(next, origin >= 0);
+        });
+        if (typeof dialog.showModal !== 'function') return;
+        dialog.querySelector('button[data-close]')!.addEventListener('click', () => dialog.close());
+        scale.addEventListener('click', () => {
+            zoom(!pan.classList.contains('zoomed'));
+            if (pan.classList.contains('zoomed')) pan.focus({preventScroll:true});
+        });
+        for (const link of [frame, enlarge]) {
+            link.setAttribute('aria-haspopup','dialog');
+            link.addEventListener('click', e => {
+                if (!plain(e)) return;
+                e.preventDefault();
+                dialog.showModal();
+                showDetail();
+            });
+        }
+        dialog.addEventListener('close', () => center(stops[current]));
+    }
+    document.querySelectorAll<HTMLElement>('[data-park-tour]').forEach(wireTour);
+</script>
+<style>
+    .tour{min-width:0;color:var(--ink)}
+    .tour-heading,.detail-controls{display:flex;align-items:center;justify-content:space-between;gap:.65rem}
+    .tour-heading{margin-bottom:.5rem}
+    .tour-heading h2{font:700 clamp(1.04rem,1.6vw,1.45rem)/1.2 Georgia,serif;letter-spacing:-.025em}
+    .expand-view{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;color:#224d40;
+        font-size:.86rem;font-weight:700;text-decoration:underline;text-underline-offset:.23em}
+    .expand-view span{font:1.5rem/1 Arial,sans-serif}
+    figure{margin:0;background:#143c32;color:#fffdf4;border-radius:1.15rem;box-shadow:0 12px 26px #19312724}
+    .main-view{display:block;border:3px solid #143c32;background:#88b8a6;cursor:zoom-in;border-radius:1.15rem 1.15rem 0 0;overflow:hidden}
+    .main-view :global(img){display:block;width:100%;height:auto;aspect-ratio:8/5}
+    figcaption,.detail-bottom{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:.9rem;padding:.65rem .85rem .75rem}
+    .current,.detail-bottom div{flex:1;font-size:.88rem;line-height:1.4;max-width:54rem}
+    .current div{display:flex;align-items:baseline;gap:.65rem;flex-wrap:wrap;margin-bottom:.18rem;line-height:1.3}
+    .current strong{font-size:1rem}
+    .count,.detail-bottom b{font-size:.77rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:#f6d185}
+    button{background:transparent;cursor:pointer;color:inherit;border:1px solid #92afa4;
+        font:inherit;font-size:.88rem;line-height:1.15;font-weight:700;border-radius:2rem;padding:.45rem .95rem;min-height:44px;min-width:44px}
+    [data-move]{padding:0;font:1.45rem/1 Arial,sans-serif;width:44px}
+    button:hover,button[aria-pressed=true]{background:#fbe1a8;color:#183b32;border-color:#ffdfa7}
+    button:focus-visible,dialog :focus-visible{outline:3px solid #ffdf95;outline-offset:2px}
+    .reel{display:flex;gap:.35rem;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+        scrollbar-width:thin;scrollbar-color:#5b7b65 #dfebdb;padding:.8rem .25rem .32rem}
+    .reel a{flex:0 0 6.4rem;min-width:0;text-align:center;font-size:.785rem;font-weight:600;
+        scroll-snap-align:start;border:2px solid transparent;padding:.18rem;border-radius:.75rem;line-height:1.2}
+    .reel a:hover{background:#fffdf8}
+    .reel a[aria-current]{background:#fffdf8;border-color:var(--forest)}
+    .reel a:focus-visible{outline-width:2px;outline-offset:1px}
+    .reel img{display:block;width:100%;height:auto;border-radius:.46rem;aspect-ratio:8/5}
+    .reel span{display:block;margin:.34rem .08rem .12rem;overflow-wrap:anywhere}
+    .tour-note{font-size:.81rem;margin:.52rem 0 0;color:#3c5a4e;line-height:1.4}
+    :global(body:has(dialog[data-panorama-dialog][open])){overflow:hidden}
+    dialog{background:#0d2822;color:white;position:fixed;width:min(100vw,110rem);height:100vh;height:100dvh;
+        max-width:none;max-height:none;border:0;padding:0;overflow:auto;overscroll-behavior:contain}
+    dialog[open]{display:flex;flex-direction:column}
+    dialog::backdrop{background:#061e19ee}
+    .detail-controls{padding:.62rem 1rem}
+    .detail-controls h2{margin-right:auto;font:700 clamp(1.1rem,2vw,1.5rem)/1.1 Georgia,serif;letter-spacing:normal}
+    .image-window{position:relative;min-height:6rem;flex:1;overflow:auto;overscroll-behavior:contain;background:#061e19}
+    .image-window:focus-visible{outline-offset:-3px}
+    .image-window :global(img){display:block;margin:auto;width:100%;height:100%;object-fit:contain;max-width:none}
+    .image-window.zoomed :global(img){width:1536px;height:960px}
+    .detail-bottom{align-self:center;width:min(100%,66rem)}
+    .detail-bottom div{text-align:center}
+    .detail-bottom b{margin-right:.5rem}
+    .detail-bottom a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;
+        text-underline-offset:.2rem;color:#f6d185;white-space:nowrap;font-size:.84rem}
+    @media(max-width:600px),(max-height:480px){
+        .tour-heading{margin-bottom:.2rem}
+        figcaption,.detail-bottom{gap:.55rem;padding:.58rem .55rem .7rem}
+        .current,.detail-bottom div{font-size:.81rem}
+        .current strong{font-size:.94rem}
+        .current div{gap:.28rem .5rem}
+        .reel{padding-top:.65rem;gap:.22rem}
+        .reel a{flex-basis:5.8rem;font-size:.74rem}
+        .detail-controls{padding:.4rem .6rem;gap:.4rem;flex-wrap:wrap}
+        .detail-controls button{font-size:.82rem;padding:.45rem .65rem}
+        .detail-controls h2{font-size:1rem}
+    }
+    @media(max-height:480px){
+        .detail-bottom,.detail-controls{padding:.22rem .7rem}
+    }
+</style>
