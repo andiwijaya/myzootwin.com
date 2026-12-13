@@ -14,19 +14,38 @@ const ground=.089;
 function bowl(k:Wild,food:boolean,full:boolean){
     const {oval,drum,leaf,finish}=sculpt(),a=animals[k];
     const r=Math.min(.286,a.reach*.357),h=forms[k].dish;
-    const ice=a.zone==='polar'||aquatic(k);
+    if(aquatic(k)){
+        // Both counters rest on the aquarium floor. Show trapped bubbles
+        // at the filter and the actual type of food on the reef ledge.
+        drum('#276480',0,.412*h,0,r*1.102,h*.824,r*.86,8);
+        drum('#9fdbd0',0,.894*h,0,r,.193*h,r*1.103,8);
+        drum(!full?'#416072':food?'#ecb76a':'#3084a2',0,h,0,r*.871,.014);
+        if(!full)return finish();
+        for(let j=0;j<7;j++){
+            const t=2.39996*j,x=r*.487*Math.cos(t),z=r*.498*Math.sin(t);
+            if(!food){
+                oval('#a5f2fc',x,h+.072+.079*j,z,.033,.037,.035);
+                oval('#f5ffff',x-.014,h+.085+.079*j,z+.02,.011,.009,.016);
+            }else if(k==='turtle')leaf(j%2?'#66b84f':'#a5bc47',0,h,0,t,r*.91,.051+.018*(j%4),.062);
+            else if(k==='ray'){
+                oval('#ae6a59',x,h+.02,z,.057,.029,.079,t*.141);
+                oval('#ffe5b7',x,h+.043,z,.05,.02,.068,t*.136);
+            }else oval(j%2?'#d95239':'#f89934',x,h+.022,z,.022,.021,.025);
+        }
+        return finish();
+    }
+    const ice=a.zone==='polar';
     drum(ice?'#417393':'#915e44',0,h*.43,0,r*.82,h*.86,r);
     drum(ice?'#c4f4fd':'#e5ae67',0,h*.916,0,r,h*.168,r*1.014);
     drum(!full?'#765a47':food?'#b45d3a':'#47bdd9',0,h,0,r*.874,.008);
     if(!full)return finish();
     if(!food){
         oval('#cefff8',r*.42,h+.009,0,r*.079,.012,r*.46);
-        if(aquatic(k))for(let i=0;i<4;i++)oval('#c3f6fd',.08*Math.sin(i*4.7),h+.05+.1*i,.07*Math.cos(i),.04,.04,.038);
     }else if(ice){
         for(let i=-1;i<=1;i++)oval(i?'#6e9daa':'#b0c9c5',i*r*.43,h+.038,0,r*.29,.056,r*.82,.21*i);
     }else for(let i=0;i<7;i++){
         const t=i*2.398,x=r*.57*Math.cos(t),z=r*.57*Math.sin(t);
-        if(a.body==='varanid'||a.body==='cat')oval(i%2?'#d48166':'#b65a50',x,h+.025,z,r*.34,.057,r*.26);
+        if(a.body==='varanid'||a.body==='cat'||k==='meerkat')oval(i%2?'#d48166':'#b65a50',x,h+.025,z,r*.34,.057,r*.26);
         else if(a.body==='ape'||a.body==='monkey'||a.body==='bird'||a.body==='ratite'||k==='sunBear')oval(i%2?'#ffca4b':'#e6573a',x,h+.043,z,.058,.061,.058);
         else leaf(i%2?'#67aa3c':'#acdb4f',0,h,0,t,r,.12,.062);
     }
@@ -46,6 +65,12 @@ function plaything(k:Wild,nursery:boolean){
             for(let j=0;j<5;j++)leaf(j%2?'#539742':'#a5c54c',-.43,.393,z,2.4*j,.26,.07*j,.083);
         }
         for(let j=-3;j<=3;j++)beam(j%2?'#cf9a5c':'#ae7235',j*.14,.423,-.54,j*.14,.423,.54,.065);
+    }else if(k==='goat'){
+        drum('#86613d',0,.092,0,.327,.186,.301,9);
+        drum('#c39250',0,.189,0,.299,.047,.292,9);
+        drum('#a17345',0,.222,0,.201,.017,.128,9);
+    }else if(k==='sheep'){
+        for(let i=0;i<13;i++)leaf(i%2?'#71a543':'#b1c55b',.117*Math.cos(i*2.4),.041,.083*Math.sin(i*2.4),i*2.4,.244,.146,.071);
     }else if(k==='sunBear'){
         beam('#6e472e',0,.131,-.38,0,.131,.38,.142,.129);
         for(let i=-1;i<=1;i++)drum(i?'#d38d26':'#f7ba3c',0,.294,.106*i,.069,.066,undefined,6);
@@ -134,15 +159,17 @@ export function createExhibits(map:MapSize){
             }
             const sig=p.activity===spec.gesture||p.activity==='display'?p.pose:0;
             const perch=spec.gesture==='balance',honey=kind==='sunBear';
+            const paddock=kind==='goat'||kind==='sheep';
             const x=young&&spec.growth.space!==3?.54:1.86;
             const bar=young&&spec.body==='ape';
             const ball=spec.gesture==='pounce';
-            toy.visible=seen&&(lane!==-2||perch&&!!sig)&&
-                (perch?!!sig:bar||ball||(wet(kind)?!!sig:supply.play||honey&&!!sig));
-            const h=wet(kind)||bar||perch||honey?0:ball?.165+.325*m.air:.12;
-            const dx=perch?0:honey?.824:bar?.058:wet(kind)?.215:ball?.786+.168*m.air:.846;
+            toy.visible=seen&&(lane!==-2||(perch||paddock)&&!!sig)&&
+                ((perch||paddock)?!!sig:bar||ball||(wet(kind)?!!sig:supply.play||honey&&!!sig));
+            const h=wet(kind)||bar||perch||honey||paddock?0:ball?.165+.325*m.air:.12;
+            const dx=perch?0:paddock?(kind==='goat'?.346:.694):honey?.824:bar?.058:wet(kind)?.215:ball?.786+.168*m.air:.846;
             at(toy,p.baseX+x+dx*size,size*h,ball?.19*sig:0);
-            if(perch)toy.scale.y*=sig*(spec.body==='monkey'?1.065:1);
+            if(paddock)toy.scale.y*=sig;
+            else if(perch)toy.scale.y*=sig*(spec.body==='monkey'?1.065:1);
             else if(ball)toy.rotation.x=.41+sig*2;
             else if(wet(kind))toy.scale.multiplyScalar(.75+.71*p.fraction);
             shadow.position.copy(mesh.position);
@@ -160,7 +187,7 @@ export function createExhibits(map:MapSize){
         if(!row)return;
         const {mesh,kind}=row.rig,{radius:r,top:h}=forms[kind];
         const origin=mesh.position.clone(),scale=mesh.scale.x;
-        const b=new Box3(new Vector3(-r,-.355,-r),new Vector3(r,h+.365,r));
+        const b=new Box3(new Vector3(-r,kind==='rusa'?-.648:-.355,-r),new Vector3(r,h+.365,r));
         b.min.multiplyScalar(scale).add(origin);b.max.multiplyScalar(scale).add(origin);
         const offset=new Vector3(),phase=row.rig.mesh.rotation.y+turn*Math.PI/2;
         // fitIsometricCamera already has an azimuth of atan2(14,16).

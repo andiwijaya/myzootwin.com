@@ -269,9 +269,9 @@
     },
     {
       "path": "src/game/render3d/park-exhibits.ts",
-      "sha256": "d9ceed4fd3af34db1b1dfc55788bcb12de3ea7501fa1d60a2e8dbebbbd82b97b",
-      "moduleDigest": "3b3db0e52dcdfbb726bac9dcb30c3d5cb849dc0dc529bc9a6bc2430b621ec086",
-      "assetsDigest": "b249bab6556208defdff5e5e195afe40ded7fa079532c56d7f1dda7773fda23a",
+      "sha256": "1b04b7f998f0085436798b31227aee304a7a8fc255bf502b3ef8d05ad04a1e48",
+      "moduleDigest": "470c75cfc1d3d173a7ee4cc5ae2889814133a4b6e59960ada6284e2542c519a5",
+      "assetsDigest": "1e16b678bb839702e732bb700f9bc4a52930e9a0994c149f62bee31c2ebd866b",
       "sites": [
         "Group",
         "MeshLambertMaterial",
@@ -283,7 +283,7 @@
         "Mesh"
       ],
       "predecessor": null,
-      "review": "Share bowls and enrichment between adult pairs, swap the skin by age and equipment by activity, layer perches, honey log and ripple geometry."
+      "review": "Show the marine feeder, filter, currents, pasture and climbing block and provide foot room in Timor deer portraits. No extra textures."
     },
     {
       "path": "src/game/render3d/park-garden-art.ts",
@@ -312,13 +312,22 @@
       "review": "Night bloom, firefly tree and rattan light positions use lot centres and the same rotation as their solid models. One shared translucent glow batch, cleared and disposed on rebuild."
     },
     {
-      "path": "src/game/render3d/park-habitats.ts",
-      "sha256": "80e3d49e23aa1623230f2aae81cefc7f579ec4b4836080537d7ad22badf9fa13",
-      "moduleDigest": "f771a6828e3a469a5f13a4eb513238a4d03a180d971cae242081b5fa38bd7e17",
+      "path": "src/game/render3d/park-grassland-wildlife.ts",
+      "sha256": "90459862d6838c2b1a3526bb80c2844320f30ba1ed28558b2aa74a683233a273",
+      "moduleDigest": "a5660e1cbfef931ded478e47f7481ade5a56c96b6c8226cfbdd31254e853e072",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": null,
-      "review": "Add roots, perches, flowers, fruit, grass, wallow and fallen trunks to island habitats while preserving the viewing edge."
+      "review": "Original layered skins and landmarks of seven African and Australian species at both detail levels."
+    },
+    {
+      "path": "src/game/render3d/park-habitats.ts",
+      "sha256": "5dadc55d3ac2c48c4967e52444d83e7796ba48e031e9fd9dde7e9a820f3f7846",
+      "moduleDigest": "9598285365a92d4a6ec0632cdcc5ae69937e2bd64082bac0e26f1a06f619e48e",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Add acacias, burrows, rock and eucalyptus stands, ice banks, reef plants, sand, coral, anemones, shelters and hay. Keep selected views clear."
     },
     {
       "path": "src/game/render3d/park-island-wildlife.ts",
@@ -399,6 +408,15 @@
       ],
       "predecessor": null,
       "review": "Instance each wildlife lot or its unobstructed portrait at the selected lot using the existing books for previews and disposal. Exclude obstructions from adjacent lots during a portrait and restore on exit."
+    },
+    {
+      "path": "src/game/render3d/park-paddock-wildlife.ts",
+      "sha256": "f93af2045a6f55ddecbf4bc8ece0d2c3b964d71b10d53cbbda65a61a2eb49be4",
+      "moduleDigest": "40e9524057d78f620cf19ad176252a62bb5169fb9de27905c1dd9dda3c072cc7",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Original domestic rabbit, goat, sheep and Shetland pony. Age, sex and independent face, limb and ear markings."
     },
     {
       "path": "src/game/render3d/park-people.ts",
@@ -504,6 +522,15 @@
       ],
       "predecessor": null,
       "review": "Added an optional yaw offset to a cylinder primitive. Square sections on the batik tent now meet the pillars on their diagonals. The default orientation is unchanged."
+    },
+    {
+      "path": "src/game/render3d/park-sea-wildlife.ts",
+      "sha256": "1eeda24ea6a00abf9a150482aebdaf1b876762476d54fec9d546e87b8ef6c686",
+      "moduleDigest": "4972107a7344e23612399cfb93e376155e752d5a0806e0181e99b7b933464857",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Original seal, polar bear, green turtle, bat ray and clownfish with articulated swimming anatomy and dual detail."
     },
     {
       "path": "src/game/render3d/park-shops.ts",
@@ -698,18 +725,18 @@
     },
     {
       "path": "src/game/render3d/wildlife-motion.ts",
-      "sha256": "f964b3aa9fd917890ad8e76c7df520fec4b4062d2557a8368e392ed8578ea86b",
-      "moduleDigest": "55fbe2f606d3df6c05c88bef0d1393747efc3c271874fb6ed3b34bbc45dd3a4c",
+      "sha256": "df1b7f28b37ee924c091e9cae588d1444cb210d2b4feca238bf95ac645e204e2",
+      "moduleDigest": "ad956fbbe1bb479017ed4fe85e2751afc4fad82052fd0d9fade733b53b877b92",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": null,
-      "review": "Animate foraging and balance, sprints along an arc, wingbeats, plumes, ears and wading. Nine connected elephant trunk segments reach the bowl."
+      "review": "Synchronize spring, crouch, sprint, stand, rest and greetings to the animated path. Flipper bones, swimming undulation, fin waves and tail strokes keep the water species in motion."
     },
     {
       "path": "src/game/render3d/wildlife-rig.ts",
-      "sha256": "867acbad23d91306181b59fa44eec147bedfb87727f254317cce6f2a9415b9f6",
-      "moduleDigest": "a18f7517123d140cb32629605d4c0ac67f2fb1c4f8c870c801b5efa37b3d5aee",
-      "assetsDigest": "80b32bb4490270cb85f7d089a2f343f0f31801b62d48cc5534c7a8b64bcdd579",
+      "sha256": "add78d2c973da19f0591d1634fe37fa85e344ff912b9f6883d5efa5a704747b9",
+      "moduleDigest": "253a0a6b0221c4bfeecdd38acd1abe1a88383b1b0481cf02146d33677747ee71",
+      "assetsDigest": "7977ff1f08cc96f4453d1e9b369349a7a82290ee2e4626ac076a434bb653831c",
       "sites": [
         "Bone",
         "BufferGeometry",
@@ -717,16 +744,16 @@
         "Skeleton"
       ],
       "predecessor": null,
-      "review": "Preserve sex on the sculpt and rig so the cache can swap in adult markings without replacing the actor or habitat."
+      "review": "Add connected vertex-coloured fin rings to the skinned asset builder for a continuous bat ray wing. Original geometry, no textures."
     },
     {
       "path": "src/game/render3d/wildlife-shapes.ts",
-      "sha256": "f2e872bccb559e101b7dc8cec430e8026ff17e73684d2559e4341c64e5827df5",
-      "moduleDigest": "d7744564a23342f575983e39fd42753df440484ee247274b469e67e9b2d43b57",
+      "sha256": "336f12b6b139089c20480bc55ca05e0929fb77a8d4f0a65726f29e5bb1b78fbb",
+      "moduleDigest": "a2d024153ae1afb80caad8dd72c5248f4e9aa2f1fb93d80a026a7fd2a6f8477d",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": null,
-      "review": "First twelve species, authored limb proportions and claws, toes or hooves. Delegate sculpting of the eight additions to the island collection."
+      "review": "All 28 entries have explicit authored proportions. Four fin-based bodies never receive land legs. Add hoof and paw poses, marking variations and tails."
     },
     {
       "path": "src/game/render3d/young-residents.ts",

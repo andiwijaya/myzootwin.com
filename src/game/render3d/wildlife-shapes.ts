@@ -1,3 +1,6 @@
+import {grasslands} from './park-grassland-wildlife.ts';
+import {seas} from './park-sea-wildlife.ts';
+import {paddock} from './park-paddock-wildlife.ts';
 import {islands} from './park-island-wildlife.ts';
 import {gaze,sides} from './wildlife-eyes.ts';
 import type {MeshLambertMaterial} from 'three';
@@ -18,10 +21,60 @@ export interface Form {
     // Local body and head centres, lip point, height of the food dish.
     y:number;head:number;forward:number;lip:number;nose:number;dish:number;
     neck:number;anchor:number;shoulder:number;stride:number;drop:number;shadow:number;
-    depth:number;top:number;radius:number;rear:Limb;front?:Limb;
+    depth:number;top:number;radius:number;rear?:Limb;front?:Limb;
     tail?:[number,number,number,number,number];
 }
 export const forms:Record<Wild,Form>={
+    rhino:{y:.821,head:.757,forward:.768,lip:-.167,nose:.548,dish:.154,
+        neck:.303,anchor:.412,shoulder:.086,stride:.847,drop:.292,shadow:.452,depth:.884,top:1.581,radius:1.713,
+        rear:legs(.213,-.072,-.401,.763,.177,.099,.089),front:legs(.213,-.042,.433,.751,.178,.104,.089,-1),
+        tail:[-.801,.025,.493,.039,7]},
+    hippo:{y:.671,head:.694,forward:.714,lip:-.154,nose:.46,dish:.151,
+        neck:.274,anchor:.384,shoulder:.041,stride:.697,drop:.214,shadow:.491,depth:.879,top:1.331,radius:1.61,
+        rear:legs(.204,-.131,-.366,.537,.167,.105,.069),front:legs(.211,-.084,.354,.616,.161,.106,.073,-1)},
+    cheetah:{y:.735,head:.881,forward:.633,lip:-.088,nose:.238,dish:.157,
+        neck:.124,anchor:.322,shoulder:.092,stride:.894,drop:.371,shadow:.275,depth:.695,top:1.204,radius:1.485,
+        rear:legs(.12,.01,-.304,.816,.104,.043,.041),front:legs(.119,-.016,.297,.733,.102,.042,.045,-1),
+        tail:[-.493,.073,.955,.043,13]},
+    meerkat:{y:.264,head:.389,forward:.266,lip:-.053,nose:.158,dish:.091,
+        neck:.082,anchor:.138,shoulder:.053,stride:.331,drop:.108,shadow:.132,depth:.331,top:.896,radius:.776,
+        rear:legs(.063,-.025,-.142,.257,.055,.03,.025),front:legs(.082,.005,.146,.262,.047,.023,.018,-1),
+        tail:[-.227,0,.382,.029,8]},
+    kangaroo:{y:.573,head:1.042,forward:.465,lip:-.093,nose:.213,dish:.153,
+        neck:.104,anchor:.18,shoulder:.214,stride:1.062,drop:.258,shadow:.285,depth:.607,top:1.816,radius:1.612,
+        rear:legs(.151,-.118,-.108,.826,.144,.053,.048),front:legs(.114,.203,.196,.505,.072,.037,.029,-1),
+        tail:[-.283,-.129,1.053,.107,12]},
+    koala:{y:.379,head:.573,forward:.247,lip:-.118,nose:.218,dish:.124,
+        neck:.127,anchor:.113,shoulder:.067,stride:.422,drop:.133,shadow:.221,depth:.329,top:1.214,radius:.898,
+        rear:legs(.122,-.032,-.132,.368,.095,.061,.041),front:legs(.121,.043,.143,.439,.076,.048,.034,-1)},
+    emu:{y:.91,head:1.524,forward:.45,lip:-.026,nose:.246,dish:.159,
+        neck:.068,anchor:.219,shoulder:.065,stride:1.15,drop:.51,shadow:.273,depth:.515,top:1.816,radius:1.373,
+        rear:legs(.167,-.024,-.01,.989,.108,.048,.039)},
+    seal:{y:.251,head:.388,forward:.526,lip:-.066,nose:.235,dish:.141,
+        neck:.182,anchor:.291,shoulder:.049,stride:.571,drop:.081,shadow:.253,depth:.618,top:.951,radius:1.264},
+    polarBear:{y:.793,head:.973,forward:.917,lip:-.086,nose:.346,dish:.196,
+        neck:.197,anchor:.436,shoulder:.126,stride:1.013,drop:.312,shadow:.388,depth:.811,top:1.494,radius:1.769,
+        rear:legs(.189,-.049,-.431,.814,.154,.091,.069),front:legs(.191,-.023,.443,.819,.152,.086,.059,-1)},
+    turtle:{y:.594,head:.642,forward:.577,lip:-.041,nose:.173,dish:.365,
+        neck:.135,anchor:.32,shoulder:.032,stride:.582,drop:.332,shadow:.46,depth:.549,top:1.187,radius:1.153},
+    ray:{y:.541,head:.547,forward:.382,lip:-.058,nose:.09,dish:.311,
+        neck:.15,anchor:.201,shoulder:0,stride:.764,drop:.304,shadow:.662,depth:.49,top:1.158,radius:1.489,
+        tail:[-.413,0,.829,.024,11]},
+    clownfish:{y:.549,head:.559,forward:.175,lip:-.027,nose:.152,dish:.299,
+        neck:.114,anchor:.126,shoulder:.018,stride:.225,drop:.227,shadow:.12,depth:.308,top:1.073,radius:.794},
+    rabbit:{y:.205,head:.324,forward:.227,lip:-.038,nose:.143,dish:.086,
+        neck:.107,anchor:.107,shoulder:.025,stride:.491,drop:.083,shadow:.136,depth:.261,top:.841,radius:.708,
+        rear:legs(.093,.021,-.129,.291,.089,.042,.027),front:legs(.063,.002,.132,.228,.044,.021,.022,-1)},
+    goat:{y:.575,head:.833,forward:.459,lip:-.102,nose:.231,dish:.121,
+        neck:.109,anchor:.25,shoulder:.078,stride:.593,drop:.239,shadow:.231,depth:.445,top:1.384,radius:1.067,
+        rear:legs(.108,-.012,-.211,.588,.088,.04,.043),front:legs(.111,-.029,.211,.543,.078,.038,.041,-1)},
+    sheep:{y:.588,head:.743,forward:.473,lip:-.097,nose:.23,dish:.126,
+        neck:.135,anchor:.236,shoulder:.039,stride:.621,drop:.228,shadow:.258,depth:.522,top:1.177,radius:1.037,
+        rear:legs(.108,-.038,-.253,.561,.095,.044,.044),front:legs(.118,-.033,.242,.586,.087,.039,.042,-1)},
+    pony:{y:.749,head:1.073,forward:.639,lip:-.154,nose:.281,dish:.141,
+        neck:.16,anchor:.308,shoulder:.119,stride:.926,drop:.312,shadow:.294,depth:.693,top:1.517,radius:1.231,
+        rear:legs(.143,-.019,-.32,.792,.114,.049,.042),front:legs(.129,-.056,.31,.726,.102,.044,.049,-1),
+        tail:[-.536,.085,.653,.085,8]},
     proboscis:{y:.448,head:.664,forward:.285,lip:-.069,nose:.174,dish:.159,
         neck:.116,anchor:.135,shoulder:.127,stride:.512,drop:.184,shadow:.214,depth:.409,top:.928,radius:1.01,
         rear:legs(.111,-.076,-.113,.48,.085,.044,.034),front:legs(.152,.097,.15,.661,.071,.044,.043,-1),
@@ -195,7 +248,8 @@ function emperor(s:Sculpt){
     oval(coat,0,-.056,.204,.046,.014,.124,.102);
 }
 function legsOf(s:Sculpt,limb:Limb,pair:'front'|'rear'){
-    const {kind,joint,oval,stripe,fine}=s,{body,coat,belly,detail}=animals[kind];
+    const {kind,joint,oval,stripe,fine}=s,{body,belly,detail}=animals[kind];
+    const coat=kind==='kangaroo'&&s.male?'#b66d42':animals[kind].coat;
     const {upper:u,lower:r,foot:h,length:l}=limb;
     const paw=body==='cat',hand=body==='ape',bird=body==='penguin',lizard=body==='varanid';
     for(const i of sides){
@@ -204,7 +258,7 @@ function legsOf(s:Sculpt,limb:Limb,pair:'front'|'rear'){
         oval(coat,0,-l*.154,0,u,l*.362,u*1.11,0,0,0,.182,2);
         joint(n+'Lower');
         oval(body==='ratite'||body==='bird'?'#695951':body==='monkey'?belly:coat,0,-l*.232,0,r*1.12,l*.329,r*1.19,0,0,0,.148,2);
-        if(paw){
+        if(paw&&kind!=='cheetah'){
             oval(belly,0,-l*.413,.01,r*1.07,l*.152,r);
             for(const [j,bone] of ['Upper','Lower'].entries()){
                 joint(n+bone);
@@ -214,6 +268,11 @@ function legsOf(s:Sculpt,limb:Limb,pair:'front'|'rear'){
                         w*.212,.024,w*.946,-.36+.286*m,0,0,0,1);
                 }
             }
+        }
+        if(kind==='cheetah')for(const segment of ['Upper','Lower']){
+            joint(n+segment);
+            const w=segment==='Upper'?u:r;
+            for(let j=0;j<4;j++)oval(detail,i*w*(.828-.084*j),-l*(.04+.118*j),j%2?.019:-.012,.022,.019,.019);
         }
         if(hand&&fine)for(let m=0;m<5;m++){
             joint(n+'Upper');
@@ -229,6 +288,33 @@ function legsOf(s:Sculpt,limb:Limb,pair:'front'|'rear'){
                 stripe('#302927',.058*j*y,-.004*y,.118*y,.077*j*y,-.016*y,.15*y,.011*y);
             }
             if(body==='bird')stripe(ink,0,0,.03,0,0,-.066,.019,.007);
+            continue;
+        }
+        if(body==='hippo'||body==='rhino'){
+            oval(coat,0,.028,.025,.129,.125,.145);
+            const n=body==='hippo'?4:3;
+            for(let j=0;j<n;j++){
+                const x=(j-(n-1)/2)*.06;
+                oval('#bea790',x,-.027,.14-.217*Math.abs(x),.033,.042,.029);
+            }
+            continue;
+        }
+        if(body==='pony'){
+            oval(belly,0,h*.863,.009,.062,.106,.059);
+            oval(detail,0,0,.019,.067,h,.083,0,0,0,-.213);
+            continue;
+        }
+        if(body==='roo'||body==='rabbit'||body==='mongoose'||body==='koala'){
+            const rear=pair==='rear';
+            const w=body==='roo'?(rear?.216:.076):body==='rabbit'?(rear?.109:.061):body==='koala'?.083:.061;
+            const pad=body==='koala'?'#5e5a60':body==='rabbit'?belly:body==='roo'?detail:coat;
+            oval(pad,0,0,w*.514,w*.24+.015,h,w);
+            for(let j=-1;j<=1;j++){
+                const x=j*(w*.142+.007);
+                oval(pad,x,.004,w*1.32-Math.abs(x),w*.125+.008,h*.811,w*.342);
+                stripe('#473a39',x,0,w*1.453,x*1.113,-h*.43,w*1.733-Math.abs(x),.009);
+            }
+            if(body==='koala'&&!rear)for(let j=0;j<2;j++)oval(pad,-.032*i,0,.026*j,.019,.017,.027);
             continue;
         }
         if(body==='elephant'){
@@ -272,22 +358,24 @@ function tailOf(s:Sculpt,f:Form){
     const [,,length,width,count]=f.tail;
     const l=length/count;
     for(let i=0;i<count;i++){
-        const t=i/count,w=width*(body==='varanid'?1-.98*t:1-.37*t);
+        const t=i/count,w=width*(body==='varanid'||body==='ray'||body==='roo'||body==='mongoose'?1-.919*t:1-.37*t);
         joint('tail'+i);
-        oval(body==='cat'&&i+1===count?detail:coat,0,-l*.46,0,w,l*.87,w,0,0,0,.137);
-        if(body==='cat')oval(detail,0,-l*.768,0,w,l*.24,w);
+        const tip=body==='cat'&&i+1===count||body==='rhino'&&i+1===count||body==='mongoose'&&t>.63;
+        const tint=body==='pony'?(s.male?'#5c3024':'#f3c581'):body==='roo'&&s.male?'#b56037':coat;
+        oval(tip?detail:tint,0,-l*.46,0,w,body==='pony'?l*1.44:l*.87,w,0,0,0,.137);
+        if(body==='cat'&&(kind!=='cheetah'||t>.416))oval(detail,0,-l*.768,0,w,l*.24,w);
         else if(fine&&body==='varanid')oval(detail,0,-l*.5,w*.88,w*.34,l*.42,w*.177);
     }
 }
 export function buildPuppet(kind:Wild,fine:boolean,paint:MeshLambertMaterial,male=false){
     const s=skin(kind,fine,male),f=forms[kind],{body,coat,belly}=animals[kind];
     s.joint('neck');
-    s.oval(coat,0,-.18,0,f.neck,.287,f.neck,-.016,0,0,.11,2);
+    s.oval(kind==='kangaroo'&&male?'#b66d42':coat,0,-.18,0,f.neck,.287,f.neck,-.016,0,0,.11,2);
     if(body==='cat'||body==='varanid'||body==='penguin')
         s.oval(body==='penguin'?'#ffca5a':belly,0,-.17,f.neck*.47,f.neck*.81,.269,f.neck*.65);
-    const draw:Record<Wild,(sculpt:Sculpt)=>void>={...islands,orangutan:ape,sumatranTiger:tiger,komodo:monitorLizard,penguin:emperor};
+    const draw:Record<Wild,(sculpt:Sculpt)=>void>={...islands,...grasslands,...seas,...paddock,orangutan:ape,sumatranTiger:tiger,komodo:monitorLizard,penguin:emperor};
     draw[kind](s);
-    legsOf(s,f.rear,'rear');
+    if(f.rear)legsOf(s,f.rear,'rear');
     if(f.front)legsOf(s,f.front,'front');
     tailOf(s,f);
     return s.finish(paint);

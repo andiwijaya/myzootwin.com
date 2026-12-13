@@ -6,8 +6,8 @@ export type Resources={food:number;water:number;play:boolean;greet:boolean};
 const smooth=(p:number)=>p*p*(3-2*p);
 const sat=(p:number)=>Math.max(0,Math.min(1,p));
 export const aquatic=(kind:Wild)=>animals[kind].zone==='ocean';
-export const wet=(kind:Wild)=>aquatic(kind)||['penguin','seal','hippo','elephant'].includes(animals[kind].body)||kind==='tapir';
-export const mealPose=(kind:Wild):Activity=>animals[kind].body==='ungulate'?'graze':'eat';
+export const wet=(kind:Wild)=>aquatic(kind)||['penguin','seal','hippo','elephant','rhino'].includes(animals[kind].body)||kind==='tapir'||kind==='polarBear';
+export const mealPose=(kind:Wild):Activity=>['ungulate','rhino','hippo','pony','roo'].includes(animals[kind].body)?'graze':'eat';
 /** One circuit uses four activity stops. The head turns away from the
  * tangent while stationary. Feet use the interpolated journey distance.
  * Nursery twins are confined to parallel lanes. */
@@ -18,7 +18,7 @@ export function path(kind:Wild,ticks:number,supply:Resources,size=1,lane=-1){
     const speed=sat((u-.49)/.51),progress=smooth(speed);
     // Reserve part of the long turn for the sprint so the runner goes
     // forward through the enclosure, keeping the arc and stride continuous.
-    const running=spec.gesture==='sprint'&&!supply.greet;
+    const running=spec.gesture==='sprint'||spec.gesture==='hop';
     const stretch=running?.455:0;
     const sprint=sat((u-.09)/.31);
     const distance=index===0?progress*(1-stretch):
@@ -32,7 +32,7 @@ export function path(kind:Wild,ticks:number,supply:Resources,size=1,lane=-1){
     const meal=mealPose(kind),water:Activity=aquatic(kind)?'checkWater':'drink';
     const activity:Activity=index===0?(supply.food?meal:'idle'):
         index===2?(supply.water?water:'idle'):index===3?'rest':
-        supply.greet?'greet':kind==='paradise'&&lane===-2?'display':spec.gesture;
+        supply.greet&&lane===-1?'greet':kind==='paradise'&&lane===-2?'display':spec.gesture;
     const moving=u>.49;
     const action:Activity=stop?activity:moving?aquatic(kind)?'swim':'wander':'idle';
     const pose=stop?smooth(sat((u-.09)/.067))*smooth(sat((.4-u)/.067)):0;

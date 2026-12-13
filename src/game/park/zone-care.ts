@@ -66,7 +66,7 @@ export function habitatView(s:RuntimeState){
                 action,revision:result.revision,price:result.price};
             return {...result,q};
         });
-        const current=path(k,row.ticks,supply(row));
+        const current=path(k,row.ticks,supply(row,p?.layout?.lots.find(l=>l.id===row.lot)?.closed));
         const use=p?.flow?.usage.find(v=>v.kind===k);
         return {kind:k,zone:spec.zone,region:regions[spec.zone],lot:row.lot,...welfare(row),
             foodLeft:row.food.remaining,waterLeft:row.water.remaining,choices,

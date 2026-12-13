@@ -98,6 +98,28 @@ export function skin(kind:Wild,fine:boolean,male=false){
             }
         }
     }
+    // Rings share vertices at the joints. The changing cross-section
+    // gives the bat ray one continuous leading edge, even in mid-stroke.
+    function pectoral(side:number,top:string,under:string){
+        const count=fine?22:10,first=vertices.length/3;
+        for(let j=0;j<=8;j++){
+            const u=j/8,r=Math.pow(1-u,.775),chord=.396*r,height=.089*r;
+            joint('fin'+side+'_'+j);
+            for(let m=0;m<count;m++){
+                const t=2*Math.PI*m/count,v=Math.sin(t),c=Math.cos(t);
+                vertices.push(0,height*c,chord*v);
+                unit.set(.116*side,c,v*.225).normalize();
+                normals.push(unit.x,unit.y,unit.z);
+                rgb.set(c<-.23?under:top).multiplyScalar(.917+.072*unit.y+.118*u);
+                swatches.push(rgb.r,rgb.g,rgb.b);
+                links.push(current,0,0,0);weights.push(1,0,0,0);
+                if(j===8)continue;
+                const a=first+j*count+m,b=first+j*count+(m+1)%count;
+                if(side>0)indices.push(a,b,a+count,a+count,b,b+count);
+                else indices.push(a,a+count,b,a+count,b+count,b);
+            }
+        }
+    }
     function finish(material:MeshLambertMaterial){
         const g=new BufferGeometry();
         g.setAttribute('position',new Float32BufferAttribute(vertices,3));
@@ -115,7 +137,7 @@ export function skin(kind:Wild,fine:boolean,male=false){
         const get=(name:string)=>bones.get(name)!;
         return {kind,fine,male,bones,get,mesh,skeleton,dispose(){g.dispose();skeleton.dispose()}};
     }
-    return {kind,fine,male,joint,oval,stripe,tigerCoat,finish};
+    return {kind,fine,male,joint,oval,stripe,tigerCoat,pectoral,finish};
 }
 export type Sculpt=ReturnType<typeof skin>;
 export type Puppet=ReturnType<Sculpt['finish']>;

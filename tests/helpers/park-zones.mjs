@@ -9,7 +9,11 @@ export const manifest={
     komodoIsland:['komodo','rusa'],
     papua:['paradise','cassowary','cockatoo'],
     sumatra:['sumatranTiger','sumatranElephant'],
-    polar:['penguin']
+    safari:['rhino','hippo','cheetah','meerkat'],
+    outback:['kangaroo','koala','emu'],
+    polar:['penguin','seal','polarBear'],
+    ocean:['turtle','ray','clownfish'],
+    petting:['rabbit','goat','sheep','pony']
 };
 export const west=(kind,x=-14)=>brush(kind,{x,z:8},2);
 let base;

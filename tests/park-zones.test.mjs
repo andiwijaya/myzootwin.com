@@ -229,3 +229,81 @@ test('empty food, water, attention and rest evolve independently for every zone'
         }finally{sim.dispose()}
     }
 });
+
+test('the full catalogue has 28 entries across nine regions',()=>{
+    assert.deepEqual(Object.keys(manifest).sort(),Object.keys(regions).sort());
+    assert.equal(wildlife.length,28);
+    assert.equal(wildlife.filter(hasPair).length,10);
+    assert.equal(Object.keys(regions).length,9);
+});
+
+for(const k of manifest.petting)test(k+' · greetings require a healthy animal, respect the cooldown and never replace feeding or rest',()=>{
+    let sim=expedition(k);
+    try{
+        const t=animals[k].ticks,span=4*t,choice=()=>provision(sim,'greet');
+        const cash=sim.landView().balance;
+        submit(sim,choice().q);
+        assert.equal(sim.landView().balance,cash);
+        assert.equal(choice().issue,'wait');
+        assert.equal(choice().remaining,3*span);
+        advance(sim,Math.floor(t*.25));
+        assert.equal(person(sim,k).action,mealPose(k));
+        advance(sim,t);
+        assert.equal(person(sim,k).action,'greet');
+        assert.equal(sim.parkResidents().find(p=>p.id===companionId(k)).action,'rest');
+        const greeting=checkSave(sim);
+        sim.dispose();sim=createSimulation(greeting);
+        assert.equal(person(sim,k).action,'greet');
+        assert.equal(sim.prepareParkEdit(choice().q).reason,'locked');
+        advance(sim,span);
+        assert.equal(person(sim,k).action,animals[k].gesture);
+        advance(sim,choice().remaining-1);
+        assert.equal(choice().remaining,1);assert.equal(choice().issue,'wait');
+        advance(sim,1);assert.equal(choice().issue,null);
+        advance(sim,span*4);
+        assert.equal(choice().issue,'care');
+        assert.equal(sim.prepareParkEdit(choice().q).reason,'locked');
+        for(const action of ['food','water'])submit(sim,provision(sim,action).q);
+        assert.ok(person(sim,k).welfare<80);
+        assert.equal(choice().issue,'care');
+        advance(sim,span);
+        assert.ok(person(sim,k).welfare>=80);
+        assert.equal(choice().issue,null);
+        const data=checkSave(sim);
+        const r=data.park.wildlife[0];
+        r.contact=r.ticks;r.ticks+=Math.floor(t*1.25);
+        assert.equal(supply(r,true).greet,false);
+        assert.equal(supply(r,false).greet,true);
+        r.water.remaining=0;
+        assert.equal(supply(r,false).greet,false);
+    }finally{sim.dispose()}
+});
+
+for(const k of manifest.ocean)test(k+' · food and filter, swimming and current, proper debit and recovery',()=>{
+    let sim=expedition(k);
+    try{
+        const t=animals[k].ticks;
+        const left=()=>sim.parkHabitats()[0].waterLeft;
+        advance(sim,Math.floor(.74*t));
+        assert.equal(person(sim,k).action,'swim');
+        advance(sim,Math.round(1.5*t));
+        assert.equal(person(sim,k).action,'checkWater');
+        advance(sim,Math.round(.35*t));
+        assert.equal(left(),hasPair(k)?6:7);
+        advance(sim,4*12*t);
+        assert.equal(left(),0);
+        const low=person(sim,k).welfare;
+        assert.ok(low<50);
+        const cash=sim.landView().balance;
+        submit(sim,provision(sim,'water').q);
+        assert.equal(left(),CAPACITY);
+        assert.equal(sim.landView().balance,cash-3);
+        submit(sim,provision(sim,'food').q);
+        const saved=checkSave(sim);
+        sim.dispose();sim=createSimulation(saved);
+        advance(sim,4*t);
+        assert.equal(left(),hasPair(k)?6:7);
+        assert.ok(person(sim,k).welfare>low+25);
+        checkSave(sim);
+    }finally{sim.dispose()}
+});

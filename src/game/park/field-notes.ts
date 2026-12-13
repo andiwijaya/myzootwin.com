@@ -1,3 +1,4 @@
+import {mealPose} from './zone-route.ts';
 import {byKind,animals,gestures,type Gesture,type ResidentKind} from './regions.ts';
 import type {ZooAnimal} from '../core/species.ts';
 
@@ -32,7 +33,7 @@ const company:Activity[]=['seek-shade','approach-companion'];
 const games:Activity[]=['seek-enrichment','enrich'];
 export const fieldGuide:Record<ResidentKind,{kind:Wording;actions:Activity[]}>={
     ...byKind(k=>{
-        const a=animals[k],actions:Activity[]=['idle','wander','rest',a.gesture,a.body==='ungulate'?'graze':'eat'];
+        const a=animals[k],actions:Activity[]=['idle','wander','rest',a.gesture,mealPose(k)];
         if(a.zone==='ocean')actions.push('checkWater','swim');else actions.push('drink');
         if(a.zone==='petting')actions.push('greet');
         if(k==='paradise')actions.push('display');

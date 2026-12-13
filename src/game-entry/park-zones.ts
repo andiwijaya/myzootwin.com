@@ -127,8 +127,10 @@ export function mountZones(before:HTMLElement,hooks:ParkUI,signal:AbortSignal,vi
         notice.dataset.outcome=result??'';
         guests.textContent=(id?'Pengamatan tamu ':'Guest viewings ')+a.visits+' · '+(id?'Keceriaan +':'Joy +')+a.benefit;
         instructions.className='resident-terms';
-        instructions.textContent=spec.zone==='petting'?(id?'Sapa saat stok tersedia dan kesejahteraan minimal 80. Beri jeda tiga putaran.':
-            'Greet once every three laps with stocked supplies and welfare of at least 80.'):
+        instructions.textContent=spec.zone==='petting'?(id?'Satwa menyapa saat bermain jika stok tersedia dan kesejahteraan minimal 80. Beri jeda tiga putaran.':
+            'Greet at playtime with food, water and welfare of at least 80. Wait three laps between greetings.'):
+            ocean?(id?'Isi pakan dan rawat filter agar air tetap bersih. Filter berkurang setiap kali satwa melewati arus.':
+                'Top up food and service the filter to keep water clean. The filter wears with each pass through the current.'):
             (id?'Isi ulang saat menipis. Bermain menambah kesejahteraan selama satu putaran.':
                 'Top up low supplies. Play increases welfare for one lap.');
         show.textContent=id?'Lihat dekat dan amati':'Find and observe';

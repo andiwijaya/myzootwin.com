@@ -37,10 +37,19 @@ export function wildLimits(lots:Lot[]){
     const entries=lots.filter(l=>isWild(l.kind));
     return entries.length!==new Set(entries.map(l=>l.kind)).size;
 }
-export function supply(row:Exhibit):Resources{
-    const span=animals[row.kind].ticks*4;
-    return {food:row.food.remaining,water:row.water.remaining,
-        play:row.toy>=0&&row.ticks-row.toy<span,greet:row.contact>=0&&row.ticks-row.contact<span};
+function enriched(row:Exhibit){
+    return row.toy>=0&&row.ticks-row.toy<animals[row.kind].ticks*4;
+}
+export function supply(row:Exhibit,closed=false):Resources{
+    const section=animals[row.kind].ticks,span=section*4;
+    // A greeting is an invitation for just one complete encounter at
+    // the next activity stop. Rest and feeding always take precedence.
+    const first=Math.ceil(section*1.09);
+    const lap=Math.max(0,Math.ceil((row.contact-first)/span));
+    const start=lap*span+section;
+    const greet=row.contact>=0&&!closed&&row.ticks>=start&&row.ticks<start+section&&
+        row.water.remaining>0&&row.food.remaining>0&&welfare(row).welfare>=80;
+    return {food:row.food.remaining,water:row.water.remaining,play:enriched(row),greet};
 }
 function servingPeriod(k:Wild){return animals[k].ticks*(hasPair(k)?2:4)}
 function moment(kind:Wild,k:Resource){
@@ -63,7 +72,7 @@ export function stepWildlife(s:RuntimeState){
 export function welfare(row:Exhibit){
     const span=animals[row.kind].ticks*4;
     const score=(k:Resource)=>Math.max(0,100-Math.floor(21*(row.ticks-row[k].last)/span)-(row[k].remaining?0:10));
-    const food=score('food'),water=score('water'),play=supply(row).play;
+    const food=score('food'),water=score('water'),play=enriched(row);
     const rest=100-Math.floor(21*((row.ticks+span*.12)%span)/span);
     return {food,water,rest,welfare:Math.min(100,Math.round(.4*food+.4*water+.2*rest+(play?6:0)))};
 }
@@ -79,7 +88,8 @@ export function wildPortraits(s:RuntimeState){
     return wildParents(s).map(a=>{
         const k=a.species,spec=animals[k],row=s.park!.wildlife!.find(r=>r.kind===k)!;
         const male=a.sex==='male';
-        const action=path(k,row.ticks,supply(row),1,male?-2:-1).action;
+        const closed=s.park?.layout?.lots.find(l=>l.id===row.lot)?.closed;
+        const action=path(k,row.ticks,supply(row,closed),1,male?-2:-1).action;
         const display=male&&k==='paradise';
         return {...a,action,kind:spec.kind,
             trait:display?['Penari kanopi','Canopy dancer'] as const:spec.trait,
@@ -91,9 +101,9 @@ export function exhibits(s:RuntimeState):RangeActor[]{
     if(!p?.wildlife)return [];
     return p.wildlife.flatMap(row=>{
         if(!row.lot)return [];
-        const {x,z,turn}=p.layout!.lots.find(l=>l.id===row.lot)!;
+        const {x,z,turn,closed}=p.layout!.lots.find(l=>l.id===row.lot)!;
         const actor={id:wildlifeId(row.kind),kind:row.kind,lot:row.lot,x,z,turn,ticks:row.ticks,
-            lane:-1,supply:supply(row)};
+            lane:-1,supply:supply(row,closed)};
         return hasPair(row.kind)?[actor,{...actor,id:companionId(row.kind),lane:-2,male:true}]:[actor];
     });
 }

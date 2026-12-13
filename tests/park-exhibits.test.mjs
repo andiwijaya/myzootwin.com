@@ -76,11 +76,19 @@ for(const k of wildlife)test(k+' · actual skinned vertices, animated signature,
                 assert.ok(Math.abs(point.x)<.001&&Math.abs(Math.abs(point.z)-STATION)<.001);
                 assert.ok(point.y>=f.dish&&point.y<f.dish+.041);
             }
-            if(u===.76){
+            if(u===.76&&f.rear){
                 for(const side of [-1,1]){
                     const foot=rig.get('rear'+side+'Foot');
                     assert.ok(foot.position.y>=f.rear.foot);
                 }
+            }
+            if(!f.rear&&u===.76){
+                for(const side of [-1,1]){
+                    const fin=rig.get('fin'+side+(k==='ray'?'_0':''));
+                    assert.ok(fin.isBone&&fin.position.length()>0);
+                    assert.ok(Math.abs(fin.rotation.z)+Math.abs(fin.rotation.y)>0);
+                }
+                if(a.zone==='ocean')assert.ok(max>.5&&min>-.025);
             }
             if(a.body==='ape'&&u===1.231){
                 for(const i of [-1,1]){
