@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import sharp from 'sharp';
+import {landingLocale} from '../src/game-entry/locale.ts';
+import {chooseGameLocale} from '../src/game-entry/i18n-format.ts';
 import {parkTour} from '../src/home-park.ts';
 import {catalog, kinds} from '../src/game/park/catalog.ts';
 import {wildlife, regions} from '../src/game/park/regions.ts';
@@ -16,6 +18,23 @@ const id = parkTour('id', file => file);
 const en = parkTour('en', file => file);
 const home = readFileSync(new URL('../src/components/ZooHome.astro', import.meta.url),'utf8');
 const tour = readFileSync(new URL('../src/components/ZooParkTour.astro', import.meta.url),'utf8');
+
+test('first visit follows a local English landing page, preserving direct ID and every saved choice', () => {
+    const origin='https://myzootwin.com';
+    for (const r of ['', '/en/', 'broken', 'https://example.org/en/', origin+'/enough/', origin+'/tutorial/?next=/en/',
+                     origin+'/', origin+'/play/', origin+':433/en/', 'http://myzootwin.com/en/']) {
+        assert.equal(landingLocale(r,origin),'id',r);
+    }
+    for (const r of [origin+'/en/',origin+'/en/?from=page',origin+'/en/tutorial/#safari']) {
+        const preferred=landingLocale(r,origin);
+        assert.equal(preferred,'en');
+        assert.equal(chooseGameLocale(preferred,false,undefined),'en');
+        assert.equal(chooseGameLocale(preferred,false,'id'),'id');
+        assert.equal(chooseGameLocale('id',true,preferred),'id');
+    }
+    assert.equal(chooseGameLocale(landingLocale('',origin),false,'en'),'en');
+    assert.equal(chooseGameLocale('en',true,'id'),'en');
+});
 
 test('fully developed example covers every current catalog item including all rides, shops and wildlife', () => {
     assert.equal(manifest.sha,'46bffa156b9229e5396edd2e79d277d76c4cf2f8');

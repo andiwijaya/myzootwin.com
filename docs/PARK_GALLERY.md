@@ -12,6 +12,8 @@ The Indonesian and English pages share a static tour, starting with one complete
 
 ## Delivery
 
-Each view has a 144 × 90 thumbnail and WebP sources at 640, 1024 and 1536 pixels wide. Only the currently selected view uses a responsive source set. The enlarged dialog uses the full 1536 × 960 frame. The social preview uses a separate camera framing at 1680 × 882 scaled to a 1200 × 630 JPEG. Both languages use the same images with localized text.
+Each view has a 144 × 90 thumbnail and WebP sources at 640, 1024 and 1536 pixels wide. Only the currently selected view uses a responsive source set. The enlarged dialog uses the full 1536 × 960 frame. The social preview uses a separate camera framing at 1680 × 882 scaled to a 1200 × 630 JPEG. Both languages use the same images with localized text. Direct views without scripts can also request the browser's default icon. Its ICO container uses a 64 × 64 PNG rendered from the existing project macaw SVG.
+
+All play links still point straight to `/play/`. A new visitor arriving from `/en/` or `/en/tutorial/` on the same origin sees English if the browser provides the referring path. Direct navigation, missing referrers and unrelated origins retain Indonesian by default. Existing saved choices take precedence. This hint never writes a language preference or shares the URL.
 
 For a catalog or art change, compare the actual rendered scene with the views before publishing. Refresh affected captures and metadata together. The [gallery tests](../tests/park-home.test.mjs) check coverage, bilingual content, file integrity, image sizes and dimensions. Browser checks also cover keyboard and touch operation, full-frame viewing, native image links without scripts, transfer and save isolation.

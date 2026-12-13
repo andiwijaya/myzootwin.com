@@ -13,7 +13,7 @@ import {mountFarmUi} from './farm-ui.ts';
 import { createPauseGate } from './pause-gate.ts';
 import { mountRestartPanel } from './restart-panel.ts';
 import { mountRecoveryPanel } from './recovery-panel.ts';
-import { entryMessages, isEntryLocale, readEntryLocale, saveEntryLocale, type EntryLocale, type EntryMessage } from './locale';
+import { entryMessages, isEntryLocale, landingLocale, readEntryLocale, saveEntryLocale, type EntryLocale, type EntryMessage } from './locale';
 import { mountPreviewPanel } from './preview-panel';
 import { createAutosave } from '../game/persistence/autosave.ts';
 import {type DurableBackend} from '../game/persistence/durable-backend.ts';
@@ -61,7 +61,8 @@ export function mountGameEntry(root: HTMLElement, options: {
     const select = root.querySelector<HTMLSelectElement>('[data-entry-language]');
     const status = root.querySelector<HTMLElement>('[data-preference-status]');
     let preview: ReturnType<typeof mountPreviewPanel> | undefined;
-    let locale: EntryLocale = initial.locale;
+    let locale: EntryLocale = initial.source === 'saved' ? initial.locale
+        : landingLocale(root.ownerDocument.referrer, window.location.origin);
     let manualLocale = initial.source === 'saved';
     let visualChoice:VisualSettings|null=readVisualSettings(storage);
     let volumeChoice=readVolume(storage);

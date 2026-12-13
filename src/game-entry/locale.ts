@@ -642,6 +642,17 @@ export function isEntryLocale(value: unknown): value is EntryLocale {
   return value === 'en' || value === 'id';
 }
 
+/** A local English landing page gives a new visit its language. No previous
+ * URL is retained or sent. Explicit preferences and saves take priority. */
+export function landingLocale(referrer: string, origin: string): EntryLocale {
+  if (!referrer) return 'id';
+  try {
+    const url = new URL(referrer);
+    if (url.origin === origin && (url.pathname === '/en/' || url.pathname === '/en/tutorial/')) return 'en';
+  } catch { /* Absent or invalid referrers keep the Indonesian default. */ }
+  return 'id';
+}
+
 export function readEntryLocale(storage: PreferenceReader | undefined, _browserLanguage: string) {
   // Product default is Indonesian. Explicit entry or save locale still wins.
   const fallback: EntryLocale = 'id';

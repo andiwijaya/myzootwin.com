@@ -180,6 +180,15 @@ test('all production-reachable visual sources and nested geometry/part sites rem
   assert.deepEqual(record.sourceStringReferences,expected);
   accepted.set(path,{...record,sourceStringReferences:[]});
  }
+ const siteIcon={
+  path:'public/favicon.ico',url:'/favicon.ico',bytes:2398,
+  sha256:'42375dfa1c41ee06efac3177b592f1f664e3e3ada97cb8a68707d5036e6ee046',
+  sourceStringReferences:[],
+  provenance:[{id:'macaw-favicon-binary',rights:'original_project_work_no_external_art_inputs',
+   origin:'Default browser icon generated from the project macaw SVG for direct media views.'}],
+  distribution:'Copied from public by static build; reference absence does not prevent distribution'
+ };
+ assert.ok(!accepted.has(siteIcon.path));accepted.set(siteIcon.path,siteIcon);
  assert.deepEqual(current.publicAssets,[...accepted.values()].sort((a,b)=>a.path.localeCompare(b.path)),'All copied assets remain exactly reviewed; no unregistered addition/deletion/content/provenance drift');
  assert.equal(createHash('sha256').update(readFileSync(new URL('../'+extension.evidence.path,import.meta.url))).digest('hex'),extension.evidence.sha256);
  assert.equal(extension.staticAdditions.length,1);assert.equal(extension.publicAdditions.length,5);
