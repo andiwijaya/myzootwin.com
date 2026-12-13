@@ -11,7 +11,7 @@ export const baubles=Array.from({length:9},(_,i)=>{
 /** One vertex-colour batch for each decorative design. Light positions
  * are shared by the day geometry and the instanced dusk highlights. */
 export function botanicalModel(kind:GardenReward){
-    const {drum,oval,beam,box,leaf,finish}=sculpt();
+    const {drum,oval,beam,box,leaf,shade,finish}=sculpt();
     function flower(x:number,y:number,z:number,tint:string,r:number,tips=5){
         for(let i=0;i<tips;i++){
             const a=tau*i/tips;
@@ -26,6 +26,7 @@ export function botanicalModel(kind:GardenReward){
         case 'banyan':
         case 'baobab':
         case 'gum':{
+            shade(1.39);
             const fig=kind==='banyan',giant=kind==='baobab',h=giant?1.93:1.45;
             const timber=giant?'#b07251':fig?bark:'#ddc9a7';
             const radius=giant?.46:fig?.27:.13;
@@ -104,6 +105,7 @@ export function botanicalModel(kind:GardenReward){
             }
             break;
         case 'fir':
+            shade(1);
             drum(earth,0,.51,0,.157,1.02,.11);
             for(let i=0;i<4;i++){
                 const r=.94-.146*i,y=.53+.398*i;

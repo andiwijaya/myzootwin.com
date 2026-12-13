@@ -5,6 +5,9 @@ import {catalog,kinds,dimensions} from '../src/game/park/catalog.ts';
 import {createParkObjects,parkModel,pickLand,workFrame} from '../src/game/render3d/park-objects.ts';
 import {toScene} from '../src/game/world/scene-coordinates.ts';
 
+import {professions} from '../src/game/park/roles.ts';
+import {createParkPeople} from '../src/game/render3d/park-people.ts';
+
 const map={width:24,height:26};
 test('park models have finite indexed colours and stay inside the designed local plot',()=>{
     const looks=new Set();
@@ -88,4 +91,63 @@ test('nursery portraits remove the obstructing roof from just one lot and restor
         models.sync(10,()=>lots,null,25);assert.deepEqual(layers(),[split[1],split[0]]);
         models.sync(10,()=>lots,null);assert.deepEqual(layers(),initial);
     }finally{models.dispose()}
+});
+
+// XZ water edges follow the world neighbours even when painted backwards.
+// A bridge shares the river tile and must never cut off a stream.
+test('each river bank is continuous only across connected edges, including bends, pools and bridges',()=>{
+    const axes=[[0,-1],[1,0],[0,1],[-1,0]];
+    function outline(geometry){
+        const p=geometry.getAttribute('position'),n=geometry.getAttribute('normal');
+        const edges=[0,0,0,0];
+        for(let i=0;i<p.count;i++){
+            assert.ok(n.getY(i)>.999);
+            if(Math.abs(p.getY(i)-.064)>1e-5)continue;
+            axes.forEach(([x,z],j)=>{edges[j]=Math.max(edges[j],x*p.getX(i)+z*p.getZ(i))});
+        }
+        return edges.map(x=>Math.round(x*1000));
+    }
+    for(let mask=0;mask<16;mask++){
+        const g=parkModel('river',mask);
+        assert.deepEqual(outline(g),axes.map((_,j)=>mask&(1<<j)?500:365));
+        assert.ok(g.attributes.position.count/3<42);
+        g.dispose();
+    }
+    const m=createParkObjects(map);
+    const water=(x,z,id)=>({kind:'river',id,x,z,turn:3});
+    const one=water(-7,5,1),two=water(-7,6,2);
+    const mesh=layer=>m.group.children[layer].children.find(c=>c.name==='river');
+    const ghost={target:two,lots:[two],showModel:true,danger:false};
+    try{
+        m.sync(1,()=>[one],ghost);
+        assert.deepEqual(outline(mesh(0).geometry),[365,365,365,365]);
+        assert.deepEqual(outline(mesh(1).geometry),[500,365,365,365]);
+        m.sync(2,()=>[],ghost);
+        assert.deepEqual(outline(mesh(1).geometry),[365,365,365,365]);
+        m.sync(3,()=>[one,two,water(-7,7,3),{...two,kind:'bridge',turn:0,id:4}],null);
+        assert.deepEqual(outline(mesh(0).geometry),[365,365,500,365]);
+        const transform=new Matrix4();mesh(0).getMatrixAt(0,transform);
+        assert.equal(transform.elements[0],1);
+        assert.ok(m.group.children[0].children.some(b=>b.name==='bridge'));
+    }finally{m.dispose()}
+});
+test('staff ease into and out of their task without shrinking or lifting their feet',()=>{
+    const rig=createParkPeople(map),matrix=new Matrix4(),scale=new Vector3();
+    try{
+        for(const reduced of [false,true])for(let age=0;age<25;age++){
+            const staff=professions.map((role,x)=>({role,x,z:-1,age}));
+            rig.update({actors:[],staff},age*100,reduced);
+            const body=rig.group.children.find(c=>c.name==='Visitor body');
+            assert.equal(body.count,staff.length);
+            for(const mesh of rig.group.children)for(let i=0;i<mesh.count;i++){
+                mesh.getMatrixAt(i,matrix);
+                scale.setFromMatrixScale(matrix);
+                assert.ok(scale.distanceTo(new Vector3(1,1,1))<.0001,mesh.name);
+                if(mesh.name==='Visitor shin'){
+                    const foot=mesh.geometry.boundingBox.clone().applyMatrix4(matrix);
+                    assert.ok(foot.min.y>=-.02&&foot.min.y<=.13,JSON.stringify(foot));
+                }
+            }
+        }
+    }finally{rig.dispose()}
 });

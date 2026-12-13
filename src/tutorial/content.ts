@@ -34,8 +34,8 @@ type TutorialCopy = {
 export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
   id: {
     title: 'Cara bermain MyZooTwin',
-    description: 'Tutorial MyZooTwin untuk pemain baru. Ikuti misi pertama, rawat satwa, buka lima habitat, dan pelajari kontrol peta dengan gambar desktop dan HP.',
-    intro: 'Mulai dengan zoo kosong dan bangun rumah pertama untuk dua makaw. Ikuti langkahnya sambil bermain, dari menyambungkan jalur sampai membuka habitat berikutnya.',
+    description: 'Ikuti tutorial MyZooTwin untuk membangun aviari, merawat makaw, membuka warung dan menjalankan Safari Train. Kenali empat mode dan Safari Malam.',
+    intro: 'Mulai Karier bersama dua makaw. Ikuti panduan dari membangun aviari sampai membuka Safari Malam di level 30. Lihat bagian mode untuk langsung mencoba kebun lain.',
     play: 'Buka permainan',
     contents: 'Isi tutorial',
     desktop: 'Desktop',
@@ -72,12 +72,11 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         title: 'Bangun aviari dan selesaikan Q01',
         summary: 'Misi pertama menuntunmu membangun kandang makaw, menyambungkan gerbang, lalu mengambil hadiah.',
         steps: [
-          ['Pratinjau habitat.', 'Di Misi, tekan Pratinjau habitat untuk melihat petak yang disarankan. Mulai dari saran ini agar jalur pertama lebih mudah dibuat.'],
-          ['Konfirmasi setelah penempatan valid.', 'Periksa tapak hijau dan biayanya. Tekan Konfirmasi untuk membangun. Jika tapak merah, pilih petak lain atau tekan Batal. Membatalkan pratinjau memakai 0 ZC.'],
-          ['Sambungkan jalur dari gerbang.', 'Gunakan Pratinjau petak jalur berikut, lalu Konfirmasi. Ulangi satu petak per langkah sampai jalur menyentuh pintu kandang.'],
-          ['Klaim hadiah pertama.', 'Saat checklist Q01 lengkap, tekan Klaim 20 ZC. Petunjuk berikutnya mengarahkanmu ke perawatan makaw.'],
+          ['Tinjau lokasi.', 'Tekan Tinjau di tepi peta. Hijau menandai aviari dan emas menandai jalan baru. Harga sudah mencakup keduanya. Periksa sisa koinmu.'],
+          ['Bangun atau pindah.', 'Gunakan Ubah untuk mencari lokasi lain atau Batal untuk keluar tanpa biaya. Pilih Bangun untuk memasang aviari dan jalan sekaligus. Gunakan Pilih sendiri untuk menata satu per satu.'],
+          ['Klaim Q01.', 'Ambil 20 ZC setelah jalan tersambung. Tekan Sambut 2 makaw, lalu amati kedatangan mereka atau pilih Tanpa zoom.'],
         ],
-        note: 'Di HP, gulir ke bawah sampai kartunya terlihat. Mulai usapan dari area di luar peta agar halaman bergulir.',
+        note: 'Contoh gambar memperlihatkan penempatan manual. Di HP, mulai usapan di luar peta untuk menggulir halaman.',
         screenshots: {
           name: 'build',
           desktop: 'Pratinjau aviari valid pada peta desktop dengan tombol Konfirmasi dan Batal di kartu Misi.',
@@ -91,9 +90,9 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         summary: 'Pilih Makaw di panel bawah, lalu buka Rawat. Setiap habitat punya kebutuhan dan fasilitasnya sendiri.',
         steps: [
           ['Sambut dua makaw.', 'Jika aviari masih kosong, gunakan Sambut dua makaw di Rawat. Hewan akan muncul di habitat yang sudah dibangun.'],
-          ['Siapkan pakan, air, dan tempat istirahat.', 'Pilih fasilitas yang diperlukan, periksa lokasi yang ditandai, lalu konfirmasi. Setelah tempat pakan dan air tersedia, gunakan Isi tempat pakan dan Isi air saat stok menipis.'],
+          ['Siapkan pakan dan air.', 'Tekan Paket untuk membeli wadah dan stok yang masih kurang, atau Pilih satuan. Beli tenggeran secara terpisah. Isi ulang dari kartu perawatan saat stok menipis.'],
           ['Beri waktu satwa menggunakan fasilitas.', 'Tekan Lanjut bermain jika game dijeda. Satwa perlu berjalan atau terbang ke fasilitas, lalu makan, minum, atau beristirahat sebelum kondisinya membaik. Kecepatan 1× cocok untuk belajar. Pilihan 10× di Opsi mempercepat perawatan sekaligus membuat stok lebih cepat menipis.'],
-          ['Baca kebutuhan dan cek Misi.', 'Lapar dan haus yang lebih rendah berarti kebutuhan lebih terpenuhi. Energi dan kesejahteraan yang lebih tinggi lebih baik. Tunggu sampai syarat misi terpenuhi, lalu klaim hadiah.'],
+          ['Baca kebutuhan dan cek Misi.', 'Lapar dan haus yang lebih rendah berarti kebutuhan lebih terpenuhi. Energi dan kesejahteraan yang lebih tinggi lebih baik. Untuk Q02, kedua makaw harus sudah makan dan minum, lalu mempertahankan kesejahteraan minimal 60 selama lima detik simulasi.'],
         ],
         screenshots: {
           name: 'care',
@@ -119,9 +118,21 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         },
       },
       {
+        id: 'warung',
+        searchTerms: 'makanan kios toko gerai staf penjaga restok bisnis laba upah',
+        title: 'Buka warung pertamamu',
+        summary: 'Mulai dari Warung Buah Tropis setelah mencapai level 3 dan mengklaim Q03.',
+        steps: [
+          ['Siapkan lahan.', 'Pilih Bangun lalu Tata taman. Beli bidang di samping lahanmu. Buat jalur yang tersambung ke gerbang dan sisakan tempat untuk melayani pembeli di tepinya.'],
+          ['Cari titik ramai.', 'Pilih Warung Buah Tropis dan lihat saran lokasi. Periksa arah bukaan, harga dan saldo sebelum membangun. Beri tempat duduk di dekat jalan pulang.'],
+          ['Atur menu.', 'Pilih es kelapa untuk tamu yang haus atau jagung bakar untuk yang lapar. Cek harga, stok dan pengisian otomatis. Bandingkan jumlah orang yang lewat dengan jumlah pembeli setelah mereka mengamati satwa.'],
+          ['Cek laba.', 'Kurangi biaya bahan dan operasional dari omzet. Setelah melayani tiga pembeli berbeda, klaim kanopi dan meja piknik. Saat merekrut staf, cek wilayah kerja dan sisakan dana untuk upah.'],
+        ],
+      },
+      {
         id: 'habitat',
         searchTerms: 'kandang baru unlock habitat gajah singa jerapah zebra',
-        title: 'Buka lima habitat',
+        title: 'Buka lima habitat pertama',
         summary: 'Mulai dari Makaw. Setelah hadiah misi akhir satu habitat diklaim, habitat berikutnya tersedia lewat tab Bangun.',
         steps: [
           ['Ikuti misi sampai hadiah akhir.', 'Untuk Makaw, urutannya Q01 untuk kandang dan jalur, Q02 untuk perawatan, Q03 untuk pengunjung, lalu Q04 untuk kesejahteraan. Baca daftar syarat di kartu misi.'],
@@ -129,6 +140,39 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
           ['Ulangi pola dasar.', 'Sambungkan jalur pandang, sambut penghuni, dan siapkan pakan, air, serta tempat istirahat atau pengayaan yang sesuai. Lihat misi habitat untuk fasilitas yang diminta.'],
         ],
         note: 'Jika kandang bertanda Belum dibangun, klik spesiesnya untuk menemukan syarat dan alat bangun.',
+      },
+      {
+        id: 'kereta',
+        searchTerms: 'kereta api rel stasiun transportasi jembatan terowongan bianglala roller coaster',
+        title: 'Safari Train dan taman hiburan',
+        summary: 'Jauhkan wahana yang ramai dari zona tenang. Pastikan tamu bisa pergi dan pulang dengan berjalan kaki.',
+        steps: [
+          ['Pasang rel.', 'Di level 9, buka Tata taman dan pilih Safari Train. Kosongkan lintasan di B1 dan pilih lingkar pendek atau panjang. Bangun akses ke peron Gerbang dan Savana, lalu pilih Bangun kereta.'],
+          ['Ikut perjalanan.', 'Tekan Berangkat. Pilih Kamera penumpang untuk mencatat satwa yang terlihat di sepanjang rel. Stasiun Rimba terbuka di level 19. Jembatan dan terowongan tersedia di level 23.'],
+          ['Tambahkan wahana.', 'Mulai dari taman bermain. Sisakan jalan sendiri di pintu masuk tiap wahana dan jalan pulang di seberang bila diperlukan. Periksa area oranye sebelum membeli. Pantau kursi dan lakukan servis saat diperlukan.'],
+        ],
+      },
+      {
+        id: 'zona',
+        searchTerms: 'keluarga anak lahir adopsi kamera jurnal kontrak album foto komodo penguin orangutan akuarium',
+        title: 'Dari hutan hujan ke Dunia Kutub',
+        summary: 'Sembilan zona dengan 28 jenis satwa terbuka bertahap mulai level 11. Cek hadiah setiap level di Karier.',
+        steps: [
+          ['Sisakan ruang.', 'Siapkan lahan 8 × 8 petak untuk setiap habitat zona dan jalur pandang di depannya. Buka Rawat untuk memeriksa stok, istirahat dan perilaku. Perhatikan filter akuarium di Dunia Laut.'],
+          ['Bangun keluarga.', 'Periksa pasangan dewasa, kesehatan dan hubungan keluarga. Sediakan Taman asuh untuk satu jenis satwa dan pastikan masih ada tempat untuk anaknya.'],
+          ['Isi jurnal.', 'Lihat penghuni dari dekat, tunggu perilaku yang ingin dicatat lalu pilih Foto. Periksa album dan kontrak di kebunmu. Jika album penuh, kamu bisa menghapus satu foto untuk memberi ruang.'],
+        ],
+      },
+      {
+        id: 'safari',
+        searchTerms: 'pemandu safari malam lampu gelap',
+        title: 'Safari Malam',
+        summary: 'Di level 30, ikuti pemandu dari pukul 19.30 hingga sebelum 05.00 menurut jam kebun.',
+        steps: [
+          ['Cari penghuni yang aktif.', 'Pilih Safari Malam lalu Lihat dari jalur. Dekati pos dengan kamera dan jaga jarak dari satwa. Pemandu melewati penghuni yang sedang beristirahat.'],
+          ['Catat tiga jenis berbeda.', 'Saat satwa terlihat dan aktif, pilih Catat pos. Tunggu sedikitnya delapan detik simulasi sebelum catatan berikutnya. Bila target berubah, arahkan kembali kamera.'],
+          ['Jaga ketenangan.', 'Ikuti tur tanpa kilat. Pakan dan air tetap bisa diisi. Tiga pengamatan tersimpan di jurnal dan tur berikutnya tersedia pada malam berikutnya.'],
+        ],
       },
       {
         id: 'kamera',
@@ -147,6 +191,18 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
           desktop: 'Padang Jerapah dari sudut yang dimiringkan dengan panel bawah tertutup dan bilah kamera tetap ada.',
           mobile: 'Zoom kandang jerapah di HP dengan kedua menu tertutup dan tombol Tampilkan panel bawah tetap terlihat.',
         },
+      },
+      {
+        id: 'mode',
+        searchTerms: 'sandbox jelajah mode tantangan simpanan level xp',
+        title: 'Karier, Sandbox, Tantangan atau Jelajah',
+        summary: 'Setiap mode punya simpanan sendiri di browser ini. Kamu bisa mencoba mode lain tanpa mengulang Karier.',
+        steps: [
+          ['Karier.', 'Buka Misi, lalu Karier. Periksa target berikutnya, XP, dan hadiah setiap level. Seusai misi jerapah, misi zebra dan ulasan pengunjung ikut menambah XP. Poin kunjungan yang menunggu masuk bertahap selama game berjalan.'],
+          ['Sandbox.', 'Gunakan Tata taman untuk membangun koleksi secara gratis di 16 bidang. Tetap siapkan koin untuk stok, upah dan perawatan. Lima habitat pertama mengikuti misi.'],
+          ['Tantangan.', 'Mulai dengan 1.500 ZC. Klaim Q03 dalam lima menit simulasi. Jeda menghentikan hitung mundur dan kecepatan 10× mempercepatnya.'],
+          ['Jelajah.', 'Pilih Zona satwa untuk berkeliling sembilan zona dan memotret 28 jenis satwa. Tim kebun mengurus kebutuhan mereka.'],
+        ],
       },
       {
         id: 'simpan',
@@ -183,8 +239,8 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
   },
   en: {
     title: 'How to play MyZooTwin',
-    description: 'A beginner’s MyZooTwin tutorial with desktop and mobile screenshots for the first mission, animal care, habitat unlocks, and map controls.',
-    intro: 'Start with an empty zoo and build a home for two macaws. Follow along as you connect your first path, care for animals, and open new habitats.',
+    description: 'Learn how to build an aviary, care for macaws, open a food stall and run the Safari Train. Explore four game modes and unlock Night Safari.',
+    intro: 'Start a Career with two macaws and follow the guide through to Night Safari at level 30. For a different starting point, see the section on game modes.',
     play: 'Open the game',
     contents: 'In this guide',
     desktop: 'Desktop',
@@ -221,12 +277,11 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         title: 'Build the aviary and complete Q01',
         summary: 'The first mission guides you through building a macaw habitat, connecting it to the entrance, and claiming the reward.',
         steps: [
-          ['Preview the habitat.', 'In Missions, choose Preview habitat to see the suggested footprint. Using the suggestion makes the first path easier to place.'],
-          ['Confirm when placement is valid.', 'Check the green footprint and the price. Confirm to build. If the footprint is red, choose a different tile or cancel the preview for 0 ZC.'],
-          ['Connect the path to the entrance.', 'Choose Preview next path tile and then Confirm. Repeat one tile at a time until the path reaches the habitat entrance.'],
-          ['Claim the first reward.', 'When the Q01 checklist is complete, choose Claim 20 ZC. The next objective introduces macaw care.'],
+          ['Preview your site.', 'Choose Preview on the map. Green marks your aviary, gold marks the new path. The price covers both. Check how many coins you’ll have left.'],
+          ['Build or move.', 'Use Change for another site or Cancel to leave without spending. Choose Build to place the aviary and path together. Place manually lets you plan one tile at a time.'],
+          ['Claim Q01.', 'Claim 20 ZC once the path reaches the aviary. Choose Welcome 2 macaws, then watch them settle in or skip the zoom.'],
         ],
-        note: 'On a phone, scroll down to the mission card. Start scrolling outside the map so your gesture moves the page.',
+        note: 'The screenshots show manual placement. To scroll on a phone, start your swipe outside the map.',
         screenshots: {
           name: 'build',
           desktop: 'A valid aviary preview on the desktop map with Confirm and Cancel in the Missions card.',
@@ -240,9 +295,9 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         summary: 'Choose Macaws in the bottom panel, then open Care. Each habitat has its own facilities and needs.',
         steps: [
           ['Welcome two macaws.', 'If the aviary is empty, use Welcome two macaws in Care. The birds appear in the completed habitat.'],
-          ['Provide food, water, and rest.', 'Pick a facility, inspect the marked location, and confirm placement. Use Fill feeder and Refill water once those facilities are in place and stocks get low.'],
+          ['Provide food and water.', 'Choose Kit to buy the missing supplies and containers, or choose Buy separately. Add a perch separately and use the care card to refill supplies when needed.'],
           ['Give animals time to use the facilities.', 'Choose Resume if the game is paused. Animals walk or fly to a facility and finish eating, drinking, or resting before their needs improve. Start at 1× speed. The 10× option in Options makes care and supply use move faster.'],
-          ['Read the gauges and mission card.', 'Lower hunger and thirst are better. Higher energy and welfare are better. Claim the mission reward once its actual conditions are met.'],
+          ['Read the gauges and mission card.', 'Lower hunger and thirst are better. Higher energy and welfare are better. For Q02, both macaws must eat and drink, then stay at or above 60 welfare for five seconds of simulation time.'],
         ],
         screenshots: {
           name: 'care',
@@ -268,9 +323,21 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         },
       },
       {
+        id: 'warung',
+        searchTerms: 'shop kiosk food drink money staff keeper restocking business profit wage revenue',
+        title: 'Open your first food stall',
+        summary: 'Start with the Tropical Fruit Cart once you reach level 3 and claim Q03.',
+        steps: [
+          ['Prepare the site.', 'Choose Build and then Plan park. Buy a plot beside land you own. Connect a path to the gate and leave room for a counter at its edge.'],
+          ['Look for foot traffic.', 'Choose the Tropical Fruit Cart and check the suggested location. Review the opening direction, price and remaining balance before building. Add a seat on the way back to the gate.'],
+          ['Choose a menu.', 'Try iced coconut for thirsty guests or grilled corn for hungry visitors. Check the price, stock and auto restock. Compare passers-by with buyers as guests come back from viewing animals.'],
+          ['Check your profit.', 'Subtract supplies used and operating costs from sales. Serve three different buyers to claim a canopy and picnic table. When hiring staff, check their work area and budget for wages.'],
+        ],
+      },
+      {
         id: 'habitat',
         searchTerms: 'unlock enclosure elephant lion giraffe zebra',
-        title: 'Unlock all five habitats',
+        title: 'Unlock the first five habitats',
         summary: 'Start with Macaws. Claim the last mission reward in each habitat to access the next habitat in Build.',
         steps: [
           ['Finish the current mission chain.', 'The macaw chain starts with Q01 for habitat access, then Q02 for care, Q03 for guests, and Q04 for welfare. Follow the requirements on each mission card.'],
@@ -278,6 +345,39 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
           ['Repeat the care loop.', 'Add a viewing path, welcome animals, and provide the food, water, rest, or enrichment facilities listed in that habitat’s missions.'],
         ],
         note: 'A destination marked Not built yet leads to its requirements and building tools.',
+      },
+      {
+        id: 'kereta',
+        searchTerms: 'train station transport tracks bridge tunnel ferris wheel roller coaster',
+        title: 'Safari Train and amusement park',
+        summary: 'Keep noisy rides away from quiet zones. Make sure visitors can walk both ways.',
+        steps: [
+          ['Lay track.', 'At level 9, open Plan park and choose Safari Train. Clear the track on B1 and pick the short or long circuit. Build access to the Gate and Savanna platforms and choose Build railway.'],
+          ['Take a trip.', 'Select Start service. Open Passenger view to spot animals along the track. Forest station unlocks at level 19. Bridges and tunnels become available at level 23.'],
+          ['Add rides.', 'Try a playground first. Give each ride a separate entrance and connect the far exit to the path where required. Check the orange buffer before buying. Monitor seats and service rides when needed.'],
+        ],
+      },
+      {
+        id: 'zona',
+        searchTerms: 'families breeding babies camera journal contract album photo komodo penguin orangutan aquarium',
+        title: 'From rainforest to Polar World',
+        summary: 'Nine zones with 28 species open in stages starting at level 11. Check level rewards in Career.',
+        steps: [
+          ['Leave enough space.', 'Allow 8 × 8 tiles per zone habitat and a viewing path in front. Check supplies, rest and behaviour in Care. Remember to check aquarium filters in Ocean World.'],
+          ['Raise a family.', 'Check the health and family history of both adults. Set aside a nursery for one species and make sure it has space for a new arrival.'],
+          ['Build a journal.', 'Find an animal, wait for an activity you want to capture and choose Photo. Browse your album and contracts in the park. If the album is full, delete an old photo to make room for another.'],
+        ],
+      },
+      {
+        id: 'safari',
+        searchTerms: 'guide safari night light dark',
+        title: 'Night Safari',
+        summary: 'At level 30, follow your guide between 19:30 and 05:00 on the park clock.',
+        steps: [
+          ['Find an active resident.', 'Choose Night Safari and then Focus from trail. Use the camera to approach the stop while keeping your distance. The guide skips resting animals.'],
+          ['Log three different species.', 'Choose Log stop when your subject is visible and active. Wait at least eight seconds of simulation time between entries. If the guide changes stops, focus again.'],
+          ['Keep it quiet.', 'Leave the flash off. You can still refill food and water. The journal keeps your three sightings and another tour opens the next night.'],
+        ],
       },
       {
         id: 'kamera',
@@ -296,6 +396,18 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
           desktop: 'Giraffe Plains at a tilted angle on desktop with the bottom panel collapsed and the toolbar visible.',
           mobile: 'A close view of the giraffe habitat on a phone with both menus collapsed.',
         },
+      },
+      {
+        id: 'mode',
+        searchTerms: 'modes switch save sandbox explore challenge level xp',
+        title: 'Career, Sandbox, Challenge or Explorer',
+        summary: 'Each mode has its own save in this browser. Switch modes and come back to your Career park whenever you like.',
+        steps: [
+          ['Career.', 'Open Missions and choose Career. Look up your next goal, XP and the rewards at each level. Once you finish the giraffe missions, earn XP from zebra missions and guest reviews. Queued visit points arrive gradually while the game runs.'],
+          ['Sandbox.', 'Open Plan park to build collections for free across 16 plots. Set coins aside for supplies, wages and upkeep. The five original habitats still follow their missions.'],
+          ['Challenge.', 'Begin with 1,500 ZC. Claim Q03 within five simulation minutes. Pausing stops the countdown and playing at 10× speeds it up.'],
+          ['Explorer.', 'Select Wildlife zones to tour nine zones and photograph 28 species. The park team looks after them.'],
+        ],
       },
       {
         id: 'simpan',

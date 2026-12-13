@@ -56,6 +56,18 @@ function lawn(b:Batch,x:number,z:number){
     }
     b.ranges.push({first,count:2,id:b.owner});
 }
+function lagoon(b:Batch){
+    const deep=new Color('#247989'),shoal=new Color('#71b6a6'),tint=new Color();
+    const first=b.positions.length/9;
+    for(let z=-175;z<175;z+=35)for(let x=-175;x<175;x+=35){
+        for(const [u,v] of [[x,z],[x,z+35],[x+35,z+35],[x,z],[x+35,z+35],[x+35,z]]){
+            const d=Math.hypot((u+33)*.85,v+28);
+            tint.copy(deep).lerp(shoal,Math.max(.05,Math.min(.94,1.64-.016*d+.08*Math.sin(u*.17+v*.26))));
+            b.positions.push(u,-.48,v);b.normals.push(0,1,0);b.colors.push(tint.r,tint.g,tint.b);
+        }
+    }
+    b.ranges.push({first,count:200,id:b.owner});
+}
 function marker(b:Batch,x:number,z:number,side:number,tint:string){
     b.add(new CylinderGeometry(.043,.065,1.7,6),'#8f573d',[x,.85,z]);
     b.add(new IcosahedronGeometry(.12,0),'#ffdd8b',[x,1.74,z]);
@@ -79,7 +91,7 @@ export function createParkLandscape(map:MapSize & {gate:{x:number;z:number}}){
         clear();key=next;
         if(owned.length===1&&!selected)return;
         const batch=new Batch(),o=sceneOrigin(map);
-        rectangle(batch,'#589b98',-175,-.48,-175,350,350);
+        lagoon(batch);
         const plots=owned.slice();
         if(selected&&!plots.includes(selected))plots.push(selected);
         for(const id of plots){

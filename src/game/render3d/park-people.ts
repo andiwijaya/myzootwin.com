@@ -213,19 +213,24 @@ export function createParkPeople(map:MapSize){
                 w.role==='cleaner'?'broom':w.role==='guide'?'pennant':w.role==='manager'?'clipboard':
                 w.role==='vendor'?'crate':w.role==='vet'?'medicine':'toolbox';
             const stroke=reduced?0:Math.sin(w.age*.41);
-            root.position.set(pos.x,.606+stroke*.013,pos.z);
-            root.scale.setScalar(reduced?1:Math.min(1,(w.age+1)/3,(25-w.age)/4));
+            // Ease into the work pose without scaling the adult rig or
+            // carrying a child's transform into the next service call.
+            const progress=reduced?1:Math.max(0,Math.min(1,w.age/3,(24-w.age)/4));
+            const lean=progress*progress*(3-2*progress);
+            root.position.set(pos.x,.606+stroke*.013*lean,pos.z);
+            root.scale.setScalar(1);
             root.rotation.set(0,(index%2?1:-1)*.92,0,'YXZ');root.updateMatrix();
-            place('body',root.matrix,0,0,0,.08+stroke*.055);
+            place('body',root.matrix,0,0,0,(.08+stroke*.055)*lean);
             torso.copy(matrix);
             place('shirt',torso,0,0,0,0,duty.tint);
             place('uniform',torso,0,0,0,0,duty.tint);
             for(const side of [-1,1]){
                 const angle=(prop==='pennant'?-1.86:prop==='clipboard'?-1.53:-1.08)+stroke*.35*side;
-                place('arm',torso,side*.176,.293,0,angle);
+                const reach=-.86+(angle+.86)*lean;
+                place('arm',torso,side*.176,.293,0,reach);
                 if(side===1){
                     hand.copy(matrix);
-                    place(prop,hand,.05,-.326,.037,-angle-.08+stroke*.166);
+                    place(prop,hand,.05,-.326,.037,-reach+(-.08+stroke*.166)*lean);
                 }
                 place('thigh',root.matrix,side*.078,0,0,-.17);
                 knee.copy(matrix);

@@ -2,19 +2,21 @@ import { sculpt } from './park-sculpt.ts';
 import type { Kind } from '../park/catalog.ts';
 
 export function gardenModel(kind:Kind){
-    const {box,oval,drum,beam,leaf,finish}=sculpt();
+    const {box,oval,drum,beam,leaf,shade,finish}=sculpt();
     const bark='#794931',tan='#d89c59',coal='#3b594a',fern='#539746',pine='#286944',lime='#94b747';
     const orchid='#f46356',cream='#ffe1a1',stone='#9d957d',dark='#71766a',aqua='#579fa3';
     const pair=[-1,1];
     const circle=(n:number,i:number)=>[Math.cos(i*Math.PI*2/n),Math.sin(i*Math.PI*2/n)];
     switch(kind){
         case 'palm':
+            shade(.49);
             beam(bark,-.12,.025,0,.04,.76,-.025,.077,.053);
             beam(tan,.04,.72,-.025,0,1.27,0,.061,.076);
             for(let i=0;i<12;i++)leaf([pine,fern,lime][i%3],0,1.25,0,i*2.4,i%2 ? .49:.37,i%2?-.14:.26,.119);
             for(const x of pair)oval('#c97832',x*.072,1.18,.058,.079,.106,.091);
             break;
         case 'tree':
+            shade(.99);
             drum(bark,0,.57,0,.18,1.12,.095,7);
             for(let i=0;i<7;i++){
                 const [x,z]=circle(7,i),h=1.03+.32*(i%2);
@@ -26,6 +28,7 @@ export function gardenModel(kind:Kind){
             oval('#8ebc55',0,1.76,0,.43,.21,.51);
             break;
         case 'bush':
+            shade(.45);
             oval(pine,0,.174,0,.39,.21,.36);
             for(let i=0;i<15;i++)leaf(['#a7b639','#c9693d','#7e9a32',fern,'#ecab47'][i%5],0,.1,0,i*2.4,
                 i%2 ? .32:.484,.18+.16*Math.cos(i*2.4)+i*.009,.092);

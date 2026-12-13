@@ -63,15 +63,35 @@ export function roadModel(kind:Kind,mask:number){
     }
     return b.geometry();
 }
-export function crossing(kind:'river'|'bridge'|'rope'){
+export function crossing(kind:'river'|'bridge'|'rope',mask=5){
     const b=new Batch();
     const box=(color:string,x:number,y:number,z:number,w:number,h:number,d:number)=>
         b.add(new BoxGeometry(1,1,1),color,[x,y,z],[w,h,d]);
     if(kind==='river'){
-        box('#acc48b',0,.037,0,.98,.022,1);
-        box('#478e89',0,.054,0,.86,.021,1);
-        box('#459e9e',0,.065,0,.69,.012,1);
-        for(let i=0;i<4;i++)box('#9fddcc',.19*Math.sin(i*3+1),.074,i*.23-.34,.021,.006,.14);
+        // Shared edges reach exactly half a tile, so a swept stream flows
+        // through bends and broad pools without grass cutting across it.
+        const fan=(height:number,inset:number,colour:string)=>{
+            const edge=(bit:number)=>(mask&bit) ? .5 : .5-inset;
+            const x=edge(2),z=edge(4),u=edge(8),v=edge(1);
+            const cut=(bits:number)=>mask&bits?0:.12+inset*.22;
+            const rim=[
+                [-u+cut(9),-v],[-u,-v+cut(9)],[-u,z-cut(12)],[-u+cut(12),z],
+                [x-cut(6),z],[x,z-cut(6)],[x,-v+cut(3)],[x-cut(3),-v]
+            ];
+            const point=([a,d]:number[])=>[a,height,d];
+            for(const [i,a] of rim.entries()){
+                const c=rim[(i+1)%rim.length];
+                if(a[0]!==c[0]||a[1]!==c[1])b.triangle([[0,height,0],point(a),point(c)],colour);
+            }
+        };
+        fan(.037,.008,'#71995e');
+        fan(.049,.044,'#cbb883');
+        fan(.056,.076,'#6ccabc');
+        fan(.064,.135,'#279799');
+        if(mask!==15){
+            strip(b,[-.27,.068],[-.085,.079],[-.068,.096],[-.246,.09],.069,'#a3e5c8');
+            strip(b,[.06,-.14],[.153,-.142],[.176,-.13],[.09,-.124],.07,'#86d3c4');
+        }
         return b.geometry();
     }
     const hanging=kind==='rope',height=(x:number)=>hanging ? .142-.263*x*x:.11;

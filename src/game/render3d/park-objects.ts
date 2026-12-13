@@ -14,7 +14,7 @@ import { gardenModel } from './park-garden-art.ts';
 import { gardenLights } from './park-garden-effects.ts';
 import { roadModel,crossing } from './park-road-art.ts';
 import { pathMask,type Network } from '../park/paths.ts';
-import {street,tag} from '../park/catalog.ts';
+import {step,street,tag} from '../park/catalog.ts';
 import {
     Box3,BoxGeometry,CylinderGeometry,Group,IcosahedronGeometry,InstancedMesh,MeshBasicMaterial,MeshLambertMaterial,
     Object3D,Plane,Raycaster,Vector2,Vector3,type BufferGeometry,type OrthographicCamera
@@ -76,7 +76,7 @@ export function parkModel(kind:Kind,mask=10,covered=false){
     if(isShop(kind))return marketModel(kind,covered);
     if(isAmenity(kind)&&kind!=='bench')return amenityModel(kind);
     if(street(kind))return roadModel(kind,mask);
-    if(kind==='bridge'||kind==='rope'||kind==='river')return crossing(kind);
+    if(kind==='bridge'||kind==='rope'||kind==='river')return crossing(kind,mask);
     if(catalog[kind].family==='garden'&&kind!=='border')return gardenModel(kind);
     const b=new Batch();
     const box=(color:string,x:number,y:number,z:number,w:number,h:number,d:number,yaw=0)=>
@@ -125,6 +125,16 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
     const access=new MeshBasicMaterial({color:'#ffe286',transparent:true,opacity:.82,depthWrite:false});
     const plate=new BoxGeometry(1,.026,1),models=new Map<string,BufferGeometry>();
     let net:Pick<Network,'gate'|'paths'|'sites'>|undefined;
+    // Retain the water cell even when a bridge owns the path at that point.
+    // Only edit previews need a transient copy of this map.
+    const streams=new Set<string>();
+    function banks(lot:Lot,water:Set<string>){
+        let mask=0;
+        for(const [i,d] of step.entries()){
+            if(water.has(tag({x:lot.x+d.x,z:lot.z+d.z})))mask|=1<<i;
+        }
+        return mask;
+    }
     const object=new Object3D();
     let revision:number|string=-1,last:ParkGhost|null=null,portrait=0;
     function clear(layer:Group){
@@ -133,6 +143,8 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
     }
     function modelsFor(layer:Group,lots:Lot[],pendingOnly:boolean){
         const groups=new Map<string,Lot[]>();
+        const water=pendingOnly&&lots.some(l=>l.kind==='river')?new Set(streams):streams;
+        if(!pendingOnly||water!==streams)for(const item of lots)if(item.kind==='river')water.add(tag(item));
         const active=net&&pendingOnly?{gate:net.gate,paths:new Map(net.paths),sites:new Map(net.sites)}:net;
         if(active&&pendingOnly)for(const item of lots){
             if(catalog[item.kind].family==='path'){
@@ -141,7 +153,7 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
             }
         }
         for(const lot of lots){
-            const mask=street(lot.kind)&&active?pathMask(lot,active):10;
+            const mask=lot.kind==='river'?banks(lot,water):street(lot.kind)&&active?pathMask(lot,active):10;
             const covered=lot.kind==='fruit'&&!!canopy?.();
             const close=!pendingOnly&&(lot.kind==='nursery'||isWild(lot.kind))&&lot.id===portrait;
             const key=lot.kind+'/'+mask+(covered?'/shade':close?'/portrait':'');
@@ -156,7 +168,7 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
             items.forEach((lot,i)=>{
                 const {width,depth}=dimensions(lot),o=toScene(lot,map,0);
                 object.position.set(o.x+width/2,pendingOnly ? .06 : 0,o.z+depth/2);
-                object.rotation.set(0,street(lot.kind)?0:-lot.turn*Math.PI/2,0);
+                object.rotation.set(0,lot.kind==='river'||street(lot.kind)?0:-lot.turn*Math.PI/2,0);
                 object.scale.setScalar(1);object.updateMatrix();
                 mesh.setMatrixAt(i,object.matrix);
             });
@@ -181,7 +193,7 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
         sync(version:number|string,read:()=>Lot[],ghost:ParkGhost|null,selected=0){
             if(version!==revision||portrait!==selected){
                 portrait=selected;
-                revision=version;clear(built);
+                revision=version;clear(built);streams.clear();last=null;clear(preview);
                 const lots=read();net=lots.length?roads?.():undefined;
                 const focus=portrait&&lots.find(l=>l.id===portrait);
                 // A neighbouring canopy can be much taller than a drinking
@@ -211,7 +223,7 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
         dispose(){
             gardens.dispose();clear(built);clear(preview);group.clear();plate.dispose();
             for(const model of models.values())model.dispose();
-            models.clear();
+            models.clear();streams.clear();
             for(const paint of [material,pending,legal,error,access,sound])paint.dispose();
         }
     };

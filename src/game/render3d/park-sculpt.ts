@@ -1,4 +1,4 @@
-import { BoxGeometry,CylinderGeometry,IcosahedronGeometry,Quaternion,Vector3 } from 'three';
+import { BoxGeometry,Color,CylinderGeometry,IcosahedronGeometry,Quaternion,Vector3 } from 'three';
 import { Batch } from './tropical-diorama.ts';
 
 export function sculpt(){
@@ -24,5 +24,21 @@ export function sculpt(){
             b.triangle(tri,color);b.triangle(tri.reverse(),color);
         }
     };
-    return {box,oval,beam,drum,leaf,finish:()=>b.geometry()};
+    // Soft contact at the root, batched with the tree. Keep the patch
+    // inside its footprint and below the plan overlay.
+    const shade=(r:number)=>{
+        const ring=(i:number)=>{
+            const a=-i*Math.PI/5;
+            return [r*(Math.cos(a)*.94+.04),.031,r*(Math.sin(a)*.75-.07)];
+        };
+        const dark=new Color('#375936'),light=new Color('#8db365');
+        const first=b.positions.length/9;
+        for(let i=0;i<10;i++){
+            b.positions.push(0,.031,0,...ring(i),...ring(i+1));
+            b.normals.push(0,1,0,0,1,0,0,1,0);
+            b.colors.push(dark.r,dark.g,dark.b,light.r,light.g,light.b,light.r,light.g,light.b);
+        }
+        b.ranges.push({first,count:10,id:b.owner});
+    };
+    return {box,oval,beam,drum,leaf,shade,finish:()=>b.geometry()};
 }
