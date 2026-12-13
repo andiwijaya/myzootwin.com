@@ -47,12 +47,12 @@ export function landCell(s:RuntimeState,p:Point){
 
 export type Survey={parcel:number;price:number;command:number;operation:number};
 export function landEnabled(s:RuntimeState){
-    return !!s.park&&s.missions.rewards.some(r=>r.missionId==='Q01');
+    return !!s.park&&s.park.slot!=='explorer'&&(s.park.slot==='sandbox'||s.missions.rewards.some(r=>r.missionId==='Q01'));
 }
 export function describeLand(s:RuntimeState){
     const park=s.park;
     return {
-        open:landEnabled(s),owned:park?[...park.parcels]:[0],
+        open:landEnabled(s),free:park?.slot==='sandbox',owned:park?[...park.parcels]:[0],
         width:s.world.width,height:s.world.height,
         balance:s.currency,reserve:landReserve(s),operation:park?.nextOperation??0,
         command:s.economy.nextCommand,

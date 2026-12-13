@@ -230,7 +230,7 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
             label('Biaya ','Costs ')+(t.starts*UPKEEP+t.repairs*REPAIRS)+' ZC · '+UPKEEP+label(' ZC per putaran · Servis ',' ZC per circuit · Service ')+t.wear+'/'+INSPECTION);
         write(overhaul,label('Servis','Service')+' · '+REPAIRS+' ZC');
         write(emergency,label('Henti darurat','Emergency stop'));
-        write(remove,label('Bongkar','Remove')+' · +'+line.cost+' ZC');
+        write(remove,label('Bongkar','Remove')+' · +'+(h.view().free?0:line.cost)+' ZC');
         for(const b of [paint,theme,rename])b.disabled=blocked;
         overhaul.disabled=blocked||moving||!t.wear&&!t.fault;
         emergency.disabled=blocked||t.run!=='open';remove.disabled=blocked||moving;

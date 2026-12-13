@@ -1,3 +1,4 @@
+import {paintRound} from './park-modes.ts';
 import {STEP,TOP,type CareerView} from '../game/park/progress.ts';
 import {collections} from '../game/park/collections.ts';
 
@@ -73,13 +74,15 @@ export function mountCareer(root:HTMLElement){
     pane?.append(card);
     return {
         update(v:CareerView,lang:Language){
+            paintRound(root,v.mode,lang);
+            if(v.mode.slot==='sandbox'||v.mode.slot==='explorer')return;
             const tick=[lang,v.level,v.xp,v.visits,v.positive,v.current,...v.achievements.map(a=>a.length)].join('/');
             if(tick===key)return;
             key=tick;
             if(v.level>1&&pane&&card!==pane.firstElementChild)pane.prepend(card);
             const text=careerText(v,lang),id=lang==='id';
             card.dataset.career=String(v.level);
-            label.textContent=text.heading;next.textContent=text.next||text.task;
+            label.textContent=v.mode.round?text.heading.replace(id?'Karier':'Career',id?'Tantangan':'Challenge'):text.heading;next.textContent=text.next||text.task;
             meter.max=(TOP-1)*STEP;meter.value=Math.min(v.xp,meter.max);
             meter.setAttribute('aria-label',id?'XP karier':'Career XP');
             task.textContent=text.task;task.hidden=!text.next;

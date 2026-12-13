@@ -106,6 +106,7 @@ export function mountHudLayout(root: HTMLElement, storage?: Pick<Storage, 'getIt
             el.textContent = text;
     };
     function select(tab: HudTab, focus = false, manual = false) {
+        if(root.dataset.parkMode==='explorer')tab='care';
         selected = tab;
         for (const name of HUD_TABS) {
             const button = root.querySelector<HTMLButtonElement>(`[data-hud-tab="${name}"]`), pane = root.querySelector<HTMLElement>(`[data-hud-pane="${name}"]`);

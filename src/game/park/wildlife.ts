@@ -66,6 +66,10 @@ export function stepWildlife(s:RuntimeState){
             const v=row[k];
             if(t%span!==moment(row.kind,k)||!v.remaining)continue;
             v.remaining--;v.used++;v.last=t;
+            if(s.park?.slot==='explorer'){
+                // The park team takes care of this trail. One replenishment per serving.
+                v.remaining++;v.aid++;
+            }
         }
     }
 }
@@ -132,6 +136,8 @@ export function validWildlife(s:ZooSaveV5,p:ParkState){
             row.lot!==(built.find(l=>l.kind===row.kind)?.id??0)||
             (row.contact>=0&&animals[row.kind].zone!=='petting')||
             !resources.every(k=>validSupply(row,k)))return false;
+        if(p.slot==='explorer'&&(row.arrived!==0||row.ticks!==s.tick||row.toy!==-1||row.contact!==-1||
+            !resources.every(k=>row[k].aid===row[k].used&&row[k].remaining===CAPACITY)))return false;
         seen.add(row.kind);joined=row.arrived;
     }
     return built.every(l=>isWild(l.kind)&&seen.has(l.kind));

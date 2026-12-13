@@ -46,7 +46,7 @@ export function syncMarket(s:RuntimeState,restore:Lot[],moved?:Lot){
                 misses:{closed:0,satisfied:0,unsuitable:0,wallet:0,cost:0,stock:0,full:0,far:0,cancel:0}};
             market.chains.push(row);
         }
-        if(moved?.id===lot.id)row.moves++;
+        if(moved?.id===lot.id&&p.slot!=='sandbox')row.moves++;
     }
 }
 export function purchase(s:RuntimeState,row:Counter,units:number,manual:boolean){
@@ -126,7 +126,7 @@ export function checkout(s:RuntimeState,v:ParkGuest,l:Branch):Rejection|null{
     if(reason)return reason;
     const serial=m.serial+1;
     if(!safe(serial,1)||!safe(s.currency+o.price))return 'cost';
-    if(!safe(p.accounts!.serial+(!row.stock?2:1),1)||!safe(funds(p).sales+o.price))return 'cost';
+    if(!safe((p.accounts?.serial??0)+(!row.stock?2:1),1)||!safe(funds(p).sales+o.price))return 'cost';
     if(!row.stock&&!purchase(s,row,1,false))return 'cost';
     if(!transfer(s,'sales',o.price,serial,false,v.serial))return 'cost';
     row.stock--;
@@ -189,7 +189,7 @@ export function validOrder(s:ZooSaveV5,p:ParkState,v:ParkGuest){
 export function validMarket(s:ZooSaveV5,p:ParkState){
     const m=p.market,book=funds(p),sites=p.layout?.lots.filter(isBranch)??[];
     if(!m)return !Object.hasOwn(p,'market')&&!sites.length&&!book.sales&&!book.inventory&&!book.moving;
-    if(!p.accounts||!p.layout||p.flow&&!Array.isArray(p.flow.guests))return false;
+    if(!p.accounts&&p.slot!=='sandbox'||!p.layout||p.flow&&!Array.isArray(p.flow.guests))return false;
     if(!shape(m,'chains,claimed,first,receipts,serial')||!safe(m.serial,0,p.flow?.entered??0)||typeof m.claimed!=='boolean'||
         !Array.isArray(m.chains)||!m.chains.length||m.chains.length>shops.length||
         !Array.isArray(m.first)||m.first.length>3||!Array.isArray(m.receipts)||m.receipts.length!==Math.min(160,m.serial))return false;

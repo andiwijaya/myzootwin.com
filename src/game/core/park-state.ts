@@ -54,8 +54,10 @@ export interface ParkState {
     nextOperation: number;
 }
 
+export const providedGrounds=(slot:ParkSlot)=>slot==='sandbox'||slot==='explorer';
 export function initialPark(slot: ParkSlot): ParkState {
-    return { slot, parcels: [0], nextOperation: 1 };
+    const parcels=providedGrounds(slot)?Array.from({length:PARCEL.rows*PARCEL.columns},(_,i)=>i):[0];
+    return { slot, parcels, nextOperation: 1 };
 }
 
 export function isParkSlot(value: unknown): value is ParkSlot {
@@ -120,5 +122,7 @@ export function validPark(value: unknown): value is ParkState {
         && isParkSlot(p.slot) && connectedParcels(p.parcels)
         && typeof p.nextOperation === 'number' && Number.isSafeInteger(p.nextOperation)
         && p.nextOperation >= 1 && p.nextOperation < Number.MAX_SAFE_INTEGER
-        && (p.parcels.length===1?!Object.hasOwn(p,'deeds'):validDeeds(p.parcels,p.deeds,p.nextOperation));
+        && (providedGrounds(p.slot)?
+            !Object.hasOwn(p,'deeds')&&p.parcels.length===PARCEL.rows*PARCEL.columns&&p.parcels.every((n,i)=>n===i):
+            p.parcels.length===1?!Object.hasOwn(p,'deeds'):validDeeds(p.parcels,p.deeds,p.nextOperation));
 }

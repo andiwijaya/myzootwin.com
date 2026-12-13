@@ -1,3 +1,5 @@
+import {modeView} from './modes.ts';
+import {providedGrounds} from '../core/park-state.ts';
 import type {RuntimeState} from '../core/state.ts';
 
 /** Proofs survive compaction, building moves and closed attractions. Old
@@ -21,14 +23,15 @@ function basePoints(s:RuntimeState){
     return score+Math.max(0,f.scored+f.positive-60)+(s.zebraGrasslands?.missions.rewards.length??0)*STEP;
 }
 const levelFor=(xp:number)=>Math.min(TOP,1+Math.floor(xp/STEP));
-export const careerLevel=(s:RuntimeState)=>levelFor(basePoints(s));
+/** A mode's tool access does not confer career XP. */
+export const careerLevel=(s:RuntimeState)=>s.park&&providedGrounds(s.park.slot)?TOP:levelFor(basePoints(s));
 export function careerView(s:RuntimeState){
-    const xp=basePoints(s),level=levelFor(xp);
+    const xp=basePoints(s),level=careerLevel(s);
     const f=s.visitorFlow.feedback;
     const rows=[s.missions,s.elephantGrove?.missions,s.lionSavanna?.missions,s.giraffePlains?.missions,s.zebraGrasslands?.missions];
     const achievements=rows.map(row=>row?.rewards.map(r=>r.missionId)??[]);
     const current=rows.find(m=>!m||m.rewards.length<4)?.currentId;
-    return {level,xp,visits:f.scored,positive:f.positive,achievements,current:current??null,
+    return {level,xp,mode:modeView(s),visits:f.scored,positive:f.positive,achievements,current:current??null,
         remaining:level<TOP?level*STEP-xp:0,credit:Math.min(60,f.scored+f.positive)};
 }
 export type CareerView=ReturnType<typeof careerView>;

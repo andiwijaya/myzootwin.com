@@ -1,3 +1,4 @@
+import {startPark,fixedTrail} from '../park/explorer.ts';
 import {validWildlife} from '../park/wildlife.ts';
 import {validPassport} from '../park/contracts.ts';
 import {validJournal} from '../park/journal.ts';
@@ -49,13 +50,15 @@ export function validateSaveV6(value: unknown, slot: ParkSlot): Result {
     if (!core.ok) return core;
     if (!validDeedPayments(core.value,value.park)) return invalid('$.park.deeds');
     if (!validAccounts(core.value,value.park)) return invalid('$.park.accounts');
-    if (!validLayout(core.value,value.park)) return invalid('$.park.layout');
-    if (!validWildlife(core.value,value.park)) return invalid('$.park.wildlife');
-    if (!validMarket(core.value,value.park)) return invalid('$.park.market');
-    if (!validRoster(core.value,value.park)) return invalid('$.park.staff');
+    // Only after checking the unextended V5 payload can slot-aware validators use its mode.
+    const runtime={...core.value,park:value.park};
+    if (!validLayout(runtime,value.park)||!fixedTrail(value.park)) return invalid('$.park.layout');
+    if (!validWildlife(runtime,value.park)) return invalid('$.park.wildlife');
+    if (!validMarket(runtime,value.park)) return invalid('$.park.market');
+    if (!validRoster(runtime,value.park)) return invalid('$.park.staff');
     if (!validFlow(core.value,value.park)) return invalid('$.park.flow');
     if (!validRides(core.value,value.park)) return invalid('$.park.fair');
-    if (!validTrain(core.value,value.park)) return invalid('$.park.train');
+    if (!validTrain(runtime,value.park)) return invalid('$.park.train');
     if (!validFamily(core.value,value.park)) return invalid('$.park.family');
     if (!validBonds(core.value,value.park)) return invalid('$.park.bonds');
     if (!validJournal(core.value,value.park)) return invalid('$.park.journal');
@@ -122,7 +125,7 @@ export function parkCodec(slot: ParkSlot): CheckpointCodec<ZooSaveV5> {
         prepare(state: ZooSaveV1): ParkRuntime {
             const old = migrateToV5(state);
             if (!old.ok) throw new RangeError(old.path);
-            return {...old.value,park:initialPark(slot)};
+            return {...old.value,park:startPark(slot)};
         }
     };
 }

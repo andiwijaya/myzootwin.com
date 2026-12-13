@@ -113,7 +113,8 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
   let editor:EditorState={revision:0,undo:null};
   if(savedEditor&&Number.isSafeInteger(savedEditor.revision)&&savedEditor.revision>=0&&savedEditor.revision<Number.MAX_SAFE_INTEGER){editor=structuredClone(savedEditor);if(editor.undo&&!sameWorld(editor.undo.after,state.world)&&!elephantResourceUndoWorld(state.world,editor.undo))editor.undo=null;}
   const invalidateEdit=()=>{editor={revision:editor.revision+1,undo:null};};
-  const authorized=(expected?:number)=>Number.isSafeInteger(state.economy.nextCommand)&&state.economy.nextCommand<Number.MAX_SAFE_INTEGER&&(expected===state.economy.nextCommand||expected===undefined&&state.economy.checkpoint.entries===0);
+  const tour=(state as RuntimeState).park?.slot==='explorer';
+  const authorized=(expected?:number)=>!tour&&Number.isSafeInteger(state.economy.nextCommand)&&state.economy.nextCommand<Number.MAX_SAFE_INTEGER&&(expected===state.economy.nextCommand||expected===undefined&&state.economy.checkpoint.entries===0);
   const compactNow=()=>{if(state.ledger.length<MONEY_RULES.journalEntries)return;const next=structuredClone(state);compactFinance(next,editor.undo?.refundIds??[]);const checked=validateState(next);if(!checked.ok)throw new Error(`Invalid financial checkpoint at ${checked.path}`);state=checked.value;};
   compactNow();
   let previousZebras=structuredClone(zebras(state.animals));
@@ -329,13 +330,13 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
       }
       return true;
     },
-    starterQuote:(anchor?:Point)=>disposed?null:quoteStarter(state,editor.revision,anchor),
-    starterAlternative:(q:StarterQuote)=>disposed?null:alternativeStarter(state,editor.revision,q),
-    prepareStarter:(q:StarterQuote)=>disposed||clock.inspect().paused
+    starterQuote:(anchor?:Point)=>tour||disposed?null:quoteStarter(state,editor.revision,anchor),
+    starterAlternative:(q:StarterQuote)=>tour||disposed?null:alternativeStarter(state,editor.revision,q),
+    prepareStarter:(q:StarterQuote)=>tour||disposed||clock.inspect().paused
       ?{ok:false as const,reason:'stale' as const}
       :prepareStarter(state,editor.revision,q),
     acceptCommittedStarter(candidate:ZooSave,q:StarterQuote){
-      if(disposed||candidate.schemaVersion!==5||!validateState(candidate).ok)return false;
+      if(tour||disposed||candidate.schemaVersion!==5||!validateState(candidate).ok)return false;
       const plan=prepareStarter(state,editor.revision,q);
       if(!plan.ok)return false;
       const next=structuredClone(candidate);
@@ -429,7 +430,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
       if(!prepared.duplicate){const paid=structuredClone(state),reason=debit(paid,PRICES.path,'build',`buy-path-${cell.x}-${cell.z}-${state.ledger.length}`,`path-${cell.x}-${cell.z}`);if(reason)return {ok:false as const,reason:reason==='duplicate'?'command' as const:reason};paid.economy.nextCommand++;const connected=reconcilePathAccess(prepared.world);const next=validateState(reconcileJourneys({...paid,world:connected.world}));if(!next.ok)return {ok:false as const,reason:'command' as const};state=reconcileWelfare(next.value);topology=connected.topology;invalidateEdit();compactNow();publish(Object.freeze({type:'path-built',cell:{...cell},tick:state.tick,gameTimeMs:state.gameTimeMs}));}
       return {ok:true as const,duplicate:prepared.duplicate};
     },
-    visitors(open:boolean){if(disposed||clock.inspect().paused||typeof open!=='boolean'||state.visitorFlow.open===open||(open&&ticketLimit(state)!==null))return false;state.visitorFlow.open=open;state.visitorFlow.cooldownTicks=0;publish(Object.freeze({type:'visitor-entrance-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
+    visitors(open:boolean){if(tour||disposed||clock.inspect().paused||typeof open!=='boolean'||state.visitorFlow.open===open||(open&&ticketLimit(state)!==null))return false;state.visitorFlow.open=open;state.visitorFlow.cooldownTicks=0;publish(Object.freeze({type:'visitor-entrance-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;},
     visitorView:()=>countVisitors(state,arrivalsView(state)),
     visitorInspect:()=>({...(()=>{const v=state.visitors.find(v=>v.journey?.startedTick!==null&&v.journey?.startedTick!==undefined);return {attractionWelfare:attractionView(state).welfare??-1,attractionInterval:attractionView(state).intervalTicks,attractionReady:attractionView(state).ready?1:0,visitorWalkerSerial:v?.arrival?.serial??0,visitorWalkerX:v?.position.x??-1,visitorWalkerZ:v?.position.z??-1,visitorWalkerHeading:v?.journey?.heading??0,visitorWalkerRouteIndex:v?.routeIndex??-1,visitorEvaluated:state.visitorFlow.feedback.evaluated,visitorScored:state.visitorFlow.feedback.scored,visitorScoreSum:state.visitorFlow.feedback.scoreSum,visitorPositive:state.visitorFlow.feedback.positive,visitorNegative:state.visitorFlow.feedback.negative,visitorInterrupted:state.visitorFlow.feedback.interrupted,visitorObservationSamples:v?.experience?.samples??0,visitorObservationOccupied:v?.experience?.occupiedSamples??0,visitorObservationSum:v?.experience?.welfareHundredths??0,ticketAdmissions:ticketView(state).admissions,ticketRevenue:ticketView(state).revenue,ticketLedgerEntries:totals(state).counts.ticket,ticketPrice:TICKET_RULES.price,ticketWalkerPaid:v?.entry?.status==='paid'?1:0,ticketWalkerEntryTick:v?.entry?.tick??-1};})(),...Object.fromEntries([0,1,2].flatMap(i=>{const v=state.visitors.find(v=>v.arrival?.slot===i),a=v?.arrival,k=`visitor${i+1}`;return [[`${k}Serial`,a?.serial??0],[`${k}Age`,a?state.tick-a.spawnTick:0],[`${k}X`,v?.position.x??-1],[`${k}Z`,v?.position.z??-1]];}))}),
     visitorFocus:()=>{const visitor=visitView(state).actors[0];if(visitor)return visitor.at;const v=state.visitors.find(v=>v.journey?.startedTick!==null&&v.journey?.startedTick!==undefined)??state.visitors[0];return v?{...v.position}:null;},
@@ -471,7 +472,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
       return true;
     },
     birds(command:BirdCommand){
-      if(disposed||clock.inspect().paused)return false;
+      if(tour||disposed||clock.inspect().paused)return false;
       const next=structuredClone(state);
       const view=macawRuntimeView(next);if(command==='welcome'){if(!welcomeBirds(view))return false;}else if(command==='reserve'){if(!view.animals.some(a=>a.habitatId))return false;view.animals.forEach(reserveBird);}else return false;commitMacawRuntimeView(next,view);
       const checked=validateState(next);if(!checked.ok)return false;state=reconcileWelfare(checked.value);invalidateEdit();publish(Object.freeze({type:'birds-changed',tick:state.tick,gameTimeMs:state.gameTimeMs}));return true;

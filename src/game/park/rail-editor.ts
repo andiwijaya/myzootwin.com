@@ -112,6 +112,7 @@ function proposal(s:RuntimeState,d:RailDraft):Proposal{
 }
 function estimate(s:RuntimeState,d:RailDraft){
     const result=proposal(s,d);
+    if(!result.reason&&s.park?.slot==='sandbox'&&['roads','build','remove'].includes(d.rail))return {...result,price:0};
     if(!result.reason&&result.price>0&&s.currency-result.price<landReserve(s))return failure('funds',result.price);
     return result;
 }

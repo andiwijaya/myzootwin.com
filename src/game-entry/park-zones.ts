@@ -64,7 +64,7 @@ export function mountZones(before:HTMLElement,hooks:ParkUI,signal:AbortSignal,vi
     next.addEventListener('click',()=>browse(1),{signal});
     function refresh(language=lang){
         lang=language;
-        const level=hooks.career().level;
+        const {level,mode}=hooks.career(),tour=mode.slot==='explorer';
         panel.hidden=level<11;
         if(panel.hidden)return;
         const list=hooks.habitats(),active=list.filter(a=>a.lot);
@@ -73,7 +73,7 @@ export function mountZones(before:HTMLElement,hooks:ParkUI,signal:AbortSignal,vi
         const name=(k:Wild)=>animals[k].kind[i];
         const prompt=(id?'Zona satwa':'Wildlife zones')+' · '+active.length+' / '+wildlife.length;
         if(heading.textContent!==prompt)heading.textContent=prompt;
-        const alert=empty.length?(id?'Stok habis · ':'Empty · ')+empty.map(r=>name(r.kind)).join(', '):
+        const alert=tour?(id?'Pilih lalu lihat dekat':'Select and get closer'):empty.length?(id?'Stok habis · ':'Empty · ')+empty.map(r=>name(r.kind)).join(', '):
             active.length?(id?'Pantau pakan dan air':'Check food and water'):(id?'Pilih habitat untuk dibangun':'Choose a habitat to build');
         if(alerts.textContent!==alert)alerts.textContent=alert;
         if(!panel.open)return;
@@ -127,7 +127,9 @@ export function mountZones(before:HTMLElement,hooks:ParkUI,signal:AbortSignal,vi
         notice.dataset.outcome=result??'';
         guests.textContent=(id?'Pengamatan tamu ':'Guest viewings ')+a.visits+' · '+(id?'Keceriaan +':'Joy +')+a.benefit;
         instructions.className='resident-terms';
-        instructions.textContent=spec.zone==='petting'?(id?'Satwa menyapa saat bermain jika stok tersedia dan kesejahteraan minimal 80. Beri jeda tiga putaran.':
+        hand.hidden=guests.hidden=notice.hidden=tour;
+        instructions.textContent=tour?(id?'Pilih Lihat dekat, lalu gunakan kamera untuk mengisi album.':'Find a resident, then use the camera to fill your album.'):
+            spec.zone==='petting'?(id?'Satwa menyapa saat bermain jika stok tersedia dan kesejahteraan minimal 80. Beri jeda tiga putaran.':
             'Greet at playtime with food, water and welfare of at least 80. Wait three laps between greetings.'):
             ocean?(id?'Isi pakan dan rawat filter agar air tetap bersih. Filter berkurang setiap kali satwa melewati arus.':
                 'Top up food and service the filter to keep water clean. The filter wears with each pass through the current.'):

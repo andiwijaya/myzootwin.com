@@ -1,3 +1,4 @@
+import {providedGrounds} from '../core/park-state.ts';
 import {syncWildlife,wildLocked,wildLimits} from './wildlife.ts';
 import {collections,isReward} from './collections.ts';
 import {careerLevel} from './progress.ts';
@@ -51,15 +52,18 @@ function validUndo(park:ParkState,layout:Layout,p:Patch){
 const lockedReward=(s:RuntimeState,l:Lot)=>wildLocked(s,l)||isReward(l.kind)&&careerLevel(s)<collections[l.kind].level;
 export function validLayout(core:ZooSaveV5,park:ParkState){
     const layout=park.layout,account=funds(park);
-    if(!layout)return !Object.hasOwn(park,'layout')&&account.construction===0&&account.resale===0;
+    const free=providedGrounds(park.slot);
+    if(!layout)return !free&&!Object.hasOwn(park,'layout')&&account.construction===0&&account.resale===0;
     if(!shape(layout,'lots,next,undo')||!safe(layout.next,2)||!Array.isArray(layout.lots)||layout.lots.length>LOT_LIMIT||
-        !park.deeds?.length||!core.missions.rewards.some(r=>r.missionId==='Q01'))return false;
+        !free&&(!park.deeds?.length||!core.missions.rewards.some(r=>r.missionId==='Q01')))return false;
     let previous=0;
     for(const lot of layout.lots){
         if(!validLot(lot,layout.next)||lot.id<=previous||lockedReward(core,lot))return false;
         previous=lot.id;
     }
-    return account.construction-account.resale===price(layout.lots)+(railLine(park.train)?.cost??0)&&account.construction>0&&
+    const balanced=free?account.construction===0&&account.resale===0&&account.moving===0:
+        account.construction-account.resale===price(layout.lots)+(railLine(park.train)?.cost??0)&&account.construction>0;
+    return balanced&&
         (layout.undo===null||validUndo(park,layout,layout.undo)&&!layout.undo.restore.some(l=>lockedReward(core,l)))&&!invalidTerrain({...core,park},layout.lots);
 }
 export function validDraft(d:Draft){
@@ -85,7 +89,7 @@ type Change={layout:Layout;ghost:Lot[];price:number;moved?:Branch};
 type Failure={reason:Reason;ghost?:Lot[];price?:number};
 function change(s:RuntimeState,d:Draft):Change|Failure{
     if(!validDraft(d))return {reason:'invalid'};
-    if(!s.park?.deeds?.length||!landEnabled(s))return {reason:'locked'};
+    if(!s.park||s.park.parcels.length<2||!landEnabled(s))return {reason:'locked'};
     const layout=s.park.layout??blankLayout(),source=layout.lots.find(it=>it.id===d.source);
     let remove:number[]=[],restore:Lot[]=[],next=layout.next;
     if(d.tool==='undo'){
@@ -117,7 +121,7 @@ function change(s:RuntimeState,d:Draft):Change|Failure{
     const ghost=restore.length?restore:taken;
     const moved=d.tool==='move'&&source&&isBranch(source)&&!sameCell(d,source)?source:undefined;
     const fee=moved&&counter(s.park,moved.kind)?.moves?MOVE_FEE:0;
-    const amount=price(restore)-price(taken)+fee;
+    const amount=s.park.slot==='sandbox'?0:price(restore)-price(taken)+fee;
     const failure=(reason:Reason)=>({reason,ghost,price:amount});
     if(restore.some(l=>lockedReward(s,l)))return failure('locked');
     if(wildLimits(lots))return failure('oneHabitat');

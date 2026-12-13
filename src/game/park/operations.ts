@@ -21,6 +21,7 @@ export type ParkCommand=Quote|Operation|StaffCommand|RailOrder|RideCommand|Resid
 export function prepareCommand(s:RuntimeState,q:ParkCommand){
     const fail=(reason:Reason)=>({ok:false,reason} as const);
     if(!q||typeof q!=='object')return fail('invalid');
+    if(s.park?.slot==='explorer'&&!('subject'in q)&&!('resident'in q))return fail('locked');
     if('range'in q)return prepareProvision(s,q);
     if('contract'in q)return prepareChoice(s,q);
     if('subject'in q)return prepareStamp(s,q);

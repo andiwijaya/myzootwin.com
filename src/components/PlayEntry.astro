@@ -4,13 +4,14 @@ import '../game-entry/habitat-focus.css';
 import '../game-entry/farm-ui.css';
 import '../game-entry/park-panel.css';
 import '../game-entry/starter-dock.css';
+import '../game-entry/park-modes.css';
 import ZooUiIcon from './ZooUiIcon.astro';
 const copy=entryMessages.id;
 const destinations=[['zoo','zoo','Zoo'],['macaw-aviary','macaw','Makaw'],['elephant-grove','elephant','Gajah'],['lion-savanna','lion','Singa'],['giraffe-plains','giraffe','Jerapah'],['zebra-grasslands','zebra','Zebra']] as const;
 ---
 <section class="play-shell" data-play-entry data-preview-state="first-mission-preview" lang="id" aria-labelledby="play-title">
 <div class="hud-chrome" data-hud-chrome>
-<a class="zoo-play-brand" href="/" aria-label="MyZooTwin"><ZooUiIcon name="zoo"/><span>MyZooTwin</span></a>
+<div class="park-mode-brand"><a class="zoo-play-brand" href="/" aria-label="MyZooTwin"><ZooUiIcon name="zoo"/><span>MyZooTwin</span></a><button type="button" data-mode-open hidden aria-haspopup="dialog"><strong></strong><span aria-live="off" hidden></span></button></div>
 
 <section class="save-panel" data-save-panel aria-label="Local game progress"><details class="hud-save-details" data-hud-save-details><summary><span data-save-status role="status" aria-live="off">Checking local progress...</span><span data-hud-text="saveDetails">Save details</span></summary><small data-save-detail></small></details><p data-save-error role="alert" hidden></p><button type="button" data-save-retry hidden>Retry save</button><button type="button" data-save-reload hidden>Reload saved progress</button><button type="button" data-save-recovery-review hidden>Check save recovery</button><button type="button" data-save-recovery-download hidden>Download recovery copy</button><p data-save-recovery-note role="status" hidden></p><div data-save-resume hidden><p data-save-resume-note></p><button type="button" data-save-resume-button>Resume zoo</button></div></section>
 <section class="session-panel" data-session-panel hidden aria-label="Session controls"><button type="button" data-pause-toggle aria-pressed="false">Pause zoo</button><p data-pause-status role="status"></p></section><details class="hud-options" data-hud-options hidden><summary data-hud-text="options">Options</summary><div class="hud-options-body"><div class="guide-toolbar" data-guide-toolbar><span data-entry-text="guideToolbar">{copy.guideToolbar}</span><select data-guide-language data-entry-aria="language" aria-label={copy.language}><option value="en">English</option><option value="id">Bahasa Indonesia</option></select><button type="button" data-open-dialog="play-help" data-entry-text="help" disabled>{copy.help}</button><button type="button" data-open-dialog="play-settings" data-entry-text="settings" disabled>{copy.settings}</button><button type="button" data-onboarding-exit data-entry-text="guideExit">{copy.guideExit}</button><small data-entry-text="guideSession">{copy.guideSession}</small></div><div class="simulation-speed" data-speed-tools hidden><label><span data-speed-label></span> <select data-simulation-speed aria-describedby="speed-note"><option value="1">1×</option><option value="10">10×</option></select></label><span data-speed-status role="status" aria-live="polite"></span><p id="speed-note" data-speed-note></p></div><section data-hud-restart class="restart-panel" data-entry-aria="restartControls" aria-label="Restart sanctuary"><button type="button" data-reset-review hidden>Restart sanctuary</button><button type="button" data-reset-undo hidden>Restore pre-restart game</button><p data-reset-note role="status" hidden></p></section><button type="button" data-preview-close hidden>{copy.previewClose}</button><a data-hud-license class="software-notice" href="/licenses/third-party-notices.txt" data-entry-text="softwareNotice">{copy.softwareNotice}</a></div></details>
@@ -140,6 +141,7 @@ const destinations=[['zoo','zoo','Zoo'],['macaw-aviary','macaw','Makaw'],['eleph
     <button type="button" data-camera-command="drag-rotate" aria-pressed="true" data-zoo-copy="dragRotate">Putar</button>
   </fieldset>
   <div class="zoo-intents">
+    <button type="button" data-mode-action hidden></button>
     <button type="button" data-intent-care>Lanjut rawat</button>
     <button type="button" data-zoo-build><ZooUiIcon name="plus"/><span data-zoo-build-label>Bangun</span></button>
     <button type="button" data-intent-see>Lihat satwa</button>
@@ -276,6 +278,11 @@ const destinations=[['zoo','zoo','Zoo'],['macaw-aviary','macaw','Makaw'],['eleph
     <p id="edit-dialog-refund" data-edit-refund></p>
     <button type="button" class="dialog-close" data-edit-cancel>{copy.editCancel}</button>
     <button type="button" class="dialog-close" data-edit-confirm>{copy.editConfirm}</button>
+  </dialog>
+  <dialog data-park-modes aria-labelledby="park-mode-title">
+    <header><h2 id="park-mode-title" tabindex="-1">Pilih mode bermain</h2><button type="button" data-mode-close>Tutup</button></header>
+    <p></p><p data-mode-result hidden></p><button type="button" data-mode-replay hidden></button>
+    <section></section><p role="status"></p>
   </dialog>
   <dialog id="play-help" aria-labelledby="play-help-title">
     <h2 id="play-help-title" tabindex="-1" data-dialog-heading data-entry-text="helpTitle">{copy.helpTitle}</h2>

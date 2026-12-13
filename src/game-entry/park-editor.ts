@@ -88,7 +88,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         if(busy)return;
         opened=true;mode='place';suggestion='';kind='dirt';turn=0;anchor=null;source=undefined;status=null;
         const base=boundsOf(id);
-        target=id===1||id===0?{x:0,z:7}:{x:base.x+base.width/2,z:base.z+Math.floor(base.height/2)};
+        target=hooks.view().free&&id===1?{x:-14,z:8}:id===1||id===0?{x:0,z:7}:{x:base.x+base.width/2,z:base.z+Math.floor(base.height/2)};
         refresh(true);hooks.frame(target);editor.scrollIntoView({block:'nearest',behavior:'instant'});
     });
     const shortcut=button(body,'market',()=>{
@@ -249,7 +249,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         last=key;
         if(version!==view.operation){lots=hooks.lots();version=view.operation}
         body.hidden=true;editor.hidden=false;
-        done.textContent=c.close;link.textContent=c.link;link.hidden=!view.owned.includes(1)||lots.some(l=>l.x===-1&&l.z===7&&catalog[l.kind].family==='path');
+        done.textContent=c.close;link.textContent=c.link;link.hidden=view.free||!view.owned.includes(1)||lots.some(l=>l.x===-1&&l.z===7&&catalog[l.kind].family==='path');
         choice.setAttribute('aria-label',c.select);
         for(const family of ['garden','facility','path'] as const)categories.get(family)!.label=c[family];
         categories.get('rides')!.label=lang==='id'?'Taman hiburan':'Amusement park';
@@ -261,6 +261,10 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         }
         for(const option of choice.options){
             const k=option.value as Kind,spec=catalog[k];
+            if(view.free){
+                option.textContent=(isWild(k)?animals[k].kind[lang==='id'?0:1]:spec[lang])+' · 0 ZC';
+                continue;
+            }
             if(isWild(k)){
                 option.textContent='Lv '+regions[animals[k].zone].level+' · '+animals[k].kind[lang==='id'?0:1]+' · '+spec.price+' ZC';
                 continue;
@@ -296,7 +300,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
             const id=lang==='id',level=termsFor[shop.kind].level;
             const lock='Level '+level+(shop.kind==='fruit'?(id?' · Klaim Q03 setelah tamu melihat satwa.':' · Claim Q03 once guests have watched wildlife.'):'');
             traffic.textContent=!shop.permitted?lock:(id?'Di tepi jalur pulang · ':'Along a return path · ')+
-                (shop.move?(id?'Pindah ':'Move ')+shop.move+' ZC':id?'Satu pindah gratis':'One free move');
+                (view.free?(id?'Pindah gratis':'Free moves'):shop.move?(id?'Pindah ':'Move ')+shop.move+' ZC':id?'Satu pindah gratis':'One free move');
             where.textContent=suggestion;
             suggest.textContent=id?'Cari lokasi ramai':'Find a busy spot';
             suggest.hidden=!shop.permitted||mode!=='place';

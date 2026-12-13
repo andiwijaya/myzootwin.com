@@ -31,7 +31,7 @@ export function validTitle(name:unknown):name is string{
         /^[\p{L}\p{N}][\p{L}\p{N}\p{M} .’'\-]{0,20}$/u.test(name);
 }
 export function unlocked(s:RuntimeState){
-    return careerLevel(s)>=9&&s.world.habitats.some(h=>h.kind==='lion-savanna'&&
+    return s.park?.slot==='sandbox'||careerLevel(s)>=9&&s.world.habitats.some(h=>h.kind==='lion-savanna'&&
         s.animals.some(a=>a.habitatId===h.id));
 }
 export function fieldNotes(s:RuntimeState){
