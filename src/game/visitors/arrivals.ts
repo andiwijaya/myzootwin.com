@@ -6,12 +6,12 @@ import {ticketView,ticketLimit,type TicketView} from '../economy/tickets.ts';
 import {newExperience,finishFeedback,interruptedFeedback} from './satisfaction.ts';
 import type {VisitorFeedback,VisitorFeedbackSummary} from '../core/state.ts';
 import {MAX_TICK,type Point,type Visitor,type RuntimeState} from '../core/state.ts';
-import {stepJourneys,ownsCorridor} from './navigation.ts';
+import {stepJourneys,ownsCorridor,VISIT_RULES} from './navigation.ts';
 import {analyzePaths} from '../world/paths.ts';
 
 /** Bounded entrance queue and deterministic excursions; per-visit satisfaction and actual eligible gate admission. */
 export const ARRIVAL_RULES=Object.freeze({capacity:3,intervalTicks:30,lifetimeTicks:120,approachTicks:20,leaveAt:80,radius:.09});
-export interface ArrivalView {open:boolean;active:number;capacity:number;ready:boolean;total:number;reason:'closed'|'departing'|'path'|'habitat'|'limit'|'ready';ids:string[];habitatKinds?:Record<string,HabitatKind>;people:Array<{id:string;phase:Visitor['phase'];feedback:VisitorFeedback|null;entry:'pending'|'paid'|'free';ticketAmount:number|null;destination?:HabitatKind|null}>;queued:number;walking:number;viewing:number;returning:number;viewedTotal:number;feedback:VisitorFeedbackSummary;tickets:TicketView;attraction:AttractionView;}
+export interface ArrivalView {open:boolean;active:number;capacity:number;ready:boolean;total:number;reason:'closed'|'departing'|'path'|'habitat'|'limit'|'ready';ids:string[];habitatKinds?:Record<string,HabitatKind>;people:Array<{id:string;phase:Visitor['phase'];feedback:VisitorFeedback|null;entry:'pending'|'paid'|'free';ticketAmount:number|null;activity?:{id:string;en:string};destination?:HabitatKind|null}>;queued:number;walking:number;viewing:number;returning:number;viewedTotal:number;feedback:VisitorFeedbackSummary;tickets:TicketView;attraction:AttractionView;}
 export function entranceReady(s:RuntimeState):boolean {
  const w=s.world,g=w.gate,t=w.tiles.find(t=>t.cell.x===g.x&&t.cell.z===g.z);
  return Boolean(t?.path&&t.terrain==='land'&&t.occupantId===null&&analyzePaths(w).reachable.length>1);
@@ -22,10 +22,16 @@ export function arrivalPosition(gate:Point,slot:number,age:number):Point {
  return {x:gate.x+.19+slot*.31,z:gate.z+z};
 }
 export function arrivalAge(v:Visitor,tick:number):number{return v.arrival?tick-v.arrival.spawnTick:0;}
-export function stepArrivals(s:RuntimeState):Array<{visitorId:string;habitatId:string}> {
+/** An occupied doorway includes the approaching visitor's footprint, on
+ * either side. A distant visitor on the same row never occupies the door. */
+export function crossesDoor(gate:Point,p:Point){
+ const r=.5+VISIT_RULES.footprint;
+ return Math.abs(p.x-gate.x-.5)<r&&Math.abs(p.z-gate.z-.5)<r;
+}
+export function stepArrivals(s:RuntimeState,allow?:(s:RuntimeState,next:Point)=>boolean):Array<{visitorId:string;habitatId:string}> {
  const target=visitTargetForState(s);
  for(const v of s.visitors)if(v.phase==='arrival'&&v.arrival&&!v.experience?.feedback&&target&&s.visitorFlow.open&&arrivalAge(v,s.tick)>=20&&arrivalAge(v,s.tick)<80){v.phase='queued';v.position=arrivalPosition(s.world.gate,v.arrival.slot,20);v.journey={habitatId:null,heading:Math.PI,dwellTicks:0,queuedTicks:0,viewed:false,startedTick:null};}
- const viewed=stepJourneys(s);
+ const viewed=stepJourneys(s,allow);
  for(const v of s.visitors)if(v.phase==='arrival'&&v.arrival&&!v.experience?.feedback){if(!s.visitorFlow.open)interruptedFeedback(s,v,'closed');else if(arrivalAge(v,s.tick)>=ARRIVAL_RULES.leaveAt){if(target)interruptedFeedback(s,v,'time-limit');else finishFeedback(s,v,s.world.habitats.length?'unreachable':'no-habitat');}}
  s.visitors=s.visitors.filter(v=>v.phase!=='arrival'||arrivalAge(v,s.tick)<ARRIVAL_RULES.lifetimeTicks);
  for(const v of s.visitors)if(v.phase==='arrival'&&v.arrival)v.position=arrivalPosition(s.world.gate,v.arrival.slot,arrivalAge(v,s.tick));
@@ -35,7 +41,13 @@ export function stepArrivals(s:RuntimeState):Array<{visitorId:string;habitatId:s
  f.cooldownTicks=Math.min(f.cooldownTicks,attraction.intervalTicks);
  if(f.cooldownTicks>0)f.cooldownTicks--;
  if(f.cooldownTicks>0||s.visitors.length>=ARRIVAL_RULES.capacity)return viewed;
- if(target&&s.visitors.some(v=>ownsCorridor(v)&&v.position.z>s.world.gate.z-.16))return viewed;
+ // Legacy V1–V5 playback has one whole-route owner. Its admission times
+ // also determine when a zero-balance keeper can buy water. Preserve those
+ // saved timelines until migration. Every V6 slot uses the local door.
+ if(target&&s.visitors.some(v=>ownsCorridor(v)&&(s.park
+    ?crossesDoor(s.world.gate,v.position)
+    :v.position.z>s.world.gate.z-VISIT_RULES.footprint)))return viewed;
+ if(s.park?.flow?.guests.some(v=>v.next&&v.phase==='approach'&&v.at.x===s.world.gate.x&&v.at.z===s.world.gate.z))return viewed;
  const used=new Set(s.visitors.flatMap(v=>v.arrival&&!ownsCorridor(v)?[v.arrival.slot]:[]));
  const slots=target?(s.visitors.some(ownsCorridor)?[0,2]:[1,0,2]):[0,1,2];
  const slot=slots.find(i=>!used.has(i));if(slot===undefined)return viewed;

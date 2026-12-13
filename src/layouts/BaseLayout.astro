@@ -1,4 +1,5 @@
 ---
+import parkCover from '../assets/tour/skyline.jpg';
 import {pagePrivacy} from '../site-policy';
 import SitePrivacy from '../components/SitePrivacy.astro';
 import { canonicalPath, isIndexablePath, siteUrl } from '../seo.mjs';
@@ -32,8 +33,8 @@ const localizedPaths = gameGuide ? {id:'/tutorial/',en:'/en/tutorial/'} : {id:'/
 const alternateLocale = locale === 'id' ? 'en' : 'id';
 const hasAlternates = gameHome || gameGuide;
 const socialImage = Astro.props.socialImage ?? (indexable ? {
-  src: '/images/home/v5-zoo-social.jpg', width: 1200, height: 630,
-  alt: locale === 'id' ? 'Lima habitat di peta zoo 3D MyZooTwin.' : 'Five habitats on the MyZooTwin 3D zoo map.',
+  src: parkCover.src, width: 1200, height: 630,
+  alt: locale === 'id' ? 'Kebun MyZooTwin dengan habitat, taman bermain, gerai dan jalur kereta.' : 'The MyZooTwin park with animal habitats, a fairground, shops and a railway.',
 } : undefined);
 const articlesLabel = locale === 'id' ? 'Artikel' : 'Articles (ID)';
 const ui = locale === 'id' ? {skip:'Langsung ke konten utama',home:'Beranda',play:'Main Sekarang',nav:'Navigasi utama',brand:'Beranda MyZooTwin',tagline:'Bangun zoo yang hidup. Rawat para penghuninya.',footer:'Dibuat untuk rasa ingin tahu.',privacy:'Pilihan privasi'} : {skip:'Skip to main content',home:'Home',play:'Play Now',nav:'Main navigation',brand:'MyZooTwin home',tagline:'Build a living zoo. Care for its animals.',footer:'Made for curious minds.',privacy:'Privacy choices'};

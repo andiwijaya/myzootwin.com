@@ -1,0 +1,36 @@
+[data-play-entry] .park-mode-brand{display:flex;align-items:center;gap:.7rem;grid-column:1;grid-row:1;min-width:0}
+[data-play-entry] button[data-mode-open]{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:5px 11px;min-height:44px;max-width:100%;cursor:pointer;background:#ecf4df;color:#1d573e;border:1px solid #96b492;border-radius:14px;font:700 13px/1.16 'DM Sans',sans-serif;font-variant-numeric:tabular-nums}
+[data-play-entry] button[data-mode-open]::after{content:"";border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);width:6px;height:6px;margin:-3px 1px 0 4px}
+[data-play-entry] [data-mode-open] span{color:#823b12}
+[data-play-entry] [data-mode-open] [data-finish=won]{color:#13542f}
+[data-play-entry] dialog[data-park-modes]{width:min(570px,94vw);max-width:94vw;max-height:88dvh;overscroll-behavior:contain;align-self:center;background:#fbfaf0;color:#143f31;padding:clamp(14px,3vw,25px);border:1px solid #c7cfad;border-radius:24px;box-shadow:0 16px 88px #102c1fb3;box-sizing:border-box}
+[data-play-entry] [data-park-modes]::backdrop{background:#102f2aba}
+[data-play-entry] [data-park-modes] header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+[data-play-entry] [data-park-modes] header button[data-mode-close]{flex:none;white-space:nowrap}
+[data-play-entry] [data-park-modes] header h2{min-width:0;font:700 clamp(21px,3vw,27px)/1.15 'DM Sans',sans-serif;margin:0}
+[data-play-entry] [data-park-modes] p{font:500 14px/1.5 'DM Sans',sans-serif;margin:10px 0}
+[data-play-entry] [data-park-modes] section{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+[data-play-entry] [data-park-modes] button{background:white;min-height:44px;padding:11px 14px;text-align:left;color:#144735;border:1px solid #b6c3a6;border-radius:14px;font:500 14px/1.4 'DM Sans',sans-serif;cursor:pointer;white-space:normal}
+[data-play-entry] [data-park-modes] [data-mode-choice]{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem}
+[data-play-entry] [data-park-modes] strong{font-size:16px}
+[data-play-entry] [data-park-modes] button[aria-current=true],[data-play-entry] [data-park-modes] button:hover,[data-play-entry] [data-mode-open]:hover{background:#e5f2ce;border-color:#428263}
+[data-play-entry] [data-park-modes] [data-mode-close],[data-play-entry] [data-park-modes] [data-mode-replay]{background:#18543f;color:white;font-weight:700}
+[data-play-entry] [data-park-modes] [role=status]{position:sticky;bottom:0;background:#fff4d5;color:#7d2c18;padding:.7rem}
+[data-play-entry] [data-park-modes] [role=status]:empty{display:none}
+[data-play-entry] [data-park-modes] [data-mode-result]{font-weight:700}
+[data-play-entry] :is([data-park-modes] button,[data-mode-open],[data-mode-action]):focus-visible{outline:3px solid #c05b18;outline-offset:2px}
+[data-play-entry] :is([data-mode-open],[data-mode-action],[data-park-modes] button,[data-mode-open] span,[data-mode-result])[hidden]{display:none!important}
+section.play-shell[data-play-entry][data-hud-active=true][data-park-mode] .zoo-intents button[data-mode-action]{grid-column:1/-1;background:#18543f;color:white;font-weight:700;min-height:44px}
+[data-park-mode=sandbox] [data-priority-dock],[data-park-mode=sandbox] [data-career]{display:none!important}
+[data-park-mode=explorer] :is([data-zoo-navigation],[data-intent-care],[data-zoo-build],[data-intent-see],[data-starter-dock],[data-priority-dock],[data-hud-tabs],[data-families],[data-career],[data-zoo-navigation-note]),
+[data-park-mode=explorer] [data-hud-pane="care"]>:not([data-journal],[data-zones],[data-residents],[data-moment],[data-night-guide]),
+[data-park-mode=explorer] [data-zones] [hidden]{display:none!important}
+[data-play-entry][data-park-mode=explorer] .zoo-intents{grid-template-columns:1fr}
+@media(max-width:1020px){
+    [data-play-entry] .park-mode-brand{gap:.45rem}
+    [data-play-entry] .park-mode-brand .zoo-play-brand span{display:none}
+    [data-play-entry] .park-mode-brand .zoo-play-brand svg{display:block;width:24px;height:24px}
+    [data-play-entry] button[data-mode-open]{padding:4px 8px;flex-direction:column;gap:2px;font-size:12px}
+    [data-play-entry] button[data-mode-open]::after{display:none}
+}
+@media(max-width:520px){[data-play-entry] [data-park-modes] section{grid-template-columns:1fr}}

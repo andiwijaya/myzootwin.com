@@ -7,6 +7,23 @@ import type {CareCause} from '../game/animals/welfare.ts';
 import {entryMessages,type EntryLocale,type EntryMessage} from './locale.ts';
 const causes:Record<CareCause,EntryMessage>={habitat:'careCauseHabitat','food-missing':'careCauseFoodMissing','food-unreachable':'careCauseFoodUnreachable','food-empty':'careCauseFoodEmpty',hungry:'careCauseHungry','water-missing':'careCauseWaterMissing','water-unreachable':'careCauseWaterUnreachable','water-empty':'careCauseWaterEmpty',thirsty:'careCauseThirsty','perch-missing':'careCausePerchMissing','perch-unreachable':'careCausePerchUnreachable',tired:'careCauseTired',bored:'careCauseBored'};
 const set=(el:Element|null,value:string)=>{if(el&&el.textContent!==value)el.textContent=value;};
+/** The native toggle event can arrive after a focused input has already
+ * received text. Read saved names when the open attribute changes instead. */
+export function watchBirdNames(editor:HTMLDetailsElement,fields:HTMLInputElement[],result:HTMLElement|null,
+    current:()=>BirdsView['birds'],signal:AbortSignal){
+  if(signal.aborted)return;
+  const restore=()=>{
+    if(signal.aborted||!editor.open)return;
+    const birds=current();
+    fields.forEach((field,i)=>{field.value=birds[i]?.nickname??'';});
+    set(result,'');
+  };
+  const observer=new MutationObserver(restore);
+  observer.observe(editor,{attributes:true,attributeFilter:['open']});
+  signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+  restore();
+}
+
 /** Stable keyed DOM, no timers or global listeners. Tick scores never replace a focused button. */
 export function mountAnimalInfo(root:HTMLElement,signal:AbortSignal){
  watchHudVisibility(root,signal,draw);
@@ -14,7 +31,7 @@ export function mountAnimalInfo(root:HTMLElement,signal:AbortSignal){
  if(list){list.setAttribute('data-zoo-animal-list','');root.querySelector('h3')?.after(list);if(panel)list.after(panel);}list?.replaceChildren();if(panel){panel.hidden=true;panel.removeAttribute('data-animal-id');}set(announcement,'');const oldAlerts=root.querySelector('[data-care-alerts]');oldAlerts?.replaceChildren();oldAlerts?.removeAttribute('data-signature');oldAlerts?.removeAttribute('lang');
  let view:BirdsView={habitat:false,placed:0,birds:[],tick:0},locale:EntryLocale='en',active=false,selected:string|null=null,lastSignature='',lastAnnouncedTick=-100;
  const nodes=new Map<string,{row:HTMLLIElement;summary:HTMLHeadingElement;status:HTMLParagraphElement;consumption:HTMLParagraphElement;button:HTMLButtonElement}>();
- const name=(b:BirdInfo)=>entryMessages[locale].birdName.replace('{n}',formatNumber(b.ordinal,locale));
+ const name=(b:BirdInfo)=>b.nickname??entryMessages[locale].birdName.replace('{n}',formatNumber(b.ordinal,locale));
  function draw(){if(!isHudToolVisible(root))return;const c=entryMessages[locale];
   for(const [id,n]of nodes)if(!view.placed||!view.birds.some(b=>b.id===id)){n.row.remove();nodes.delete(id);}
   if(!view.placed){selected=null;lastSignature='';set(announcement,'');}

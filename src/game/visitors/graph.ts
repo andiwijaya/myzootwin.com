@@ -7,21 +7,43 @@ const blockers=habitatBlockerKeys();
 const same=(a:Point,b:Point)=>a.x===b.x&&a.z===b.z;
 export const visitorCell=(v:Visitor):Point=>({x:Math.floor(v.position.x),z:Math.floor(v.position.z)});
 export function visitorPaths(w:RuntimeWorld):Map<string,Point>{return new Map(w.tiles.filter(t=>t.path&&t.terrain==='land'&&t.occupantId===null&&(same(t.cell,w.gate)||!blockers.has(cellKey(t.cell)))).map(t=>[cellKey(t.cell),t.cell]));}
+const offsets=[{x:0,z:-1},{x:-1,z:0},{x:1,z:0},{x:0,z:1}] as const;
+// Flood the actual walkable graph once for all overlooks. This tree is local to
+// one query, so no occupancy edit, migration or reroute can reuse stale paths.
+function approachTree(w:RuntimeWorld,from:Point,stop?:Point){
+ const paths=visitorPaths(w),start=cellKey(from),end=stop?cellKey(stop):null;
+ const parents=new Map<string,string|null>();
+ if(paths.has(start)&&(!end||paths.has(end))){
+  const queue=[from];
+  parents.set(start,null);
+  for(let i=0;i<queue.length&&(!end||!parents.has(end));i++){
+   const c=queue[i]!,previous=cellKey(c);
+   for(const d of offsets){
+    const n={x:c.x+d.x,z:c.z+d.z},k=cellKey(n);
+    if(!paths.has(k)||parents.has(k))continue;
+    // Gate columns occupy east/west approaches.
+    if((same(c,w.gate)||same(n,w.gate))&&n.x!==c.x)continue;
+    parents.set(k,previous);queue.push(n);
+   }
+  }
+ }
+ return (to:Point)=>{
+  const target=cellKey(to),result:Point[]=[];
+  if(!parents.has(target))return result;
+  for(let k:string|null=target;k!==null;k=parents.get(k)??null)result.push({...paths.get(k)!});
+  return result.reverse();
+ };
+}
 export function visitorRoute(w:RuntimeWorld,from:Point,to:Point):Point[]{
- const paths=visitorPaths(w),start=cellKey(from),end=cellKey(to);if(!paths.has(start)||!paths.has(end))return [];
- const queue=[from],parents=new Map<string,string|null>([[start,null]]);
- for(let i=0;i<queue.length&&!parents.has(end);i++){const c=queue[i];for(const n of [{x:c.x,z:c.z-1},{x:c.x-1,z:c.z},{x:c.x+1,z:c.z},{x:c.x,z:c.z+1}]){const k=cellKey(n);if(!paths.has(k)||parents.has(k))continue;
- // Gate columns occupy east/west approaches; use the actual open north/south lane.
- if((same(c,w.gate)||same(n,w.gate))&&n.x!==c.x)continue;
- parents.set(k,cellKey(c));queue.push(n);}}
- if(!parents.has(end))return [];const result:Point[]=[];let k:string|null=end;while(k!==null){result.unshift({...paths.get(k)!});k=parents.get(k)??null;}return result;
+ return approachTree(w,from,to)(to);
 }
 export interface VisitTarget {habitatId:string;cell:Point;route:Point[];}
 /** Nearest real outside-path approach per habitat, preserving the legacy route/tie order. */
 export function visitTargets(w:RuntimeWorld):VisitTarget[]{
- const candidates:VisitTarget[]=[],paths=visitorPaths(w);
+ if(!w.habitats.length)return [];
+ const candidates:VisitTarget[]=[],routeFromGate=approachTree(w,w.gate);
  for(const h of w.habitats)for(const c of h.cells)for(const n of [{x:c.x,z:c.z-1},{x:c.x-1,z:c.z},{x:c.x+1,z:c.z},{x:c.x,z:c.z+1}]){
-  if(!paths.has(cellKey(n)))continue;const route=visitorRoute(w,w.gate,n);if(route.length>1)candidates.push({habitatId:h.id,cell:n,route});
+  const route=routeFromGate(n);if(route.length>1)candidates.push({habitatId:h.id,cell:n,route});
  }
  candidates.sort((a,b)=>a.route.length-b.route.length||a.cell.z-b.cell.z||a.cell.x-b.cell.x||a.habitatId.localeCompare(b.habitatId));const seen=new Set<string>();return candidates.filter(target=>{if(seen.has(target.habitatId))return false;seen.add(target.habitatId);return true;});
 }

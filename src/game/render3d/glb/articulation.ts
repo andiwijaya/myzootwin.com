@@ -22,6 +22,8 @@ export function applyAnimalPose(species: AnimalSpecies, mesh: SkinnedMesh, bones
         b.scale.set(1, 1, 1);
     }
     const rawDrop = n(p, 'bodyDrop'), drop = species === 'lion' && rawDrop <= -.16 ? -.245 : rawDrop;
+    const eyes=bones.get('eyeline');
+    if(eyes)eyes.scale.y=1-.94*cap(n(p,'blink'),0,1);
     if (species === 'macaw') {
         bone('motion').position.y = n(p, 'lift');
         bone('body').position.y = .16 + n(p, 'bob');
@@ -45,7 +47,7 @@ export function applyAnimalPose(species: AnimalSpecies, mesh: SkinnedMesh, bones
     }
     else if (species === 'zebra') {
         bone('body').position.y = .94 + drop;
-        let neck = n(p, 'neckPitch'), head = n(p, 'headPitch'), yaw = 0;
+        let neck = n(p, 'neckPitch'), head = n(p, 'headPitch'), yaw = n(p,'headYaw');
         if (p.mouth) {
             const l1 = Math.hypot(.45, .31), l2 = Math.hypot(-.145, .395), dy = p.mouth.y - (.94 + drop), dz = Math.hypot(p.mouth.x ?? 0, p.mouth.z - .15), d = cap(Math.hypot(dy, dz), Math.abs(l1 - l2) + 1e-6, l1 + l2 - 1e-6), bend = Math.acos(cap((d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1)), first = Math.atan2(dz, dy) - Math.atan2(l2 * Math.sin(bend), l1 + l2 * Math.cos(bend));
             neck = first - Math.atan2(.31, .45);
@@ -83,13 +85,19 @@ export function applyAnimalPose(species: AnimalSpecies, mesh: SkinnedMesh, bones
     }
     else if (species === 'lion') {
         bone('body').position.y = .4 + drop;
+        bone('body').position.z = n(p,'weightShift');
+        bone('body').rotation.z = n(p,'weightRoll');
+        for (const name of ['earLeft','earRight']){
+            const ear=bones.get(name);
+            if(ear)ear.rotation.set(-Math.abs(n(p,name))*.35,n(p,name),-.48*n(p,name));
+        }
         bone('body').scale.set(1 + n(p, 'bodyBreath'), 1 + n(p, 'bodyBreath'), 1);
         bone('head').position.y = .19 + n(p, 'headDrop');
         bone('head').rotation.set(n(p, 'headPitch'), n(p, 'headYaw'), 0);
         bone('jaw').rotation.x = n(p, 'jaw');
         bone('tail').rotation.y = n(p, 'tail');
         for (const name of names)
-            bone(name).position.y = .38 + drop;
+            bone(name).position.y = .38 + Math.min(0,drop);
     }
     else {
         const d = cap(drop, -.04, .04);
@@ -143,7 +151,15 @@ export function stabilizeFeet(species: Exclude<AnimalSpecies, 'macaw'>, mesh: Sk
             bones.get(name)!.position.y -= settle;
     }
     for (let i = 0; i < 4; i++) {
-        const name=names[i]!,hip=bones.get(name)!,knee=bones.get(name+'Knee')!,foot=bones.get(name+spec.suffix)!,target=(gait.targets?.[i]??sampled[i]!.point).clone(),a=knee.position.clone(),b=foot.position.clone(),l1=a.length(),l2=b.length(),delta=target.sub(hip.position),length=cap(delta.length(),Math.abs(l1-l2)+1e-5,l1+l2-1e-5),dir=delta.normalize(),along=(l1*l1-l2*l2+length*length)/(2*length),height=Math.sqrt(Math.max(0,l1*l1-along*along)),perp=new Vector3().crossVectors(dir,new Vector3(1,0,0)).normalize(),joint=dir.clone().multiplyScalar(along).addScaledVector(perp,height);
+        const name=names[i]!,hip=bones.get(name)!,knee=bones.get(name+'Knee')!,foot=bones.get(name+spec.suffix)!,target=(gait.targets?.[i]??sampled[i]!.point).clone(),a=knee.position.clone(),b=foot.position.clone(),l1=a.length(),l2=b.length();
+        if(species==='lion'&&gait.groundHeight&&gait.targets){
+            // At the crest the front pads stand on the level shelf while the
+            // rear pads still meet the slope. Flex the shoulder independently.
+            const spanSq=(target.x-hip.position.x)**2+(target.z-hip.position.z)**2;
+            const reach=Math.sqrt(Math.max(0,(l1+l2-.0002)**2-spanSq));
+            hip.position.y-=cap(hip.position.y-target.y-reach,0,.095);
+        }
+        const delta=target.sub(hip.position),length=cap(delta.length(),Math.abs(l1-l2)+1e-5,l1+l2-1e-5),dir=delta.normalize(),along=(l1*l1-l2*l2+length*length)/(2*length),height=Math.sqrt(Math.max(0,l1*l1-along*along)),perp=new Vector3().crossVectors(dir,new Vector3(1,0,0)).normalize(),joint=dir.clone().multiplyScalar(along).addScaledVector(perp,height);
         hip.quaternion.setFromUnitVectors(a.clone().normalize(), joint.clone().normalize());
         const distal = dir.clone().multiplyScalar(length).sub(joint).applyQuaternion(hip.quaternion.clone().invert()).normalize();
         knee.quaternion.setFromUnitVectors(b.clone().normalize(), distal);

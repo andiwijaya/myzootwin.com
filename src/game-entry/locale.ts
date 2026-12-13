@@ -22,7 +22,7 @@ export const english = {
   visitorsHabitat:"Entrance open. No reachable habitat: connect the path to its fence. Active visitors: {n}/{cap}. Admission receipts and coins are shown above.",
   visitorsProgress:"Waiting {q} · walking {w} · watching {v} · returning {r}. Completed views: {done}.",
   visitorsTitle:"Sanctuary visitors",
-  visitorsHint:"Connect a real path from the entrance to the habitat fence. One visitor at a time walks to a viewing spot, watches, then returns; two can wait in the entrance bays. Closing the entrance brings everyone home. Eligible admissions pay once at the gate; waiting does not pay.",
+  visitorsHint:"Connect the entrance to a habitat fence. Visitors can explore together and stop at facilities. Admission is charged once at the gate. Close it to send everyone home.",
   visitorsOpen:"Open entrance",visitorsClose:"Close entrance",visitorsFocus:"View entrance",
   visitorsClosed:"Entrance closed. Active visitors: {n}/{cap}.",visitorsDeparting:"Entrance closing; remaining visitors return safely: {n}/{cap}.",
   visitorsPath:"Arrivals paused: build a connected path beside the entrance. Active visitors: {n}/{cap}.",visitorsReady:"Entrance open. Active visitors: {n}/{cap}. Arrivals welcomed: {total}. Admission receipts and coins are shown above.",
@@ -201,7 +201,7 @@ export const english = {
   editCommand: 'This edit cannot be completed. No change was made.',
 
   pageTitle: 'Play MyZooTwin — 3D Zoo Simulation',
-  description: 'Play MyZooTwin in your browser without an account. Build your first habitat, care for animals, welcome visitors, and continue on this device.',
+  description: 'Play MyZooTwin in your browser without an account. Care for macaws, run shops and rides, and unlock Night Safari. Progress stays in this browser.',
   status: 'Development preview',
   sanctuary: 'Tropical Creek Sanctuary',
   title: 'A little world to care for.',
@@ -275,7 +275,7 @@ export const english = {
   selectionLandDetail: 'Grassland. No player structure has been placed here.',
   selectionCreekDetail: 'Creek water, part of the sanctuary scenery.',
   selectionPathDetail: 'Visitor path disconnected from the entrance. Fill the gap using adjacent path tiles.',
-  selectionSceneryDetail: 'Sanctuary scenery. Building and editing arrive later.',
+  selectionSceneryDetail: 'Scenery. Choose Build, then Plan park to place decorations on new land.',
   selectionGateDetail: 'Open the entrance and connect a path to the habitat fence for a viewing visit. Eligible admissions pay once at this gate.',
   selectionDismiss: 'Dismiss selection',
   selectionCleared: 'Selection cleared.',
@@ -297,7 +297,7 @@ export const english = {
   placementUp: "Move footprint one tile up",
   placementDown: "Move footprint one tile down",
   placementLocation: "Anchor tile {x}, {z}",
-  placementLimit: "✕ The starter sanctuary supports one habitat. Inspect the existing aviary; expansion comes later.",
+  placementLimit: "✕ You already have an aviary. Check Missions to unlock the next habitat.",
   placementCommand: "✕ Construction could not complete. Choose the site again or retry the preview.",
   selectionHabitat: "Macaw habitat {n}",
   selectionHabitatDetail: "Enclosed 2 x 2 aviary for two blue-and-yellow macaws. Four occupied tiles. A continuous visitor path must reach its edge.",
@@ -336,7 +336,7 @@ export const entryMessages: Record<EntryLocale, Record<EntryMessage, string>> = 
     visitorsHabitat:"Gerbang dibuka. Habitat belum terjangkau: sambungkan jalur ke pagarnya. Pengunjung aktif: {n}/{cap}. Tiket dan koin ditampilkan di atas.",
     visitorsProgress:"Antre {q} · berjalan {w} · mengamati {v} · pulang {r}. Kunjungan selesai: {done}.",
     visitorsTitle:"Pengunjung suaka",
-    visitorsHint:"Sambungkan jalur nyata dari gerbang ke pagar habitat. Satu pengunjung berjalan ke titik pandang, mengamati, lalu pulang; dua lainnya dapat mengantre di sisi gerbang. Tutup gerbang untuk memulangkan semuanya. Pengunjung yang memenuhi syarat membayar sekali di gerbang; antrean tidak membayar.",
+    visitorsHint:"Hubungkan gerbang ke pagar habitat. Tamu bisa berkeliling bersama dan singgah di fasilitas. Tiket dibayar sekali saat masuk. Tutup gerbang agar semua pulang.",
     visitorsOpen:"Buka gerbang",visitorsClose:"Tutup gerbang",visitorsFocus:"Lihat gerbang",
     visitorsClosed:"Gerbang ditutup. Pengunjung aktif: {n}/{cap}.",visitorsDeparting:"Gerbang sedang ditutup; pengunjung yang tersisa pulang dengan aman: {n}/{cap}.",
     visitorsPath:"Kedatangan dijeda: buat jalur tersambung di samping pintu masuk. Pengunjung aktif: {n}/{cap}.",visitorsReady:"Gerbang dibuka. Pengunjung aktif: {n}/{cap}. Kedatangan disambut: {total}. Tiket dan koin ditampilkan di atas.",
@@ -518,7 +518,7 @@ export const entryMessages: Record<EntryLocale, Record<EntryMessage, string>> = 
     learnBridge: 'Kebutuhan dan kesejahteraan dalam game disederhanakan. Bandingkan pengamatan di zoo dengan perilaku satwa nyata lewat halaman Learn.',
     learnLink: 'Buka Learn (EN)',
     pageTitle: 'Main MyZooTwin — Simulasi Kebun Binatang 3D',
-    description: 'Mainkan MyZooTwin di browser tanpa akun. Bangun habitat pertama, rawat satwa, sambut pengunjung, dan lanjutkan progres di perangkat ini.',
+    description: 'Main MyZooTwin di browser tanpa akun. Rawat makaw, kelola warung dan wahana, lalu buka Safari Malam. Progres tersimpan di browser ini.',
     status: 'Pratinjau pengembangan',
     sanctuary: 'Suaka Tropical Creek',
     title: 'Dunia kecil untuk dirawat.',
@@ -593,7 +593,7 @@ export const entryMessages: Record<EntryLocale, Record<EntryMessage, string>> = 
     selectionLandDetail: 'Lahan berumput. Belum ada bangunan pemain di sini.',
     selectionCreekDetail: 'Air sungai, bagian dari pemandangan suaka.',
     selectionPathDetail: 'Jalur pengunjung terputus dari gerbang. Isi celah dengan petak jalur yang bersebelahan.',
-    selectionSceneryDetail: 'Pemandangan suaka. Membangun dan menyunting menyusul.',
+    selectionSceneryDetail: 'Pemandangan kebun. Buka Bangun lalu Tata taman untuk menghias lahan baru.',
     selectionGateDetail: 'Buka gerbang dan sambungkan jalur ke pagar habitat untuk kunjungan. Pengunjung yang memenuhi syarat membayar sekali di gerbang.',
     selectionDismiss: 'Tutup pilihan',
     selectionCleared: 'Pilihan ditutup.',
@@ -615,7 +615,7 @@ export const entryMessages: Record<EntryLocale, Record<EntryMessage, string>> = 
     placementUp: "Geser tapak satu petak ke atas",
     placementDown: "Geser tapak satu petak ke bawah",
     placementLocation: "Petak tambatan {x}, {z}",
-    placementLimit: "✕ Suaka awal mendukung satu habitat. Periksa aviari yang ada; perluasan menyusul.",
+    placementLimit: "✕ Aviari sudah ada. Cek Misi untuk membuka habitat berikutnya.",
     placementCommand: "✕ Konstruksi belum berhasil. Pilih tapak lagi atau coba ulang pratinjau.",
     selectionHabitat: "Habitat makaw {n}",
     selectionHabitatDetail: "Aviari tertutup 2 x 2 untuk dua makaw biru-kuning. Empat petak ditempati. Jalur pengunjung tanpa celah harus mencapai sisinya.",
@@ -640,6 +640,17 @@ type PreferenceWriter = Pick<Storage, 'setItem'>;
 
 export function isEntryLocale(value: unknown): value is EntryLocale {
   return value === 'en' || value === 'id';
+}
+
+/** A local English landing page gives a new visit its language. No previous
+ * URL is retained or sent. Explicit preferences and saves take priority. */
+export function landingLocale(referrer: string, origin: string): EntryLocale {
+  if (!referrer) return 'id';
+  try {
+    const url = new URL(referrer);
+    if (url.origin === origin && (url.pathname === '/en/' || url.pathname === '/en/tutorial/')) return 'en';
+  } catch { /* Absent or invalid referrers keep the Indonesian default. */ }
+  return 'id';
 }
 
 export function readEntryLocale(storage: PreferenceReader | undefined, _browserLanguage: string) {

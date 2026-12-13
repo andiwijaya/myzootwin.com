@@ -129,7 +129,7 @@ export const animalStories: readonly AnimalStory[] = [
       'Zebra dataran memakan terutama rumput, sehingga merumput menjadi kegiatan penting dalam kesehariannya. Mereka hidup berkelompok. Kelompok keluarga dapat berkumpul dengan kelompok lain ketika memanfaatkan wilayah yang sama.',
       'Pola loreng berbeda pada setiap individu. Garis yang tampak seragam dari jauh bisa berubah bentuk dan arah di tubuh seekor zebra. Memperhatikan bagian bahu, sisi badan, dan wajah membantu melihat perbedaannya.',
     ],
-    tryInGame: 'Sesudah menyambut kawanan, sediakan rumput, air, dan tempat teduh. Pilih Zebra dari panel bawah, lalu gunakan zoom untuk mengikuti seekor zebra saat berpindah tempat.',
+    tryInGame: 'Sesudah menyambut kawanan, sediakan rumput, air, dan tempat teduh. Pilih Zebra dari panel navigasi, lalu gunakan zoom untuk mengikuti seekor zebra saat berpindah tempat.',
     source: { label: 'San Diego Zoo Wildlife Alliance — Zebra', href: 'https://animals.sandiegozoo.org/animals/zebra' },
   },
 ];

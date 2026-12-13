@@ -1,3 +1,5 @@
+import type {Forager} from './forage.ts';
+import {prideMotion} from '../lion/pride-motion.ts';
 import {Box3,Group} from 'three';
 import type {ZebraAnimal} from '../../core/zebra-state.ts';
 import type {GiraffeAnimal} from '../../core/giraffe-state.ts';
@@ -34,20 +36,37 @@ function createResidents(species:Species,limit:number,catalog:SceneCatalog,libra
    catalog.identities.set(a.id,identity);
   }
  }
- function update(alpha:number,timeMs=0,reduced=false){if(disposed)return;const t=Math.max(0,Math.min(1,Number.isFinite(alpha)?alpha:0));for(const [id,m]of models){
+ function update(alpha:number,timeMs=0,reduced=false){if(disposed)return;const t=Math.max(0,Math.min(1,Number.isFinite(alpha)?alpha:0));
+  const pride=species==='lion'?[...models.values()].map(m=>m.current as LionAnimal):[];
+  for(const [id,m]of models){
   const a=m.current,p=m.previous,mesh=m.rig.mesh,elevation=species==='lion'?(p as LionAnimal).motion.elevation+((a as LionAnimal).motion.elevation-(p as LionAnimal).motion.elevation)*t:0;
   mesh.position.set(p.position.x+(a.position.x-p.position.x)*t-origin.x,.079+elevation,p.position.z+(a.position.z-p.position.z)*t-origin.z);mesh.rotation.y=p.motion.heading+Math.atan2(Math.sin(a.motion.heading-p.motion.heading),Math.cos(a.motion.heading-p.motion.heading))*t;
   if(species==='lion'&&terrain){const x=mesh.position.x,z=mesh.position.z,dx=Math.sin(mesh.rotation.y)*.1,dz=Math.cos(mesh.rotation.y)*.1,grade=Math.max(-.4,Math.min(.4,(groundHeight(x+dx,z+dz)-groundHeight(x-dx,z-dz))/.2));mesh.rotation.set(-Math.atan(grade),mesh.rotation.y,0,'YXZ');}
   const step=Math.hypot(a.position.x-p.position.x,a.position.z-p.position.z),turn=Math.abs(Math.atan2(Math.sin(a.motion.heading-p.motion.heading),Math.cos(a.motion.heading-p.motion.heading))),linear=step>1e-8||Math.hypot(a.motion.lastStep.x,a.motion.lastStep.z)>1e-8,moving=linear||turn>1e-8,trot=species==='zebra'&&(a.currentBehavior==='trot'||a.currentBehavior==='follow-herd'&&Math.hypot(a.motion.lastStep.x,a.motion.lastStep.z)>ZEBRA_GROUND.speed+.005),distance=p.motion.distanceWalked+(a.motion.distanceWalked-p.motion.distanceWalked)*t+m.previousPivot+(m.pivot-m.previousPivot)*t;
   m.rig.setFrame({behavior:a.currentBehavior,timeMs,reduced,moving,trot,distance,strength:linear?1:.35,groundHeight:species==='lion'&&terrain?groundHeight:undefined,reverse:(a.position.x-p.position.x)*Math.sin(mesh.rotation.y)+(a.position.z-p.position.z)*Math.cos(mesh.rotation.y)<-1e-8});
-  m.rig.apply(species==='zebra'?zebraPose(p as ZebraAnimal,a as ZebraAnimal,t,timeMs,reduced):species==='giraffe'?giraffePose(p as GiraffeAnimal,a as GiraffeAnimal,t,timeMs,reduced):lionPose(p as LionAnimal,a as LionAnimal,t,timeMs,reduced));
+  if(species==='lion'){
+   const current=a as LionAnimal,prior=p as LionAnimal;
+   const pose=lionPose(prior,current,t,timeMs,reduced);
+   const impulse=prideMotion(prior,current,pride,t,timeMs,reduced);
+   m.rig.apply({...pose,headYaw:(pose.headYaw??0)+impulse.turn,bodyBreath:(pose.bodyBreath??0)+impulse.breath,
+       earLeft:impulse.earLeft,earRight:impulse.earRight,weightShift:impulse.shift,weightRoll:impulse.roll});
+  }else m.rig.apply(species==='zebra'?zebraPose(p as ZebraAnimal,a as ZebraAnimal,t,timeMs,reduced):giraffePose(p as GiraffeAnimal,a as GiraffeAnimal,t,timeMs,reduced));
   catalog.bounds.set(id,new Box3().copy(mesh.boundingBox!).applyMatrix4(mesh.matrixWorld));
  }}
  function dispose(){if(disposed)return;disposed=true;terrain=undefined;for(const id of [...models.keys()])remove(id);group.clear();}
  function stats(){const rigs=[...models.values()].map(m=>m.rig);return{count:rigs.length,geometries:new Set(rigs.map(r=>r.geometry)).size,materials:new Set(rigs.map(r=>r.material)).size,bones:rigs.reduce((n,r)=>n+r.bones.size,0),triangles:rigs.reduce((n,r)=>n+r.triangles,0),disposed};}
- return{group,syncCommon,update,dispose,stats};
+ function feeding(){
+  const active:Forager[]=[];
+  for(const m of models.values()){
+   const a=m.current;
+   if(a.speciesId==='giraffa-sp'&&(a.currentBehavior==='browse'||a.currentBehavior==='enrich')||
+      a.speciesId==='equus-quagga'&&a.currentBehavior==='graze')active.push({current:a,rig:m.rig});
+  }
+  return active;
+ }
+ return{group,syncCommon,update,dispose,stats,feeding};
 }
 
-export function createGLBZebraResidentsScene(catalog:SceneCatalog,library:AnimalLibrary){const scene=createResidents('zebra',4,catalog,library);return{group:scene.group,sync:(animals:readonly ZebraAnimal[],width:number,height:number,low=false,previous?:readonly ZebraAnimal[])=>scene.syncCommon(animals,width,height,low,previous),update:scene.update,dispose:scene.dispose,inspect(){const s=scene.stats();return{liveZebraModels:s.count,zebraGeometries:s.geometries,zebraMaterials:s.materials,zebraBones:s.bones,zebraTriangles:s.triangles,zebraSceneDisposed:s.disposed};}};}
-export function createGLBGiraffeResidentsScene(catalog:SceneCatalog,library:AnimalLibrary){const scene=createResidents('giraffe',3,catalog,library);return{group:scene.group,sync:(animals:readonly GiraffeAnimal[],width:number,height:number,low=false)=>scene.syncCommon(animals,width,height,low),update:scene.update,dispose:scene.dispose,inspect(){const s=scene.stats();return{liveGiraffeModels:s.count,giraffeGeometries:s.geometries,giraffeActiveGeometries:s.geometries,giraffeMaterials:s.materials,giraffeDraws:s.count,giraffeBones:s.bones,giraffeTriangles:s.triangles,giraffeSceneDisposed:s.disposed};}};}
-export function createGLBLionResidentsScene(catalog:SceneCatalog,library:AnimalLibrary){const scene=createResidents('lion',3,catalog,library);return{group:scene.group,sync:(animals:readonly LionAnimal[],width:number,height:number,low=false,world?:RuntimeWorld)=>scene.syncCommon(animals,width,height,low,undefined,world),update:scene.update,dispose:scene.dispose,inspect(){const s=scene.stats();return{liveLionModels:s.count,lionGeometries:s.geometries,lionMaterials:s.materials,lionDraws:s.count,lionBones:s.bones,lionTriangles:s.triangles,lionSceneDisposed:s.disposed};}};}
+export function createGLBZebraResidentsScene(catalog:SceneCatalog,library:AnimalLibrary){const scene=createResidents('zebra',4,catalog,library);return{group:scene.group,feeding:scene.feeding,sync:(animals:readonly ZebraAnimal[],width:number,height:number,low=false,previous?:readonly ZebraAnimal[])=>scene.syncCommon(animals,width,height,low,previous),update:scene.update,dispose:scene.dispose,inspect(){const s=scene.stats();return{liveZebraModels:s.count,zebraGeometries:s.geometries,zebraMaterials:s.materials,zebraBones:s.bones,zebraTriangles:s.triangles,zebraSceneDisposed:s.disposed};}};}
+export function createGLBGiraffeResidentsScene(catalog:SceneCatalog,library:AnimalLibrary){const scene=createResidents('giraffe',3,catalog,library);return{group:scene.group,feeding:scene.feeding,sync:(animals:readonly GiraffeAnimal[],width:number,height:number,low=false)=>scene.syncCommon(animals,width,height,low),update:scene.update,dispose:scene.dispose,inspect(){const s=scene.stats();return{liveGiraffeModels:s.count,giraffeGeometries:s.geometries,giraffeActiveGeometries:s.geometries,giraffeMaterials:s.materials,giraffeDraws:s.count,giraffeBones:s.bones,giraffeTriangles:s.triangles,giraffeSceneDisposed:s.disposed};}};}
+export function createGLBLionResidentsScene(catalog:SceneCatalog,library:AnimalLibrary){const scene=createResidents('lion',3,catalog,library);return{group:scene.group,feeding:scene.feeding,sync:(animals:readonly LionAnimal[],width:number,height:number,low=false,world?:RuntimeWorld)=>scene.syncCommon(animals,width,height,low,undefined,world),update:scene.update,dispose:scene.dispose,inspect(){const s=scene.stats();return{liveLionModels:s.count,lionGeometries:s.geometries,lionMaterials:s.materials,lionDraws:s.count,lionBones:s.bones,lionTriangles:s.triangles,lionSceneDisposed:s.disposed};}};}

@@ -1,0 +1,798 @@
+{
+  "base": "2ae3371b71228c58765919dbaf1feeb392b36a08",
+  "modules": [
+    {
+      "path": "src/game/render3d/camera-controls.ts",
+      "sha256": "56193c41bfb640cbc6e0e7cd1aa80aa58c4188dc2169e03875d9602aca6689f1",
+      "moduleDigest": "72cd9c62892371eb839b3dfc99eda066dfeeca2089086ade68e35e726c42d1c6",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "8f38e932b89e8968af73e64833dd772552f219ce776209a1ee17a3f7fdbfe792",
+      "review": "Refit the park after leaving the building plan or habitat and on reset. Keep the close-up view separate and publish the appropriate zoom range."
+    },
+    {
+      "path": "src/game/render3d/camera-navigation.ts",
+      "sha256": "52242f3fceeb267d6cd6c0d6a6c45ae9f1756a20e2f84755f9cae52c5995bde3",
+      "moduleDigest": "d12328a1f96abd715776a3ba5d16bf39b7eef96ec28c765c15ff16afa71f302b",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "aeb5029f82bd8c598cf704dff0418b1d16e55cf2b616ecaffff3d724d2442a73",
+      "review": "Bound the zoom and area focus to a per-frame ceiling for developed parks. Preserve existing navigation and the default 3x maximum on the starting island."
+    },
+    {
+      "path": "src/game/render3d/contact-shade.ts",
+      "sha256": "2805f20c3e378481c342cd5551ee6b7058ae58903689db8669ee88d87b09a0a2",
+      "moduleDigest": "2b616eaa7adc9bc95c4f2f7c92db4b12cf7ce341f7a7243b61d034f2ba3014ba",
+      "assetsDigest": "0ef439454501cb7c4ec30b3a5985c2fca263bfb2d9279e2c176c733bbd588fca",
+      "sites": [
+        "BufferGeometry",
+        "MeshBasicMaterial",
+        "InstancedMesh",
+        null
+      ],
+      "predecessor": null,
+      "review": "Submit soft contact shade after transparent habitat surfaces, retaining depth testing against posts and vegetation."
+    },
+    {
+      "path": "src/game/render3d/detail.ts",
+      "sha256": "12571e7dcb6312b3b5d9a6163d93100efbf73bc4e145020e72286b53934d02cd",
+      "moduleDigest": "fabdc3400636fc84524d4d1f8052e64edfd9aa4a98cacfac103093561367bfec",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Choose the nearest visible resident layer with separate zoom and distance thresholds. No gameplay mutations."
+    },
+    {
+      "path": "src/game/render3d/elephant-residents-scene.ts",
+      "sha256": "6dced61fa85eb64528b3e1e0c68ae0a08cecfd333a61c020e825c8c7286f1015",
+      "moduleDigest": "9d29838bdd66ceef22c7ebef1e1dbf75b2592d4d75e136f5a924d54653ae052e",
+      "assetsDigest": "f738514a22fa22c4910e2b9c1b9c4cd57c4c94799f0e2867bd47eabbb0df8e38",
+      "sites": [
+        "Group",
+        "MeshStandardMaterial",
+        null
+      ],
+      "predecessor": "53358e66fba603c41642abc3d52f6fec30aab87225aab8801d2c58f8d79a17ce",
+      "review": "Use the posed trunk finger for water response and spray, reset effects with the released resident."
+    },
+    {
+      "path": "src/game/render3d/elephant/water-effects.ts",
+      "sha256": "dc359a45ce99e16e8e30653e15410c149af122c18669f60925bf6601d5a756a4",
+      "moduleDigest": "92d106d812119df3961a50bce2a078bc9df927b65c93c1feaa23d4b5792bdd79",
+      "assetsDigest": "fc75ae29d43ee26bbe53669f1b4fa2892c95d75e5394c2c7bfa11ce8b89391f0",
+      "sites": [
+        "InstancedMesh",
+        "RingGeometry",
+        "MeshBasicMaterial",
+        "InstancedMesh",
+        "IcosahedronGeometry",
+        "MeshBasicMaterial",
+        null,
+        null
+      ],
+      "predecessor": null,
+      "review": "One bounded ring and droplet batch gated on water level and contact, with independent material drying and release on LOD change."
+    },
+    {
+      "path": "src/game/render3d/foundation-scene.ts",
+      "sha256": "a6189be3ea9ea59d9e0d0975b9608b259ef42d93036c2c0d40621b82e36e382e",
+      "moduleDigest": "f42c6f3443527081a901ab8b73d74067178abf51ae228d075629f6ebdd37a5d3",
+      "assetsDigest": "3dc98b30f32e6702db585bd0e06c527dd49fbf9888003b8ac31fa19586f86724",
+      "sites": [
+        "Scene",
+        "Group",
+        "OrthographicCamera",
+        "WebGLRenderer"
+      ],
+      "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
+      "review": "Frame the current world size, built lots and track only on explicit refit. Use the original bounds for an undeveloped island and avoid cloning the full tile and habitat state."
+    },
+    {
+      "path": "src/game/render3d/garden.ts",
+      "sha256": "c0531915bc0003f244237b8e30fe1832484072f079013c47bcca59e06ead836a",
+      "moduleDigest": "42bde799f1433d27155f8ff248a151498a7a81546a5d2efb7bd1cbd17a5a3875",
+      "assetsDigest": "315b2f6656e5996df057ba2c4fd4bd561f021d7085ae4043be8aa8ac632c3a64",
+      "sites": [
+        "BufferGeometry"
+      ],
+      "predecessor": null,
+      "review": "Build deterministic contiguous plant ranges per habitat for independent frustum submission."
+    },
+    {
+      "path": "src/game/render3d/giraffe/residents-scene.ts",
+      "sha256": "2a51c729cac94cad6b139fd2e67e0bf8d856c0c063d6f0c9c6536fc58d4ae791",
+      "moduleDigest": "f330a8e70072c2605ccdfdd854c2024bd21ec92b75331297e5966e2ebaf397eb",
+      "assetsDigest": "211d0ad4d5853e5f7e780893fcd4606b7e286e120537f845ae0ce983671edfbf",
+      "sites": [
+        "Group",
+        "MeshStandardMaterial",
+        null
+      ],
+      "predecessor": "60e00f1b9ab798477fbd2254cc79a60a34e20456308dd83136481f7506e195cf",
+      "review": "Adjust muzzle target to touch the last leaf above the bowl and vary chewing, tongue reach and independent tail beats."
+    },
+    {
+      "path": "src/game/render3d/glb/animal-library.ts",
+      "sha256": "ef212b854447cdb7c9ad1ee0a666cfb92da9d54b3b83c74af9f899d3b9308fc2",
+      "moduleDigest": "6baed9f9745c7012882d12044abfa25d01eccf83f44d5509808c3d4235f356b7",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "a50033912a1c15732ce767201e6c720eaa75b529850a2968b2f6c9c9de8814d1",
+      "review": "Bound retained inactive models to four after family sync, keep new skeleton instances and release verified textures exactly once."
+    },
+    {
+      "path": "src/game/render3d/glb/articulation.ts",
+      "sha256": "63248f93cf807ab6f6994b5958a9f576a9e6054b4f810469ced31d4236fac9bf",
+      "moduleDigest": "c10252bfa914bb125440098a09b9bda323a800986d961442f6696f68bc5b37a4",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "d9217625fa495f48350516d6a9e7e31729bd81ebff08a8e65dd8a431866b8a74",
+      "review": "Project non-contact zebra gaze to the neck joint without overriding food, drink or social IK or the established lion crest support."
+    },
+    {
+      "path": "src/game/render3d/glb/expressions.ts",
+      "sha256": "5a2b3a804acfe1a0bb1f1687f3f07d71b0aa62c16d88fc973be6b30bd752d903",
+      "moduleDigest": "1c6f964bd7983b5ca3262c2aa26aa6ec16c07c8f8fc870f781f23af979b25ba5",
+      "assetsDigest": "ea4ae2583443bdaf65a266f6d8c58d3527b32c78e685e3c2f6e9f1a0ddbba96c",
+      "sites": [
+        "Bone",
+        "Skeleton"
+      ],
+      "predecessor": null,
+      "review": "Joint ownership at gaze and ear surfaces uses full indexed triangles, excluding an isolated point in the mane."
+    },
+    {
+      "path": "src/game/render3d/glb/facilities-scene.ts",
+      "sha256": "6374ad95cb66cc8ed8383d6a2bc1e6618e4a770bf7e158d245464434c242dab9",
+      "moduleDigest": "0925c252f470f96307b18a655e62628fb8c34bb183f9ebad1bdf5563998421b9",
+      "assetsDigest": "17cbf0240aa2b8d4c1fd033d41ff41cbf5337bf9ee29d158e46b266c661ee78d",
+      "sites": [
+        "Group",
+        "InstancedMesh",
+        null,
+        null
+      ],
+      "predecessor": "5246514188318fbb6d3f31e8426fd3f94340bd4d65bdc01e0d6b2268f294dc98",
+      "review": "Keep single portions on the occupied side, retain original identities and release the attached foliage when a port is removed."
+    },
+    {
+      "path": "src/game/render3d/glb/forage.ts",
+      "sha256": "ac2b5ea81307c61d4c9003caad1452bc38042e37546c2e19ec1b4fde25dd4da2",
+      "moduleDigest": "d619710ab71961042443d28112ba655442cc39c7f992bb258e82b8563a038991",
+      "assetsDigest": "2557d7c698460b0c4e7a1f69bb710e108091d92609da5317679e27e2ba266742",
+      "sites": [
+        "MeshStandardMaterial",
+        "Mesh"
+      ],
+      "predecessor": null,
+      "review": "Shared cuttings and meadow blades on real ports. Verify lip position against a stocked port before flex and bounded recoil."
+    },
+    {
+      "path": "src/game/render3d/glb/resident-rig.ts",
+      "sha256": "e65cf0b375717f5a974e3dc0bf47b49eb895ed8a682c952cea081caae57b12fa",
+      "moduleDigest": "786460a96e366f7abd0772b08e8082aca641a8f7b0be7ed46f95c966fdcf0d73",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "5ed9060ebb83dd2f1c4465d5dd2cabdb5af280ead108df014b32fdccf3a906c7",
+      "review": "Cull animated geometry with a conservative fixed bounding sphere for all postures."
+    },
+    {
+      "path": "src/game/render3d/glb/residents-scene.ts",
+      "sha256": "55f6190cd7f973c39e7b8f8f80fe7b92d546a3630c3a348a438aa5af942475fa",
+      "moduleDigest": "16ef45b9f650662a772a9a422de90022ab5bc3fa7c4e9191bbd6452350608ea3",
+      "assetsDigest": "6ed37a49c29caad04cdc88f206788add315fe3fe0a99acd7de209f0a6c1a530b",
+      "sites": [
+        "Group"
+      ],
+      "predecessor": "ac732a0ee3a162ad37b0b028c675f638cde80d464bd8c23531a121b96b46b3ce",
+      "review": "Expose only active browser and grazer mesh references paired with authoritative state for the fixture display."
+    },
+    {
+      "path": "src/game/render3d/habitat-focus.ts",
+      "sha256": "4929b90c7bc2d7bf8ed6b02ad61fc283b2005fa43dfbcadc1877efa6613a8a04",
+      "moduleDigest": "b435d908db59a852582c57d86488bcba2da1f5b907a28892c0dc4cb3c4cc90b3",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "f1da3e4c07b646440b212af412228acc012a124a506939a1e3d7abb05e154cce",
+      "review": "Context-only lawn and real path layers, with existing cell containment and picker scope unchanged."
+    },
+    {
+      "path": "src/game/render3d/habitat-landscape.ts",
+      "sha256": "899b6c8668365fc98dd36a21b323752c85d5cffd39ce762e1432b43cb54897c3",
+      "moduleDigest": "1b9363a96321a84cb3d75ac5f8c3e7200731873f16497369efbff702f32ceaee",
+      "assetsDigest": "79db4a384d6e4f5cf3c48f6d8de37dd05913e3f7d88b6956c345e6dbe1df8a13",
+      "sites": [
+        "Group",
+        "MeshStandardMaterial",
+        "Mesh",
+        null
+      ],
+      "predecessor": null,
+      "review": "Narrow the shared terrain accent buffer to the current habitat while framing an exhibit."
+    },
+    {
+      "path": "src/game/render3d/isometric-camera.ts",
+      "sha256": "146c69c2c2ede4cb07a129bbbf3db8d72301e09aa56c8f323a4c9a2733506e82",
+      "moduleDigest": "c739e6c428407755198ccc4023d0328a345c4d1243cd988fda8aec8981f5e53b",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": "5575b922dac7e0a6547933ac5eb7fee0497129a0ea08670cba7113a6d7ee4fd2",
+      "review": "Reserve at least seven percent of each projected axis for safe edges during habitat orbit and tilt."
+    },
+    {
+      "path": "src/game/render3d/lion/pride-motion.ts",
+      "sha256": "219b855c374cb34495c77535fd134d0af38f193eddb1d1b7b8365323b80efe5b",
+      "moduleDigest": "9266f0d42c11ad64f5fe44c6153e6f7e7345d75075d55d636c1e9b95d08842d2",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Listener swivel and weight transfer use real caller, terrain and phase. Do not modify pathing or timers."
+    },
+    {
+      "path": "src/game/render3d/macaw/autonomous-birds.ts",
+      "sha256": "99a860c2f32be3270e80ceacd920bef66c63e286d0fcd24b2cd3467e5c7ed314",
+      "moduleDigest": "5a73bc5d59612c7039b60aede52062b47f97ee39433a6da25ab7c0ab0708fa31",
+      "assetsDigest": "a724453a4efe51775d4aae5bba896fb11a9df890675a03995512481010c01b8a",
+      "sites": [
+        "Group",
+        "CylinderGeometry",
+        "MeshStandardMaterial",
+        "Mesh",
+        "Mesh",
+        null
+      ],
+      "predecessor": "5ac95df120d1f37d3eab41aa949c1ba0fbd12fc372284a3bf3cbbeda121ca517",
+      "review": "When swapping the GLB for the other level of detail, retain the individual identifier on the root node so the correct name follows the interpolated rig."
+    },
+    {
+      "path": "src/game/render3d/macaw/landing.ts",
+      "sha256": "6d4abe46ec6340703a6fe8fe931b8b558dbe5a0507770df8c3edb926b690e675",
+      "moduleDigest": "83f4c1e2fdfb2e380ac27a80709a6784a1042fb529e69b57b27e8db5fa44c601",
+      "assetsDigest": "4824a6e36afc90a33c5f5c78a33b152952f09952697e4dcfadfa00c802558ccf",
+      "sites": [
+        "InstancedMesh",
+        "IcosahedronGeometry",
+        "MeshStandardMaterial",
+        null
+      ],
+      "predecessor": null,
+      "review": "Staggered braking and a bounded eight-instance fruit burst allocated only after consumption."
+    },
+    {
+      "path": "src/game/render3d/park-amenity-art.ts",
+      "sha256": "c17e76a4809c20911ebe47a7dbec823fac3dd17b6af81cccf0950758bf1e583b",
+      "moduleDigest": "cbad06bbbee2312c258c7e707cb7f88dbdc9743caea0c6c23e1141ad652adaa7",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Procedural sign and map in a shelter, marked parking bays with two cars, first aid room with a green cross, photo podium with flowers and camera, braced viewing tower with steps and telescope. Reviewed each primitive and shared disposal."
+    },
+    {
+      "path": "src/game/render3d/park-botany.ts",
+      "sha256": "446b4b4481452933ea319cad2522743e93fc7b00a56c63fdaee0db79aa26e06f",
+      "moduleDigest": "feb69127960646a3e00eb4628e2ddfa32bcf4c937422674ad2f1efa130a67850",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Add local ground contact to the tall collection trees without changing their rig or the lighting sockets."
+    },
+    {
+      "path": "src/game/render3d/park-exhibits.ts",
+      "sha256": "1b04b7f998f0085436798b31227aee304a7a8fc255bf502b3ef8d05ad04a1e48",
+      "moduleDigest": "470c75cfc1d3d173a7ee4cc5ae2889814133a4b6e59960ada6284e2542c519a5",
+      "assetsDigest": "1e16b678bb839702e732bb700f9bc4a52930e9a0994c149f62bee31c2ebd866b",
+      "sites": [
+        "Group",
+        "MeshLambertMaterial",
+        "MeshBasicMaterial",
+        "CircleGeometry",
+        "Mesh",
+        "Mesh",
+        "Mesh",
+        "Mesh"
+      ],
+      "predecessor": null,
+      "review": "Show the marine feeder, filter, currents, pasture and climbing block and provide foot room in Timor deer portraits. No extra textures."
+    },
+    {
+      "path": "src/game/render3d/park-garden-art.ts",
+      "sha256": "81b983fc445261b7a8e9768d8e9e3cc62d862347c3704bf6b19da86f475ef6ad",
+      "moduleDigest": "70bdd75b34a36208df35b4838ce9ef1c8d6c7549e2dc5c56ce92d4a9bebbeaa6",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Root palms, shrubs and rain trees with a contact patch confined to the lot."
+    },
+    {
+      "path": "src/game/render3d/park-garden-effects.ts",
+      "sha256": "680f534c2a33697f83871304eb9b1cb5dfe50b91c9e8f7a9b5c84e8a84d23166",
+      "moduleDigest": "824a4da7810dda071e79cf8f59aad362263a235afc70185344f0ebc0eb6d3c58",
+      "assetsDigest": "79503891485c2a6e2ca5999ced688d4b2c6f400ca395f9efe99e5a2038d9dcf8",
+      "sites": [
+        "Group",
+        "IcosahedronGeometry",
+        "Object3D",
+        "MeshBasicMaterial",
+        "MeshBasicMaterial",
+        "InstancedMesh",
+        "InstancedMesh"
+      ],
+      "predecessor": null,
+      "review": "Night bloom, firefly tree and rattan light positions use lot centres and the same rotation as their solid models. One shared translucent glow batch, cleared and disposed on rebuild."
+    },
+    {
+      "path": "src/game/render3d/park-grassland-wildlife.ts",
+      "sha256": "90459862d6838c2b1a3526bb80c2844320f30ba1ed28558b2aa74a683233a273",
+      "moduleDigest": "a5660e1cbfef931ded478e47f7481ade5a56c96b6c8226cfbdd31254e853e072",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Original layered skins and landmarks of seven African and Australian species at both detail levels."
+    },
+    {
+      "path": "src/game/render3d/park-habitats.ts",
+      "sha256": "b10afa762a9ee45722a0b3f043109bcf23023cb9df8ccd91a7095fd6ff645703",
+      "moduleDigest": "593ad225c792a22970a64f25be4a2f3ea1a2923dd012acf3ba8399eb8eb27234",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Original habitat scenery and relief sculpted from local primitives. Narrow the ocean reef shelf and move the row inward so its rotated ovals stay within each eight by eight habitat. Rechecked all catalogue footprints."
+    },
+    {
+      "path": "src/game/render3d/park-island-wildlife.ts",
+      "sha256": "f0882cb99844222ab9b92aaa69fc0d716ea1071ea2e24f125098caa96f8ac9da",
+      "moduleDigest": "cd4caa37fba29178754200af8be741f42854fde93e0e71791d9063c943e52f50",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Sculpt facial landmarks, feathers, antlers, markings and independently posed joints for eight original Indonesian animals."
+    },
+    {
+      "path": "src/game/render3d/park-landscape.ts",
+      "sha256": "311525418c226abf89b59e8d0d78557dc9c1dbae5c0c7ec8e68c8763e52f3a79",
+      "moduleDigest": "d935c5fdfbfe86197dd2157ff0d7c07c6b34bc6c7f006a3d04da3fa5bb27e29f",
+      "assetsDigest": "1af6656d71f2f53592245fe9b722122a01861386b1a9ebaf51515f8f58736f83",
+      "sites": [
+        "CylinderGeometry",
+        "IcosahedronGeometry",
+        "Group",
+        "MeshLambertMaterial",
+        "BoxGeometry",
+        "Mesh",
+        null
+      ],
+      "predecessor": null,
+      "review": "Grade the lagoon from shallow turquoise to offshore blue with vertex colour on the existing terrain batch. Preserve the plan grid and plot bounds."
+    },
+    {
+      "path": "src/game/render3d/park-market-art.ts",
+      "sha256": "589117ec487472bdda464551c8e8c08e63dcd72c679602e924db0d41d8312f32",
+      "moduleDigest": "f83c286cb82464e880404364b7a248375948c5d6ca5ef6e5fb40af1bbfa6e536",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Fruit cart, picnic set and new independent non-fruit shop dispatch. Instance coverage remains tied to the fruit award only."
+    },
+    {
+      "path": "src/game/render3d/park-market-goods.ts",
+      "sha256": "e3250e4913b5b7e0d9266fac1b0e39e97ed8d7488998780811f1e6b0f77ce41c",
+      "moduleDigest": "5867a8396ab81657e1004759de25819fff6aeab7d542a3ae12ca391b65bfc960",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Batched local product geometry for 18 displays and carried goods. No network assets, time sources or external models."
+    },
+    {
+      "path": "src/game/render3d/park-nursery.ts",
+      "sha256": "be673d1201245c005b8a843ab91fa68ddacd96d3572e4159598143b435973c6d",
+      "moduleDigest": "627c4c9e074eedf42ccea5e428923bb5f5cd4f6629a525138911379f22860cad",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Original timber gate with egg emblem, alternating low rails and posts, turned canopies and low planting around two free lanes. Built once per mesh and shared across nursery lots. In portrait mode the selected pen keeps the lawn, flowers and a ground-level boundary, without any overhead obstructions."
+    },
+    {
+      "path": "src/game/render3d/park-objects.ts",
+      "sha256": "5778efe2898c6a4cd07fd20eef3dda949defaa6e0d0751e8bf69a88eda7fbf56",
+      "moduleDigest": "9a888f89985198ac96991fe8fd66267b1462639f5f80c703be5d64d782a5a7a2",
+      "assetsDigest": "70f9f82a7ed2be6fd4fa6b5d6625df029c4152bd87a8784f051bb75fbbee560b",
+      "sites": [
+        "BoxGeometry",
+        "IcosahedronGeometry",
+        "CylinderGeometry",
+        "Group",
+        "Group",
+        "Group",
+        "MeshLambertMaterial",
+        "MeshLambertMaterial",
+        "MeshBasicMaterial",
+        "MeshBasicMaterial",
+        "MeshBasicMaterial",
+        "MeshBasicMaterial",
+        "BoxGeometry",
+        "Object3D",
+        "InstancedMesh",
+        "InstancedMesh",
+        null
+      ],
+      "predecessor": null,
+      "review": "Retain water beneath decks, join painted streams in world coordinates and preview connections without changing the built layer. Refit any preview after a lot change."
+    },
+    {
+      "path": "src/game/render3d/park-paddock-wildlife.ts",
+      "sha256": "f93af2045a6f55ddecbf4bc8ece0d2c3b964d71b10d53cbbda65a61a2eb49be4",
+      "moduleDigest": "40e9524057d78f620cf19ad176252a62bb5169fb9de27905c1dd9dda3c072cc7",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Original domestic rabbit, goat, sheep and Shetland pony. Age, sex and independent face, limb and ear markings."
+    },
+    {
+      "path": "src/game/render3d/park-people.ts",
+      "sha256": "08c1cd720144beeecbe6b30178a1bc6b54a5e3cfe4461421c7d9e668108f0031",
+      "moduleDigest": "9669bdb4779e682492919ef040058b1eafb95358769a14d3c74d69490fc43351",
+      "assetsDigest": "4eb930e198fe6d7a582e0477c4e0e9f058e51569b32eb34ccddab366ee898a6f",
+      "sites": [
+        "Group",
+        "MeshLambertMaterial",
+        "Object3D",
+        "Object3D",
+        "InstancedMesh"
+      ],
+      "predecessor": null,
+      "review": "Keep uniformed workers at adult scale throughout their service call. Ease the arms and torso into the working pose and keep tools in the hand."
+    },
+    {
+      "path": "src/game/render3d/park-rail-garden.ts",
+      "sha256": "d5941bff8dc6342c176bf63681c27a650a21a2a8e75c128441fec8a4a6e61d67",
+      "moduleDigest": "c0e64a8c523aa30f9c2b581507ceba0cd85e2636e303510cdba1340ac6ac99f2",
+      "assetsDigest": "16231b02215a06f61205e176dc44bcebb8ff5ca1ca58c4f6e57fffeb787c9dec",
+      "sites": [
+        "Group",
+        "MeshLambertMaterial",
+        "Mesh",
+        null,
+        null
+      ],
+      "predecessor": null,
+      "review": "A single optional patch of wild vegetation, pool, ferns and palms regenerates around clear player-owned sites and never obstructs buildable objects."
+    },
+    {
+      "path": "src/game/render3d/park-ride-cars.ts",
+      "sha256": "8f8af0cb27f764583cbe53c227a3ffc8d5cf80fa439759c8ffc15c9b3fb3f4bf",
+      "moduleDigest": "f2fa9d42b3805f002d2df2e170baa2c663fe3bb2f05334d4f51bb89284ed1fdb",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Reviewed custom moving props, ride seats, cabin and carriage models. Geometry comes from the existing sculpt helpers and is released with the instance cache."
+    },
+    {
+      "path": "src/game/render3d/park-ride-models.ts",
+      "sha256": "727cda31d3072e5901d7f80929cfc07f3da90600116520c0d4f21b5ba731aaa8",
+      "moduleDigest": "543f761376580b70b8b783daa8cdfc0e737a5160ebdd494ea413043c668c8d10",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Reviewed newly drawn playground, low-poly timber structures, graded tracks, trestles, paths, cabins supports, splash attractions, foliage, canopies and trim. Static geometry shares the furniture cache. Reviewed planting, spring and stream geometry using the same studio."
+    },
+    {
+      "path": "src/game/render3d/park-rides.ts",
+      "sha256": "8b83c0d02ab55bcd0b55eaab9b1638db79c3128b6046950e361a761168084a3e",
+      "moduleDigest": "04bc798860def2aeda143ed803aba55e45e6eda5f3ec86a6055e3a32f4483774",
+      "assetsDigest": "e0d3812c7b34a25a49003bdf810491712a959661a3c0acbd424c662becac13a5",
+      "sites": [
+        "Group",
+        "MeshLambertMaterial",
+        "Object3D",
+        "Object3D",
+        "InstancedMesh",
+        null
+      ],
+      "predecessor": null,
+      "review": "Reviewed all InstancedMesh allocations, resizes and disposal, passenger anchors and rotation. Reuse geometry while the scene is mounted. No remote models or frame-driven economic state."
+    },
+    {
+      "path": "src/game/render3d/park-road-art.ts",
+      "sha256": "4a0d68963c7aff8500ffbac5a497e32c10bb82f78dcfd3a91174cf757d836fa4",
+      "moduleDigest": "814f4fe6db0424626cd575257bdb8c38b7c999afc9cdd1bf0c3fab15eb41d32f",
+      "assetsDigest": "c3c5bdc3acdc81a7c11cf3ee7491b547da64d68ebc17fd2d6c3495846cb1d7c0",
+      "sites": [
+        "BoxGeometry",
+        "CylinderGeometry"
+      ],
+      "predecessor": null,
+      "review": "Align river bends, tributaries and pools using the four adjacent water edges. Model a sand bank and a shallow lip only on exposed boundaries."
+    },
+    {
+      "path": "src/game/render3d/park-rolling-stock.ts",
+      "sha256": "23d93b9c536c4641002e5858526caab908a0190684dbabff60f8456576f18c76",
+      "moduleDigest": "7720649a59f7d78255fc5c1dd2006ed0e066dfdd52254601dfbed414685cbcca",
+      "assetsDigest": "fb304dad504e72d3e1c85292b51e308fb16c00b9db734fc4e4713043004d2a0b",
+      "sites": [
+        "Group",
+        "Mesh",
+        "InstancedMesh",
+        "Object3D",
+        null
+      ],
+      "predecessor": null,
+      "review": "Three independently oriented rail vehicles, painted details and benches, twelve wheels in one shared instance buffer. Turn and climb by route sample."
+    },
+    {
+      "path": "src/game/render3d/park-sculpt.ts",
+      "sha256": "a03f837fb7b0a031274f6a00a4afe5955d4e614632874e28a860b8fc8eaa50b9",
+      "moduleDigest": "43d6eec9d2a47db0450e3a00559e3d508c41b37530c4bb39d810582f8151881f",
+      "assetsDigest": "d1c8e86372cb3b16e05d6b44a8a44f31d95c19b339e0adf1a0f1aa2c72843767",
+      "sites": [
+        "BoxGeometry",
+        "IcosahedronGeometry",
+        "CylinderGeometry",
+        "CylinderGeometry"
+      ],
+      "predecessor": null,
+      "review": "Bake a ten triangle contact gradient into a plant model without a new material or draw call."
+    },
+    {
+      "path": "src/game/render3d/park-sea-wildlife.ts",
+      "sha256": "1eeda24ea6a00abf9a150482aebdaf1b876762476d54fec9d546e87b8ef6c686",
+      "moduleDigest": "4972107a7344e23612399cfb93e376155e752d5a0806e0181e99b7b933464857",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Original seal, polar bear, green turtle, bat ray and clownfish with articulated swimming anatomy and dual detail."
+    },
+    {
+      "path": "src/game/render3d/park-shops.ts",
+      "sha256": "ec9783a25537a38b5693249f0eb855f7fc71478e9fffce8b9464b046d709a8d0",
+      "moduleDigest": "43283c52067db9a89e6ef2508166bfa94373dc556b9c38a5848b191396e4e145",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Local geometry for eight retail stalls. Service counters, signs, product display, shared seat coordinates and shop-specific palettes fit the rotated lot."
+    },
+    {
+      "path": "src/game/render3d/park-train.ts",
+      "sha256": "2460ccba669e91219234858c51486be272fcb44b78683d6ca1759a2a7f6be225",
+      "moduleDigest": "92eba52370fbdb148cea97490acf8e011c2b946c647c4ef50462e9c9c51566ff",
+      "assetsDigest": "d083dffbc6fee52fca10606fe9cf9cd5c5f264f23e4be49b4ebc33d741bfbca7",
+      "sites": [
+        "Group",
+        "MeshLambertMaterial",
+        "PerspectiveCamera",
+        "Mesh",
+        null,
+        null
+      ],
+      "predecessor": null,
+      "review": "Reviewed instanced stock, buffered rails and embankments. Two segmented stone tunnel mouths, grass shoulders and trees use the same sculpt batch. Access stays outside the embankment and the tunnel roof clears the locomotive."
+    },
+    {
+      "path": "src/game/render3d/placement-preview.ts",
+      "sha256": "b2ffadb8434e889e784d7da25b99f3662c347fc032557ab55adf203daf13045c",
+      "moduleDigest": "3d507925cb7fd8c6e2de829a2b6745d94c8e370a2c250565aab8ee16c38424fb",
+      "assetsDigest": "b6575be37beb02c9c67b2edfe1cc7a8f21c96833aeedea64598ab8ad54789cbc",
+      "sites": [
+        "Group",
+        "BoxGeometry",
+        "EdgesGeometry",
+        "PlaneGeometry",
+        "MeshBasicMaterial",
+        "LineBasicMaterial",
+        "LineBasicMaterial",
+        "Group",
+        "LineSegments",
+        "LineSegments",
+        "Mesh",
+        "Mesh",
+        "MeshBasicMaterial",
+        "InstancedMesh",
+        null,
+        null
+      ],
+      "predecessor": "2198f82a718ba0be741792734692b32148ff3eb9ba02bef3564a11095df34d91",
+      "review": "One shared plane with one material and one instanced draw for the proposed route, separately disposed."
+    },
+    {
+      "path": "src/game/render3d/preview-controller.ts",
+      "sha256": "8e5c2a95e67699bb20241b9b2904871adff14e81e7a866b8490ceb46037111c5",
+      "moduleDigest": "fdd33a314956c4bcc6c04d9aaccc3a50b5031a1b69135b4be5eb5c03dcfd94be",
+      "assetsDigest": "7ebec823ecdb653de878a6dd89fbe178d1c4ca669cf7f75be993fbcbaf881745",
+      "sites": [
+        null
+      ],
+      "predecessor": "01c2e033e5dd0442b3d5268717e1fed109c4deeff8557bdefa2cacd552a9168a",
+      "review": "Relay the new starter command and its confirmation result."
+    },
+    {
+      "path": "src/game/render3d/sanctuary-lighting.ts",
+      "sha256": "9fc8a124223064da2578f6cc7508721ef383f997b91459cbb73e3be209f1988b",
+      "moduleDigest": "ac26be3cd15ce06c9a6f542d0b9684d1c8cfc31ac9f8a8a39bea0c29b9d1fee3",
+      "assetsDigest": "8217cbddfa0c98481748a12f49ea146ced238f83a65f4b8fed492deff373f944",
+      "sites": [
+        "MeshDepthMaterial",
+        "HemisphereLight",
+        "DirectionalLight",
+        null,
+        null
+      ],
+      "predecessor": "21a94932f9c832b14a621f9788a965b63b6ec9c59d840dcd3f48abd5b4ab2285",
+      "review": "Maintain readable eyes, ear edges and feet with a stronger cool fill and less saturated key at night. No added pass or light."
+    },
+    {
+      "path": "src/game/render3d/sightlines.ts",
+      "sha256": "dbba75009ef37e3b66bb3fca24a1e435be8cfb168e36f12f9f97ce5724c533c4",
+      "moduleDigest": "71e47399d59a51f5d00583daa11c00bc17bd7895f05c531e3e230d42c8df71db",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Cover projected legs at steep camera angles with a bounded extra marker per mammal, preserving all other rails."
+    },
+    {
+      "path": "src/game/render3d/subject.ts",
+      "sha256": "c49105b3994b56b3d46f6c03766151e7df91d92a498b1049c26190382264576f",
+      "moduleDigest": "36fe71896369e23a742ade79dbc78e0800aa0db81720249dff6f91606f5432ad",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Only the selected subject has a label. Use the world bounds from current animated poses, or the macaw rig world matrix. Clip offscreen subjects and avoid native overlay hit tests."
+    },
+    {
+      "path": "src/game/render3d/tropical-diorama.ts",
+      "sha256": "b268befef13860c8d0b92e9dbf02ba00d013c4eb8c30bda4ab7dafcccd140d00",
+      "moduleDigest": "42a5ebf6731ba5e35cd9a130f478142fbb0258b928031c163ed0fb67138dfff0",
+      "assetsDigest": "0e5e2911399c90a0dcf38486173fbc7195ce621f9f22cd4bf5a176b6d5fc66db",
+      "sites": [
+        "BufferGeometry",
+        "BufferGeometry",
+        "Group",
+        "BoxGeometry",
+        "IcosahedronGeometry",
+        "CircleGeometry",
+        "CylinderGeometry",
+        "IcosahedronGeometry",
+        "CylinderGeometry",
+        "IcosahedronGeometry",
+        "CylinderGeometry",
+        "IcosahedronGeometry",
+        "Mesh",
+        "MeshStandardMaterial",
+        "MeshStandardMaterial",
+        "MeshBasicMaterial",
+        "MeshBasicMaterial",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "predecessor": "5bdc5ffae0f6455adefc1ee20a5c7ac4f5c42a25ba710e368bbc68292d52b07a",
+      "review": "Retain the same shared terrain batch, changing only RGB at night to meet the edge of the meadow."
+    },
+    {
+      "path": "src/game/render3d/tropical-surroundings.ts",
+      "sha256": "01f180fc827b09f758ff9140e152f994758385be23c8962b9bca89fede598eff",
+      "moduleDigest": "21a21e6efe82c7b417e844ca41d09d50c110562d69d09cce7b13395bb0034898",
+      "assetsDigest": "2eab7fa9b3964e838158f6797a5ba638a090ac461777856659d82fdb19b12f5a",
+      "sites": [
+        "BufferGeometry",
+        "Group",
+        "MeshLambertMaterial",
+        "Mesh",
+        "Mesh",
+        "Mesh",
+        "Mesh",
+        "Mesh",
+        "CylinderGeometry",
+        "IcosahedronGeometry",
+        "MeshLambertMaterial",
+        "MeshBasicMaterial",
+        "MeshBasicMaterial",
+        "InstancedMesh",
+        "InstancedMesh",
+        "Object3D",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "predecessor": "1b3b5b03d1a7a9926a09b1a3a504b738eb748fcf36133db1459ba32add63c346",
+      "review": "Lower only the centre meadow backing at the inner rim for distant portrait views. Retain the exterior contours, masks, tree contact, river and picking topology."
+    },
+    {
+      "path": "src/game/render3d/weather.ts",
+      "sha256": "f34086c4923833a635af1d0f524c52de138951ab60c69d62c5eb793cc8ddeefa",
+      "moduleDigest": "78fc20580b765c00ced71822a499c58ee5152a9a569388b0392d805d606b772d",
+      "assetsDigest": "ad9943b4f22e2fcc0b02af778a5c4713bf7acf6f1dc1a80138f45feca1dc04ca",
+      "sites": [
+        "Group",
+        "BufferGeometry",
+        "LineBasicMaterial",
+        "LineSegments",
+        "BufferGeometry",
+        "MeshBasicMaterial",
+        "InstancedMesh",
+        null,
+        null,
+        null
+      ],
+      "predecessor": null,
+      "review": "Retain one camera-aligned rain buffer and one path glow batch, respecting low power and reduced motion."
+    },
+    {
+      "path": "src/game/render3d/wildlife-eyes.ts",
+      "sha256": "2171ced99fff76a5dfbbc02e518e83a15ba8b3899e20d3b63628d055d255b772",
+      "moduleDigest": "6a4827ccd7e866a09b6b20bae23d5303ea8803dfe4e22a54beb9a31cdbb305c2",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Local eyes, irises and highlights on a shared blink joint. No external textures."
+    },
+    {
+      "path": "src/game/render3d/wildlife-motion.ts",
+      "sha256": "df1b7f28b37ee924c091e9cae588d1444cb210d2b4feca238bf95ac645e204e2",
+      "moduleDigest": "ad956fbbe1bb479017ed4fe85e2751afc4fad82052fd0d9fade733b53b877b92",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Synchronize spring, crouch, sprint, stand, rest and greetings to the animated path. Flipper bones, swimming undulation, fin waves and tail strokes keep the water species in motion."
+    },
+    {
+      "path": "src/game/render3d/wildlife-rig.ts",
+      "sha256": "add78d2c973da19f0591d1634fe37fa85e344ff912b9f6883d5efa5a704747b9",
+      "moduleDigest": "253a0a6b0221c4bfeecdd38acd1abe1a88383b1b0481cf02146d33677747ee71",
+      "assetsDigest": "7977ff1f08cc96f4453d1e9b369349a7a82290ee2e4626ac076a434bb653831c",
+      "sites": [
+        "Bone",
+        "BufferGeometry",
+        "SkinnedMesh",
+        "Skeleton"
+      ],
+      "predecessor": null,
+      "review": "Add connected vertex-coloured fin rings to the skinned asset builder for a continuous bat ray wing. Original geometry, no textures."
+    },
+    {
+      "path": "src/game/render3d/wildlife-shapes.ts",
+      "sha256": "336f12b6b139089c20480bc55ca05e0929fb77a8d4f0a65726f29e5bb1b78fbb",
+      "moduleDigest": "a2d024153ae1afb80caad8dd72c5248f4e9aa2f1fb93d80a026a7fd2a6f8477d",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "All 28 entries have explicit authored proportions. Four fin-based bodies never receive land legs. Add hoof and paw poses, marking variations and tails."
+    },
+    {
+      "path": "src/game/render3d/young-residents.ts",
+      "sha256": "11e7ba7ae74b2aaec27a2440f20b39b9f7c717506fe4a6dffc898a394d8068d7",
+      "moduleDigest": "45307246e98b7e5f73db730a1173ffdf7595401358e73f07a9d1cbbe16a77d43",
+      "assetsDigest": "208408bba5c898d5cf8a0f30e036854c1ff0c80adbbb7035bea484862c35c5e8",
+      "sites": [
+        "Group",
+        "MeshLambertMaterial",
+        "MeshBasicMaterial",
+        "CircleGeometry",
+        "Mesh",
+        "Mesh",
+        null
+      ],
+      "predecessor": null,
+      "review": "Borrowed skinned species meshes retain their authored joints and gaits. Camera tracks the selected growing resident. Scale two separate feeder meshes about their own centres for each life stage. Adjust lion head dip and weight shift, keep elephant trunk reach independent of juvenile head width, keep the contact shadow and release all geometry."
+    },
+    {
+      "path": "src/game/render3d/zebra/residents-scene.ts",
+      "sha256": "56b52176e12015073b57fe7b000d0c6356388591351709777195a6e955fca6a6",
+      "moduleDigest": "1baace94f7c2756f34c9ad9bbfb8878229c483638b5cf6a07962e7dcc22d769d",
+      "assetsDigest": "7c8a3ea87cc740235b25b85b7775c00ae3be92b25485312a1155369ba6e629c4",
+      "sites": [
+        "Group",
+        "MeshStandardMaterial",
+        null
+      ],
+      "predecessor": "42b680d75ec3f1b9cab0253b4ce54e4f81e56a8762bd68ee79d727bb5e6ae2a2",
+      "review": "Pin the lowered grazing target to the actual vertical and forward feeding anchors in both rigs. Keep the independent jaw, ears and tail beats."
+    }
+  ]
+}

@@ -67,14 +67,27 @@ export function createTropicalDiorama(world: RuntimeWorld) {
   const origin=sceneOrigin(world),centerX=world.width/2-origin.x,centerZ=world.height/2-origin.z;
   box(terrain,'#94724e',[centerX,-.37,centerZ],[world.width,.68,world.height]);
   box(terrain,'#c5a77b',[centerX,-.08,centerZ],[world.width+.04,.16,world.height+.04]);
+  // Adjacent lawns meet at identical positions, heights, normals and tints.
+  // Do not submit hidden vertical faces through the grass between cells.
+  const groundA=new Color('#7fa262'),groundB=new Color('#98b772'),tint=new Color();
+  function turf(x:number,z:number){
+    const first=terrain.positions.length/9;
+    for(const [dx,dz] of [[-.5,-.5],[-.5,.5],[.5,.5],[-.5,-.5],[.5,.5],[.5,-.5]]){
+      const u=x+dx,v=z+dz;
+      const w=.45+.21*Math.sin(.85*u+.15*v)+.20*Math.cos(.45*v-.13*u)+.13*Math.sin(.94*v-.62*u);
+      tint.copy(groundA).lerp(groundB,w);
+      terrain.positions.push(u,.022,v);terrain.normals.push(0,1,0);
+      terrain.colors.push(tint.r,tint.g,tint.b);
+    }
+    terrain.ranges.push({first,count:2,id:terrain.owner});
+  }
   for (const tile of world.tiles) {
     const [x,z] = point(tile.cell.x,tile.cell.z),id=`tile-${tile.cell.x}-${tile.cell.z}`;
     catalog.identities.set(id,{id,category:'tile',kind:tile.path?'path':tile.terrain,ordinal:0,cell:{...tile.cell}});
     catalog.bounds.set(id,new Box3(new Vector3(x-.5,0,z-.5),new Vector3(x+.5,.055,z+.5)));
     selectable.forEach(b=>b.owner=id);
     if (tile.terrain === 'land') {
-      const greens = ['#87ac68','#8caf6b','#90b16f','#89ab69'];
-      box(terrain,greens[(tile.cell.x*7+tile.cell.z*3)%4],[x,-.018,z],[1,.08,1]);
+      turf(x,z);
       if (tile.path&&tile.cell.x===world.gate.x&&tile.cell.z===world.gate.z) box(props,'#edcd91',[x,.04,z],[.94,.06,.94]);
     } else {
       box(terrain,'#cbbd8f',[x,-.025,z],[1,.06,1]);
@@ -139,7 +152,8 @@ export function createTropicalDiorama(world: RuntimeWorld) {
     const object=new Mesh(geometry,material); object.name=name; object.castShadow=batch===plants||batch===props;object.receiveShadow=selectable.includes(batch)&&batch!==water; group.add(object);if(selectable.includes(batch))catalog.batches.push({mesh:object,ranges:batch.ranges});return object;
   }
   const standard=()=>new MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,flatShading:true});
-  mesh(terrain,'land and creek banks',standard()); const canopyMaterial=standard();const canopy=mesh(plants,'tropical canopy and reeds',canopyMaterial); mesh(props,'gate and rocks',standard());
+  const lawn=standard();
+  mesh(terrain,'land and creek banks',lawn); const canopyMaterial=standard();const canopy=mesh(plants,'tropical canopy and reeds',canopyMaterial); mesh(props,'gate and rocks',standard());
   mesh(water,'creek water',new MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.02}));
   const glints=mesh(sparkle,'water glints',new MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.62,depthWrite:false}));
   const contactShade=mesh(shadows,'soft contact shade',new MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.08,depthWrite:false}));
@@ -147,6 +161,11 @@ export function createTropicalDiorama(world: RuntimeWorld) {
   const bounds=new Box3().setFromObject(group);
   let visualGameTimeMs=0, waterFlowOffset=0;
   return { group, bounds, geometries, materials, catalog,
+    setNight(n:number){
+      // Keep the playfield in the colour family of the outer hills while
+      // preserving the fill light on animals, paths and signposts.
+      lawn.color.setRGB(1-.50*n,1-.45*n,1-.13*n);
+    },
     setLowGraphics(low:boolean){glints.visible=!low;contactShade.visible=true;canopy.material=canopyMaterial;},
     update(gameTimeMs:number,reducedMotion:boolean) { visualGameTimeMs=gameTimeMs; waterFlowOffset=reducedMotion?0:Math.sin(gameTimeMs*.0006)*.06; glints.position.z=waterFlowOffset; },
     inspect:()=>({sceneryGlintsVisible:glints.visible,sceneryShadeVisible:contactShade.visible,scenerySimpleLighting:canopy.material===glints.material,sceneryCanopyLit:canopy.material===canopyMaterial,visualGameTimeMs,waterFlowOffset,terrainTiles:world.tiles.length,creekTiles:world.tiles.filter(t=>t.terrain==='creek').length,palmTrees:6,broadleafTrees:4,understoryClumps:10,riverbankSegments:world.tiles.filter(t=>t.terrain==='creek').length,entranceGates:1}),

@@ -6,6 +6,11 @@ import { createServer } from 'node:net';
 
 export const BROWSER_CASES=['desktop-native','portrait-native-id','landscape-native-id','native-lifecycle','injected-failure-retry','navigation-reload','tutorial-home','animal-articles'];
 export const ANIMAL_ARTICLE_ROUTES=['makaw','gajah','singa','jerapah','zebra'].map(slug=>'/artikel/'+slug+'/');
+// Independent of the rendered page so a missing topic cannot shrink the expected set.
+export const TUTORIAL_CHAPTERS=Object.freeze([
+  'mulai','misi-pertama','rawat','pengunjung','warung','habitat','kereta',
+  'zona','safari','kamera','mode','simpan','bantuan',
+]);
 export const PRODUCT_ROUTES=['/','/en/','/animals/','/wildlife/','/pets/','/learn/','/adventures/','/gear/','/about/','/play/','/tutorial/','/en/tutorial/','/artikel/',...ANIMAL_ARTICLE_ROUTES];
 export const STATIC_PAGE_COUNT=PRODUCT_ROUTES.length+1; // Includes the custom 404.html.
 export const IPC_BROWSER_METHOD='isolated-playwright-local-build';
@@ -94,6 +99,24 @@ export async function safeRunDirectories(runs) {
   }
   return result.sort();
 }
+// Expanded desktop controls sit to the right of the map. The phone panel sits
+// below it. Measure the unobscured viewport intersection of the actual canvas.
+export function mapExpanded(id, width, height, panel) {
+  if (!panel) return false;
+  const {originalWidth, originalHeight, collapsedWidth, collapsedHeight,
+    originalArea, collapsedArea, beside} = panel;
+  const dimensions = [originalWidth, originalHeight, collapsedWidth, collapsedHeight, originalArea, collapsedArea];
+  if (!dimensions.every(n => Number.isFinite(n) && n > 0)) return false;
+  if (Math.max(originalWidth, collapsedWidth) > width || Math.max(originalHeight, collapsedHeight) > height) return false;
+  if (originalArea > originalWidth * originalHeight || collapsedArea > collapsedWidth * collapsedHeight) return false;
+  if (collapsedArea <= originalArea) return false;
+  if (id === 'desktop-native') {
+    return beside === true && collapsedWidth > originalWidth && collapsedHeight >= originalHeight * 0.9 &&
+      collapsedArea >= originalArea * 1.25;
+  }
+  return beside === false && collapsedHeight > originalHeight && collapsedWidth >= originalWidth;
+}
+
 export function browserVerdict(receipt,report) {
   const errors=[],missing=[];const fail=message=>errors.push(message);
   if(!receipt)return {status:'UNRUN',errors:[],missing:BROWSER_CASES};
@@ -112,6 +135,7 @@ export function browserVerdict(receipt,report) {
     if(id.endsWith('native')||id.endsWith('native-id')) {
       const [width,height]=id==='desktop-native'?[1366,768]:id==='portrait-native-id'?[360,780]:[780,360];
       if(d.width!==width||d.height!==height||!Number.isFinite(d.documentWidth)||d.documentWidth<=0||d.documentWidth>width||d.state!=='ready'||d.canvas!==1||d.visualReviewed!==true||row.screenshot!==`screens/${id}.jpg`||d.entryScript!==report.entryScript)fail(`${id}: viewport/render/build/screenshot mismatch`);
+      if(!mapExpanded(id,width,height,d.bottomPanel))fail(`${id}: expected visible map expansion when hiding the panel`);
       if(id.endsWith('-id')&&d.lang!=='id')fail(`${id}: missing Indonesian state`);
     }
     if(id==='tutorial-home') {
@@ -119,7 +143,9 @@ export function browserVerdict(receipt,report) {
       if(pages.length!==2)fail('Tutorial needs desktop and phone observations');
       for(const [lang,home,guide,width,height] of [['id','/','/tutorial/',1366,768],['en','/en/','/en/tutorial/',360,780]]) {
         const p=pages.find(page=>page.lang===lang);
-        if(!p||p.home!==home||p.guide!==guide||p.width!==width||p.height!==height||p.chapters!==8||
+        if(!p||p.home!==home||p.guide!==guide||p.width!==width||p.height!==height||p.chapters!==TUTORIAL_CHAPTERS.length||
+          !Array.isArray(p.chapterIds)||p.chapterIds.length!==TUTORIAL_CHAPTERS.length||
+          TUTORIAL_CHAPTERS.some((id,i)=>p.chapterIds[i]!==id)||
           p.mobileScreens!==6||p.desktopScreens!==6||p.play!=='/play/'||p.canonical!=='https://myzootwin.com'+guide||
           p.homeOverflow!==false||p.guideOverflow!==false)fail(`Tutorial route, screenshots or layout mismatch for ${lang}`);
       }

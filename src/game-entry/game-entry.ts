@@ -1,7 +1,9 @@
+import {channelFor,mountModes,selectedMode,openModeTools} from './park-modes.ts';
 import {containDialogFocus} from './dialog-focus.ts';
 import type {PreviewLoader} from '../game/render3d/preview-controller.ts';
 import {createAmbience} from '../game/audio/ambience.ts';
-import {readMutedPreference} from '../game/core/audio-settings.ts';
+import type {Signal} from '../game/audio/signals.ts';
+import {readVolume,readMutedPreference} from '../game/core/audio-settings.ts';
 import {readVisualSettings,type VisualSettings} from '../game/core/visual-settings.ts';
 import {mountVisualSettings} from './visual-settings-panel.ts';
 import {chooseGameLocale} from './i18n-format.ts';
@@ -11,11 +13,11 @@ import {mountFarmUi} from './farm-ui.ts';
 import { createPauseGate } from './pause-gate.ts';
 import { mountRestartPanel } from './restart-panel.ts';
 import { mountRecoveryPanel } from './recovery-panel.ts';
-import { entryMessages, isEntryLocale, readEntryLocale, saveEntryLocale, type EntryLocale, type EntryMessage } from './locale';
+import { entryMessages, isEntryLocale, landingLocale, readEntryLocale, saveEntryLocale, type EntryLocale, type EntryMessage } from './locale';
 import { mountPreviewPanel } from './preview-panel';
 import { createAutosave } from '../game/persistence/autosave.ts';
 import {type DurableBackend} from '../game/persistence/durable-backend.ts';
-import {createZebraIndexedDbBackend} from '../game/persistence/zebra-backend.ts';
+import {createParkBackend} from '../game/persistence/park-backend.ts';
 import type {ZooSave} from '../game/core/zoo-state.ts';
 function browserFactory() {
     try {
@@ -44,6 +46,7 @@ export function mountGameEntry(root: HTMLElement, options: {
     const mapActions = options.mapFirst ? root.querySelector<HTMLElement>('[data-map-actions]') : null;
     const mapControl = mapActions?.querySelector<HTMLButtonElement>('[data-map-control]');
     const mapFirst = Boolean(mapControl);
+    const slot=mapFirst?selectedMode(root.ownerDocument.defaultView?.location.search??''):'career';
     const cameraToolbar = root.querySelector<HTMLElement>('.zoo-camera-toolbar');
     const cameraHome = cameraToolbar?.parentNode, cameraNext = cameraToolbar?.nextSibling;
     if (mapActions && cameraToolbar) mapActions.append(cameraToolbar);
@@ -58,9 +61,11 @@ export function mountGameEntry(root: HTMLElement, options: {
     const select = root.querySelector<HTMLSelectElement>('[data-entry-language]');
     const status = root.querySelector<HTMLElement>('[data-preference-status]');
     let preview: ReturnType<typeof mountPreviewPanel> | undefined;
-    let locale: EntryLocale = initial.locale;
+    let locale: EntryLocale = initial.source === 'saved' ? initial.locale
+        : landingLocale(root.ownerDocument.referrer, window.location.origin);
     let manualLocale = initial.source === 'saved';
     let visualChoice:VisualSettings|null=readVisualSettings(storage);
+    let volumeChoice=readVolume(storage);
     let mutedChoice:boolean|null=readMutedPreference(storage);
     const ambience=createAmbience({factory:options.audioFactory,changed:()=>visualPanel?.render()});
     let visualPanel:ReturnType<typeof mountVisualSettings>|undefined;
@@ -72,7 +77,7 @@ export function mountGameEntry(root: HTMLElement, options: {
     containDialogFocus(root, events.signal);
     let channel: BroadcastChannel | undefined;
     const writer = crypto.randomUUID();
-    const durable = createAutosave<ZooSave>(options.backend ?? createZebraIndexedDbBackend(browserFactory()), { writer, allowSessionWrite: (): boolean => !mapFirst || (durable.view().active && !resumePending), changed: () => {
+    const durable = createAutosave<ZooSave>(options.backend ?? createParkBackend(browserFactory(),slot), { writer, allowSessionWrite: (): boolean => !mapFirst || (durable.view().active && !resumePending), changed: () => {
             if (disposed)
                 return;
             // Refresh status/visibility without reapplying the locale to every menu.
@@ -83,7 +88,24 @@ export function mountGameEntry(root: HTMLElement, options: {
             visualPanel?.render();
             if (mapFirst && !durable.view().active && preview?.getState().status === 'ready') renderPause();
         }, committed: (revision, generation) => channel?.postMessage({ writer, revision, generation }) });
+    const modes=mapFirst&&root.querySelector('[data-mode-open]')?mountModes(root,slot,{
+        signal:events.signal,pause:syncPause,
+        async save(){
+            const before=durable.view();
+            if(before.restartBusy||before.recoveryBusy||before.phase==='loading')return false;
+            if(!before.active)return true;
+            await durable.flush();
+            const after=durable.inspect();
+            return after.phase==='saved'&&!after.dirty&&!after.inflight&&!after.restartBusy&&!after.recoveryBusy&&
+                (resumePending||!!durable.session.canCommit?.());
+        }
+    }):null;
     const currentVisual=()=>visualChoice??durable.savedVisualSettings()??{graphics:'auto' as const,reducedMotion:false};
+    ambience.setVolume(volumeChoice);
+    root.addEventListener('scene-nature-signal',e=>{
+        const signal=(e as CustomEvent<Signal>).detail;
+        if(signal)ambience.cue(signal);
+    },{signal:events.signal});
     const currentMuted=()=>mutedChoice??durable.savedMuted()??true;
     // A recovery/reset can replace the checkpoint after the renderer cached defaults.
     // Refresh its preferences before opening the recovered state, retaining explicit menu choices.
@@ -98,6 +120,7 @@ export function mountGameEntry(root: HTMLElement, options: {
         locale = language;
         const copy = entryMessages[locale];
         root.lang = locale;
+        modes?.update(locale);
         document.documentElement.lang = locale;
         document.title = copy.pageTitle;
         for (const element of root.querySelectorAll('[data-entry-text]')) {
@@ -256,7 +279,7 @@ export function mountGameEntry(root: HTMLElement, options: {
     }, { signal: events.signal });
     window.addEventListener('pagehide', () => { pauseGate.hold('background', true); syncPause(); void durable.flush(); }, { signal: events.signal });
     if (options.broadcast !== false && typeof BroadcastChannel !== 'undefined') {
-        channel = new BroadcastChannel('myzootwin-progress-v1');
+        channel = new BroadcastChannel(channelFor(slot));
         channel.addEventListener('message', event => {
             const value = event.data;
             if (value?.writer !== writer && Number.isSafeInteger(value?.revision)) {
@@ -309,6 +332,9 @@ export function mountGameEntry(root: HTMLElement, options: {
             const label = v.active
                 ? locale === 'id' ? (paused ? 'Lanjut bermain' : 'Jeda') : (paused ? 'Resume' : 'Pause')
                 : v.hasSave ? (locale === 'id' ? 'Muat ulang simpanan' : 'Reload saved zoo')
+                : slot==='sandbox'?(locale==='id'?'Mulai membangun':'Start building')
+                : slot==='explorer'?(locale==='id'?'Jelajahi':'Explore')
+                : slot==='challenge'?(locale==='id'?'Mulai tantangan':'Start challenge')
                 : locale === 'id' ? 'Mulai misi' : 'Start mission';
             if (mapControl.textContent !== label) mapControl.textContent = label;
             if (v.active) mapControl.setAttribute('aria-pressed', String(paused));
@@ -336,9 +362,14 @@ export function mountGameEntry(root: HTMLElement, options: {
     mapControl?.addEventListener('click', () => {
         if (preview?.getState().status !== 'ready') return;
         const view = durable.view();
+        const first=!view.active||resumePending;
         if (view.active) togglePause();
         else if (view.hasSave) window.location.reload();
         else preview.startGuided();
+        if(first&&durable.view().active&&(slot==='sandbox'||slot==='explorer')){
+            root.dataset.guided='false';
+            openModeTools(root,slot);
+        }
     }, { signal: events.signal });
     root.addEventListener('click',event=>{if(event.isTrusted&&preview?.getState().status==='ready'&&durable.view().active)ambience.gesture();},{signal:events.signal});
     root.addEventListener('hud-layout-change',syncPause,{signal:events.signal});
@@ -346,7 +377,18 @@ export function mountGameEntry(root: HTMLElement, options: {
     pauseObserver.observe(root, { subtree: true, attributes: true, attributeFilter: ['open', 'data-renderer-state'] });
     if (document.hidden)
         pauseGate.hold('background', true);
-    restartPanel = mountRestartPanel(root, { save: durable, locale: () => locale, pause: () => pauseGate.hold('manual', true), closeGame: () => { resumePending = false; preview?.close(); }, replaced: () => { locale = chooseGameLocale(locale, manualLocale, durable.savedLocale()); syncEffectivePreferences(); render(locale); } });
+    restartPanel = mountRestartPanel(root, { save: durable, locale: () => locale, pause: () => pauseGate.hold('manual', true), closeGame: () => { resumePending = false; preview?.close(); }, replaced: () => { locale = chooseGameLocale(locale, manualLocale, durable.savedLocale()); syncEffectivePreferences(); render(locale);
+        // Rehydrate the selected slot after reset or undo, still behind Resume.
+        if(mapFirst&&slot!=='career')void reopenSlot();
+    } });
+    async function reopenSlot(){
+        resumePending=true;
+        if(!await durable.continueSaved()){resumePending=false;syncPause();return}
+        if(disposed)return;
+        syncPause();
+        await preview?.openMap();
+        if(!disposed)render(locale);
+    }
     const hudLayout = mountHudLayout(root, storage);
     const farmUi=mountFarmUi(root);
     root.ownerDocument.addEventListener('myzootwin:privacy-modal', () => syncPause(), { signal: events.signal });
@@ -377,7 +419,7 @@ export function mountGameEntry(root: HTMLElement, options: {
             },
         });
         preview.setPaused(pauseGate.paused());
-        visualPanel=mountVisualSettings(root,storage,{locale:()=>locale,current:currentVisual,currentMuted,audioStatus:()=>ambience.inspect().status,apply:(value,muted)=>{visualChoice={...value};mutedChoice=muted;preview?.setVisualSettings(value);preview?.setMuted(muted);ambience.setMuted(muted);}});
+        visualPanel=mountVisualSettings(root,storage,{locale:()=>locale,current:currentVisual,currentMuted,currentVolume:()=>volumeChoice,audioStatus:()=>ambience.inspect().status,apply:(value,muted,volume)=>{volumeChoice=volume;ambience.setVolume(volume);visualChoice={...value};mutedChoice=muted;preview?.setVisualSettings(value);preview?.setMuted(muted);ambience.setMuted(muted);}});
         syncEffectivePreferences();
         for(const button of root.querySelectorAll<HTMLButtonElement>('[data-open-dialog="play-settings"]'))button.disabled=false;
         render(locale);
@@ -390,6 +432,7 @@ export function mountGameEntry(root: HTMLElement, options: {
             if (disposed)
                 return;
             disposed = true;
+            modes?.dispose();
             visualPanel?.dispose();
             ambience.dispose();
             farmUi.dispose();

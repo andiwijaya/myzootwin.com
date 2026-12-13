@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {Box3,OrthographicCamera,Vector3} from 'three';
+import {Box3,BoxGeometry,OrthographicCamera,Vector3} from 'three';
 import {appendElephantZone} from '../src/game/world/elephant-expansion.ts';
 import {sceneOrigin,toScene,sceneToCell} from '../src/game/world/scene-coordinates.ts';
-import {createTropicalDiorama} from '../src/game/render3d/tropical-diorama.ts';
+import {Batch,createTropicalDiorama} from '../src/game/render3d/tropical-diorama.ts';
 import {fitIsometricCamera} from '../src/game/render3d/isometric-camera.ts';
 import {raycastScene} from '../src/game/render3d/scene-picking.ts';
 import {createPlacementPreview} from '../src/game/render3d/placement-preview.ts';
@@ -24,10 +24,74 @@ const originalScene=JSON.parse(readFileSync(new URL('./fixtures/elephant-legacy-
 const dispose=scene=>{scene.geometries.forEach(g=>g.dispose());scene.materials.forEach(m=>m.dispose());};
 const bounds=g=>{g.updateMatrixWorld(true);const b=new Box3().setFromObject(g);return [b.min.toArray(),b.max.toArray()];};
 
-test('V1 scenery exactly matches geometry hashes and all identities frozen from the original Git source',()=>{
-  const world=structuredClone(fixture.world);world.habitats=[];world.resources=[];world.tiles.forEach(t=>{t.occupantId=null;t.path=t.cell.x===1&&t.cell.z===8;});const scene=createTropicalDiorama(world);
-  try{scene.geometries.forEach((g,i)=>{for(const key of ['position','normal','color']){const a=g.getAttribute(key).array;assert.equal(createHash('sha256').update(Buffer.from(a.buffer,a.byteOffset,a.byteLength)).digest('hex'),originalScene.geometries[i][key]);}});
-    for(const {id,identity,min,max}of originalScene.catalog){assert.deepEqual(scene.catalog.identities.get(id),identity);assert.deepEqual(scene.catalog.bounds.get(id).min.toArray(),min);assert.deepEqual(scene.catalog.bounds.get(id).max.toArray(),max);}
+const surface={
+  position:'7e10a0a891804afd1097f841b8909d97fa8e4172ee67f7cabae24f9c38ea3de3',
+  normal:'42f992ec163c957e04174aa34cb6097b4bff39eb0775192af318baf01d01ee13',
+  color:'dcc82db206de6ba11ca0fd8b3b0c9dc94016bf77f5f7fe93c9384afdc76bf47f'
+};
+function checkAttributes(geometry,expected){
+  for(const key of ['position','normal','color']){
+    const a=geometry.getAttribute(key).array;
+    assert.equal(createHash('sha256').update(Buffer.from(a.buffer,a.byteOffset,a.byteLength)).digest('hex'),expected[key],key);
+  }
+}
+
+// The old boxes had ten hidden triangles per grass cell. Verify every corner
+// and rebuild only those boxes in the test, keeping creek and base bytes from
+// the actual scene. The original V1 fixture and every old digest stay pinned.
+function checkGround(world,scene){
+  const ground=scene.geometries[0];
+  checkAttributes(ground,surface);
+  const ranges=scene.catalog.batches.find(b=>b.mesh.geometry===ground).ranges;
+  const old=new Batch();
+  const land=new Map(world.tiles.filter(t=>t.terrain==='land').map(t=>[`tile-${t.cell.x}-${t.cell.z}`,t.cell]));
+  const paint=['#87ac68','#8caf6b','#90b16f','#89ab69'];
+  const pos=ground.getAttribute('position'),norm=ground.getAttribute('normal');
+  let first=0;
+  assert.equal(land.size,112);
+  for(const range of ranges){
+    assert.equal(range.first,first);
+    first+=range.count;
+    const cell=land.get(range.id);
+    if(!cell){
+      for(const [out,key] of [[old.positions,'position'],[old.normals,'normal'],[old.colors,'color']]){
+        out.push(...ground.getAttribute(key).array.subarray(range.first*9,first*9));
+      }
+      continue;
+    }
+    assert.equal(range.count,2);land.delete(range.id);
+    const {x,z}=toScene(cell,world);
+    let i=range.first*3;
+    for(const [dx,dz]of [[-.5,-.5],[-.5,.5],[.5,.5],[-.5,-.5],[.5,.5],[.5,-.5]]){
+      assert.deepEqual([pos.getX(i),pos.getY(i),pos.getZ(i)],[x+dx,Math.fround(.022),z+dz]);
+      assert.deepEqual([norm.getX(i),norm.getY(i),norm.getZ(i)],[0,1,0]);
+      i++;
+    }
+    old.add(new BoxGeometry(1,1,1),paint[(cell.x*7+cell.z*3)%4],[x,-.018,z],[1,.08,1]);
+  }
+  assert.equal(land.size,0);
+  assert.equal(first*3,pos.count);
+  const reference=old.geometry();
+  try{
+    assert.equal(reference.getAttribute('position').count-pos.count,112*10*3);
+    checkAttributes(reference,originalScene.geometries[0]);
+  }finally{reference.dispose();}
+}
+
+test('V1 keeps the frozen scene, all pick bounds and the playing surface after removal of hidden turf faces',()=>{
+  const world=structuredClone(fixture.world);world.habitats=[];world.resources=[];world.tiles.forEach(t=>{t.occupantId=null;t.path=t.cell.x===1&&t.cell.z===8;});
+  const scene=createTropicalDiorama(world);
+  try{
+    assert.equal(scene.geometries.length,originalScene.geometries.length);
+    checkGround(world,scene);
+    for(let i=1;i<scene.geometries.length;i++)checkAttributes(scene.geometries[i],originalScene.geometries[i]);
+    assert.equal(scene.catalog.identities.size,originalScene.catalog.length);
+    assert.equal(scene.catalog.bounds.size,originalScene.catalog.length);
+    for(const {id,identity,min,max}of originalScene.catalog){
+      assert.deepEqual(scene.catalog.identities.get(id),identity);
+      assert.deepEqual(scene.catalog.bounds.get(id).min.toArray(),min);
+      assert.deepEqual(scene.catalog.bounds.get(id).max.toArray(),max);
+    }
   }finally{dispose(scene);}
 });
 

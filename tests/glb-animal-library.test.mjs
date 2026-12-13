@@ -20,3 +20,55 @@ test('verified EXT_texture_webp images retain shared ownership for scenery clone
 test('an owner redraw cannot automatically restart a failed load, while an explicit retry can recover',async()=>{const f=fixture(),id='zebra-zaki-low-v01';let requests=0,bad=true,library;library=createAnimalLibrary({fetcher:async url=>{if(String(url).endsWith('.br')){requests++;if(bad)return new Response('fault',{status:503});}return f.fetcher(url);},parse:f.parse,changed:()=>library.ensure(id)});await assert.rejects(library.load(id),/HTTP 503/);await Promise.resolve();assert.equal(requests,1);assert.equal(library.inspect().animalPending,0);assert.equal(library.ensure(id),false);bad=false;await library.load(id);assert.equal(requests,2);assert.equal(library.ensure(id),true);library.dispose();});
 
 test('the same verified image keeps distinct UV channels and sampler settings',async()=>{const f=fixture(),library=createAnimalLibrary({fetcher:f.fetcher,parse:async(...args)=>{const result=await f.parse(...args);f.made.at(-1).texture.channel=f.made.length-1;return result;}});await library.load('zebra-zaki-low-v01');await library.load('zebra-zuri-low-v01');assert.equal(library.inspect().animalSharedTextures,2);const a=library.instantiate('zebra-zaki-low-v01','zaki'),b=library.instantiate('zebra-zuri-low-v01','zuri');assert.notEqual(a.mesh.material.map,b.mesh.material.map);assert.equal(a.mesh.material.map.channel,0);assert.equal(b.mesh.material.map.channel,1);library.dispose();assert.equal(library.inspect().animalSharedTextures,0);});
+
+test('The park keeps at most four unused variants after the last sync, without evicting visible models or closing shared images',async()=>{
+ const f=fixture();
+ for(let i=0;i<5;i++){
+  const extra=structuredClone(f.catalogue.models[0]);
+  extra.variant='visitor'+i;
+  extra.id='zebra-'+extra.variant+'-high-v01';
+  extra.detail='high';
+  extra.url='models/'+extra.id+'-abc.glb.br';
+  f.catalogue.models.push(extra);
+ }
+ const library=createAnimalLibrary({fetcher:f.fetcher,parse:f.parse,retainVariants:true});
+ const ids=f.catalogue.models.map(m=>m.id);
+ for(const id of ids)await library.load(id);
+ const a=library.instantiate(ids[0],'resident');
+ const b=library.instantiate(ids[1],'walking');
+ const second=library.instantiate(ids[1],'walking-2');
+ library.release(b);
+ library.trimVariants();
+ assert.equal(library.inspect().animalTemplates,6);
+ assert.equal(library.inspect().animalInstances,2);
+ assert.equal(f.made[2].geometryDisposed,1);
+ assert.equal(f.made[1].geometryDisposed,0);
+ library.release(second);
+ library.release(second);
+ library.trimVariants();
+ assert.equal(f.made[3].geometryDisposed,1);
+ assert.equal(f.made[1].geometryDisposed,0);
+ assert.equal(library.inspect().animalTemplates,5);
+ const cached=await library.load(ids[1]);
+ assert.ok(cached);assert.equal(f.made.length,7);
+ for(let n=0;n<50;n++){
+  const fresh=library.instantiate(ids[1],'walking');
+  assert.notEqual(fresh.mesh.skeleton,second.mesh.skeleton);
+  library.release(fresh);
+  library.trimVariants();
+  assert.equal(library.inspect().animalInstances,1);
+  assert.equal(library.inspect().animalTemplates,5);
+ }
+ assert.equal(a.released,false);assert.equal(library.inspect().animalSharedTextures,1);
+ assert.equal(f.made[0].imageClosed,0);
+ library.dispose();library.dispose();library.trimVariants();
+ assert.ok(a.released);
+ for(const model of f.made){
+  assert.equal(model.geometryDisposed,1);
+  assert.equal(model.materialDisposed,1);
+  assert.equal(model.imageClosed,1);
+  assert.equal(model.textureDisposed,1);
+ }
+ const totals=library.inspect();
+ for(const [k,v] of Object.entries(totals))assert.equal(v,k==='animalLibraryDisposed'?true:0,k);
+});

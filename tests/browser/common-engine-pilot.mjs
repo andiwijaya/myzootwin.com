@@ -88,7 +88,12 @@ async function runProfile(name, viewport, touch) {
     await press('[data-save-recovery-confirm]');
     await openSave(6, 'common-engine', true);
     assert.deepEqual(await checkpoint(page, databaseName, 'elephant-v1-backup'), oldRecord);
-    const migrated = JSON.parse((await checkpoint(page, databaseName, 'primary')).payload);
+    const envelope = JSON.parse((await checkpoint(page, databaseName, 'primary')).payload);
+    assert.equal(envelope.schemaVersion, 6);
+    assert.equal(envelope.park.slot, 'career');
+    const migrated = envelope.zoo;
+    const priorV5 = JSON.parse((await checkpoint(page, databaseName, 'park-v5-backup')).payload);
+    assert.deepEqual(priorV5,migrated);
     assert.equal(migrated.schemaVersion, 5);
     assert.equal(migrated.tick, legacy.tick);
 
@@ -109,7 +114,10 @@ async function runProfile(name, viewport, touch) {
     await attribute(page, save, 'data-save-phase', 'saved');
 
     const saved = await checkpoint(page, databaseName, 'primary');
-    const state = JSON.parse(saved.payload);
+    const after = JSON.parse(saved.payload);
+    assert.equal(after.schemaVersion, 6);
+    assert.equal(after.park.slot, 'career');
+    const state = after.zoo;
     const water = state.world.resources.find(({ kind }) => kind === 'water');
     const priorOperations = new Set(migrated.ledger.map(({ operationId }) => operationId));
     const refills = state.ledger.filter(({ kind, relatedId, operationId }) =>
@@ -137,7 +145,7 @@ async function runProfile(name, viewport, touch) {
     assert.equal(display.height, viewport.height);
     assert.equal(display.touch, touch);
     assert.ok(display.scrollWidth <= display.width);
-    console.log(JSON.stringify({ profile: name, mode, ...display, engine: '0.3.0', database: databaseName, saveVersion: '1 → 5',
+    console.log(JSON.stringify({ profile: name, mode, ...display, engine: '0.3.0', database: databaseName, saveVersion: '1 → 5 → 6',
       tick: [legacy.tick, state.tick], refillTick: refills[0].tick, water: [6, water.stock], careCommands: 1, saveRevision: saved.revision,
       reopened: true, v1BackupIdentical: true, nativeRollback: normalRoute }));
   } catch (error) {

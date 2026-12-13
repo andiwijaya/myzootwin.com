@@ -92,8 +92,8 @@ export function mountHudLayout(root: HTMLElement, storage?: Pick<Storage, 'getIt
     function renderBottomToggle() {
         if (!bottomToggle || !bottomPanel) return;
         const label = root.lang === 'id'
-            ? (bottomOpen ? 'Sembunyikan panel bawah' : 'Tampilkan panel bawah')
-            : (bottomOpen ? 'Hide bottom panel' : 'Show bottom panel');
+            ? (bottomOpen ? 'Sembunyikan panel' : 'Tampilkan panel')
+            : (bottomOpen ? 'Hide panel' : 'Show panel');
         if (bottomToggle.textContent !== label) bottomToggle.textContent = label;
         bottomToggle.hidden = !active;
         bottomPanel.hidden = !bottomOpen;
@@ -106,6 +106,7 @@ export function mountHudLayout(root: HTMLElement, storage?: Pick<Storage, 'getIt
             el.textContent = text;
     };
     function select(tab: HudTab, focus = false, manual = false) {
+        if(root.dataset.parkMode==='explorer')tab='care';
         selected = tab;
         for (const name of HUD_TABS) {
             const button = root.querySelector<HTMLButtonElement>(`[data-hud-tab="${name}"]`), pane = root.querySelector<HTMLElement>(`[data-hud-pane="${name}"]`);

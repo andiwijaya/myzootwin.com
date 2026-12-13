@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { brotliDecompressSync } from 'node:zlib';
 import { build } from 'vite';
 import { withIpcPreview } from './ipc-preview.mjs';
-import { ANIMAL_ARTICLE_ROUTES, childPath, fixtureIdentityMatches, json, now } from './tooling.mjs';
+import { ANIMAL_ARTICLE_ROUTES, TUTORIAL_CHAPTERS, mapExpanded, childPath, fixtureIdentityMatches, json, now } from './tooling.mjs';
 
 const productOrigin = 'http://127.0.0.1:4321';
 const fixtureOrigin = 'http://127.0.0.1:4322';
@@ -69,7 +69,14 @@ async function productViewport(page, width, height, id, directory) {
     sideVisible: await rail.isVisible(),
   });
   const frame = page.locator('.preview-frame');
-  const originalHeight = (await frame.boundingBox()).height;
+  const visibleArea = () => page.locator(stage + ' canvas').evaluate(canvas => {
+    const { top, right, bottom, left } = canvas.getBoundingClientRect();
+    return Math.max(0, Math.min(innerWidth, right) - Math.max(0, left)) *
+      Math.max(0, Math.min(innerHeight, bottom) - Math.max(0, top));
+  });
+  const original = await frame.boundingBox();
+  const originalArea = await visibleArea();
+  const beside = (await panel.boundingBox()).x >= original.x + original.width;
   assert.equal(await bottom.getAttribute('aria-expanded'), 'true');
   assert.equal(await side.getAttribute('aria-expanded'), 'false');
   assert.equal(await panel.isVisible(), true);
@@ -83,8 +90,13 @@ async function productViewport(page, width, height, id, directory) {
     const rect = node.getBoundingClientRect();
     return rect.top >= -1 && rect.bottom <= innerHeight + 1;
   }), true);
-  const collapsedHeight = (await frame.boundingBox()).height;
-  assert.ok(collapsedHeight > originalHeight);
+  const collapsed = await frame.boundingBox();
+  const bottomPanel = {
+    originalWidth: original.width, originalHeight: original.height,
+    collapsedWidth: collapsed.width, collapsedHeight: collapsed.height,
+    originalArea, collapsedArea: await visibleArea(), beside,
+  };
+  assert.ok(mapExpanded(id, width, height, bottomPanel), JSON.stringify(bottomPanel));
   await side.click();
   assert.equal(await side.getAttribute('aria-expanded'), 'true');
   assert.equal(await panel.isVisible(), false);
@@ -116,7 +128,7 @@ async function productViewport(page, width, height, id, directory) {
   assert.equal(data.state, 'ready');
   assert.equal(data.canvas, 1);
   if (id.endsWith('-id')) assert.equal(data.lang, 'id');
-  return { screenshot, data: { ...data, bottomPanel: { originalHeight, collapsedHeight },
+  return { screenshot, data: { ...data, bottomPanel,
     menuReloads: { collapsedAfterReload, reopenedAfterReload }, visualReviewed: false } };
 }
 
@@ -141,7 +153,11 @@ async function tutorialFromHome(page) {
     const article = page.locator('[data-tutorial-page]');
     const chapterIds = await article.locator('[data-tutorial-chapter]').evaluateAll(nodes => nodes.map(node => node.id));
     const links = await article.locator('nav a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
-    assert.equal(chapterIds.length, 8);
+    assert.deepEqual(chapterIds, TUTORIAL_CHAPTERS);
+    const titles = await article.locator('[data-tutorial-chapter] h2').allTextContents();
+    assert.equal(titles.length, chapterIds.length);
+    assert.ok(titles.every(title => title.trim()));
+    assert.deepEqual(await article.locator('nav a').allTextContents(), titles);
     assert.deepEqual(links, chapterIds.map(id => '#' + id));
     const search = article.locator('[data-tutorial-search]');
     await search.waitFor({ state: 'visible' });
@@ -149,8 +165,16 @@ async function tutorialFromHome(page) {
     const query = search.getByRole('searchbox');
     const results = search.locator('#tutorial-results a');
     const queries = lang === 'id'
-      ? [['cara beri MAKÁN', '#rawat'], ['Q01', '#misi-pertama'], ['rota', '#kamera']]
-      : [['Q01', '#misi-pertama'], ['elephant', '#habitat'], ['two fingers', '#kamera']];
+      ? [
+          ['cara beri MAKÁN', '#rawat'], ['Q01', '#misi-pertama'], ['kios restok', '#warung'],
+          ['kereta api', '#kereta'], ['komodo', '#zona'], ['safari malam', '#safari'],
+          ['Sandbox', '#mode'], ['rota', '#kamera'],
+        ]
+      : [
+          ['Q01', '#misi-pertama'], ['elephant', '#habitat'], ['food stall', '#warung'],
+          ['roller coaster', '#kereta'], ['komodo', '#zona'], ['night safari', '#safari'],
+          ['Sandbox', '#mode'], ['two fingers', '#kamera'],
+        ];
     for (const [text, target] of queries) {
       await query.fill(text);
       assert.equal(await results.first().getAttribute('href'), target);
@@ -197,7 +221,7 @@ async function tutorialFromHome(page) {
     const play = new URL(page.url()).pathname;
     assert.equal(play, '/play/');
     await ready(page);
-    pages.push({ lang, home, guide, width, height, chapters: chapterIds.length, mobileScreens, desktopScreens,
+    pages.push({ lang, home, guide, width, height, chapters: chapterIds.length, chapterIds, mobileScreens, desktopScreens,
       play, canonical, homeOverflow, guideOverflow });
   }
   return { data: { pages } };

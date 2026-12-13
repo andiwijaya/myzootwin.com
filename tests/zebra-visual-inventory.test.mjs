@@ -19,6 +19,8 @@ const polishExtension=JSON.parse(readFileSync(new URL('./fixtures/habitat-polish
 const orbitExtension=JSON.parse(readFileSync(new URL('./fixtures/camera-orbit-visual-extension.json',import.meta.url),'utf8'));
 const tutorialExtension=JSON.parse(readFileSync(new URL('./fixtures/tutorial-visual-extension.json',import.meta.url),'utf8'));
 const articleExtension=JSON.parse(readFileSync(new URL('./fixtures/article-visual-extension.json',import.meta.url),'utf8'));
+const parkExtension=JSON.parse(readFileSync(new URL('./fixtures/tropical-park-visual-extension.json',import.meta.url),'utf8'));
+const fingerprint=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const withoutLine=({line,...record})=>record;
 // Keep the immutable Z0-03 receipt. H1 found Box3Helper and spray's Object3D transform helper omitted by the original regex.
 // Compare its original source inventory after projecting out that explicit scanner correction.
@@ -73,7 +75,26 @@ test('all production-reachable visual sources and nested geometry/part sites rem
  const orbitPaths=new Set(orbitExtension.modules.map(m=>m.path));
  assert.deepEqual([...orbitPaths],['src/game/render3d/camera-controls.ts','src/game/render3d/camera-gestures.ts','src/game/render3d/isometric-camera.ts']);
  assert.deepEqual(orbitExtension.predecessors,beforeOrbit.filter(m=>orbitPaths.has(m.path)).sort(ordered));
- assert.deepEqual(current.modules.filter(protectedModule),[...beforeOrbit.filter(m=>!orbitPaths.has(m.path)),...orbitExtension.modules].sort(ordered),'Reviewed renderer source extensions only');
+ const beforePark=[...beforeOrbit.filter(m=>!orbitPaths.has(m.path)),...orbitExtension.modules];
+ // Each reviewed edit pins its entire unprojected source and AST inventory.
+ // This also covers helper constructors and integration files previously checked by parts alone.
+ assert.equal(parkExtension.base,'2ae3371b71228c58765919dbaf1feeb392b36a08');
+ const parkPaths=new Set(parkExtension.modules.map(m=>m.path));
+ assert.equal(parkPaths.size,parkExtension.modules.length);
+ for(const row of parkExtension.modules){
+  const path=row.path, predecessor=beforePark.find(m=>m.path===path);
+  assert.match(path,/^src\/game\/render3d\/[\w/-]+\.ts$/);
+  assert.ok(row.review.trim().length>20,path);
+  if(protectedModule(row))assert.equal(row.predecessor,predecessor?.sha256??null,'Original renderer receipt for '+path);
+  const currentSource=actual.modules.find(m=>m.path===path);
+  assert.equal(currentSource?.sha256,row.sha256,path);
+  assert.equal(fingerprint(currentSource),row.moduleDigest,'Renderer module inventory '+path);
+  const sites=actual.assets.filter(a=>a.sourcePath===path);
+  assert.equal(fingerprint(sites),row.assetsDigest,'All visual asset records '+path);
+  assert.deepEqual(sites.map(a=>a.type??null),row.sites,path);
+ }
+ const priorModule=m=>protectedModule(m)&&!parkPaths.has(m.path);
+ assert.deepEqual(current.modules.filter(priorModule),beforePark.filter(priorModule).sort(ordered),'Reviewed renderer source extensions only');
  const protectedAsset=a=>!integration.has(a.sourcePath)&&!a.sourcePath.startsWith('src/game/render3d/zebra/')&&a.sourcePath!=='src/game/render3d/scene-selection.ts';
  const priorAssets=[...historical.assets.filter(a=>protectedAsset(a)&&!migrated.has(a.sourcePath)&&!retiredModules.has(a.sourcePath)),...glbExtension.assets.filter(protectedAsset)];
  const beforeGestureAssets=[...priorAssets.filter(a=>!focusPaths.has(a.sourcePath)),...focusExtension.assets.filter(a=>!uiPaths.has(a.sourcePath)),...uiExtension.assets];
@@ -83,15 +104,22 @@ test('all production-reachable visual sources and nested geometry/part sites rem
  const beforeLandscapeAssets=[...beforeTouchPickingAssets.filter(a=>!touchPickingPaths.has(a.sourcePath)),...touchPickingExtension.assets];
  const beforePolishAssets=[...beforeLandscapeAssets.filter(a=>!landscapePaths.has(a.sourcePath)),...landscapeExtension.assets];
  const beforeOrbitAssets=[...beforePolishAssets.filter(a=>!polishPaths.has(a.sourcePath)),...polishExtension.assets];
- assert.deepEqual(current.assets.filter(protectedAsset),[...beforeOrbitAssets.filter(a=>!orbitPaths.has(a.sourcePath)),...orbitExtension.assets].sort(ordered),'Original parts remain exact outside reviewed renderer source extensions');
- for(const path of integration)assert.deepEqual(current.assets.filter(a=>a.sourcePath===path).map(({line,...a})=>a),(path==='src/game/render3d/foundation-scene.ts'?glbExtension.assets:historical.assets).filter(a=>a.sourcePath===path).map(({line,...a})=>a),'Reviewed integration constructors/parts: '+path);
+ const priorAsset=a=>protectedAsset(a)&&!parkPaths.has(a.sourcePath);
+ assert.deepEqual(current.assets.filter(priorAsset),[...beforeOrbitAssets.filter(a=>!orbitPaths.has(a.sourcePath)),...orbitExtension.assets].filter(priorAsset).sort(ordered),'Original parts remain exact outside reviewed renderer source extensions');
+ const starterPath='src/game/render3d/placement-preview.ts';
+ assert.ok(parkPaths.has(starterPath));
+ assert.deepEqual(current.assets.filter(a=>a.owner==='showStarter').map(a=>[a.sourcePath,a.type??a.label]),
+  ['MeshBasicMaterial','InstancedMesh','Starter route'].map(label=>[starterPath,label]));
+ for(const path of integration)assert.deepEqual(current.assets.filter(a=>a.sourcePath===path&&a.owner!=='showStarter').map(({line,...a})=>a),(path==='src/game/render3d/foundation-scene.ts'?glbExtension.assets:historical.assets).filter(a=>a.sourcePath===path).map(({line,...a})=>a),'Reviewed integration constructors/parts: '+path);
  // HP6 adds one reviewed preview image and five exact original capture derivatives.
  // Keep original media bytes/provenance exact; only two retired source references change.
  const originalStatic=new Set(historical.staticVisuals.map(a=>a.assetId));
  assert.deepEqual(current.staticVisuals.filter(a=>originalStatic.has(a.assetId)).map(withoutLine),historical.staticVisuals.map(withoutLine));
  assert.deepEqual(uiExtension.staticSources.map(s=>s.path),['src/components/ZooUiIcon.astro']);
  for(const s of uiExtension.staticSources)assert.equal(createHash('sha256').update(readFileSync(s.path,'utf8').replace(/\r\n/g,'\n')).digest('hex'),s.sha256,'Exact original toolbar SVG source');
- assert.deepEqual(current.staticVisuals.filter(a=>!originalStatic.has(a.assetId)).map(withoutLine),[...extension.staticAdditions,...tutorialExtension.staticAdditions,...uiExtension.staticAdditions,...articleExtension.staticAdditions]);
+ assert.deepEqual(current.staticVisuals.filter(a=>!originalStatic.has(a.assetId)).map(withoutLine),[...extension.staticAdditions,tutorialExtension.staticAdditions[0],
+  {assetId:'src/components/ZooParkTour.astro:inline-visual:0',sourcePath:'src/components/ZooParkTour.astro',tag:'img',status:'NOT_RUN'},
+  ...tutorialExtension.staticAdditions.slice(1),...uiExtension.staticAdditions,...articleExtension.staticAdditions]);
  for(const [directory,count,pattern,images] of [
   ['tutorial',12,/^[a-z]+-(desktop|mobile)\.webp$/,tutorialExtension.screenshots],
   ['articles',5,/^(gajah|jerapah|makaw|singa|zebra)\.webp$/,articleExtension.photos],
@@ -138,12 +166,36 @@ test('all production-reachable visual sources and nested geometry/part sites rem
   assert.ok(Array.isArray(added.provenance)&&added.provenance.length===1,'Content-hash-bound GLB provenance '+added.path);
   accepted.set(added.path,added);
  }
- // The shared layout reuses the reviewed V5 social image. The scanner also
- // recognizes its legacy filename alias; keep the original bytes and provenance.
+ // Reconstruct the previous shared layout references including the legacy alias.
  for(const name of ['v5-zoo-social.jpg','zoo-social.jpg']){
   const path='public/images/home/'+name,record=accepted.get(path);assert.ok(record,path);
   accepted.set(path,{...record,sourceStringReferences:[...record.sourceStringReferences,'src/layouts/BaseLayout.astro'].sort()});
  }
+ // New content-addressed park views replace these references only. Keep
+ // validating every public file, its original bytes and its original rights.
+ for(const name of ['v5-zoo-480.webp','v5-zoo-770.webp','v5-zoo-social.jpg','zoo-social.jpg']){
+  const path='public/images/home/'+name,record=accepted.get(path);assert.ok(record,path);
+  const expected=['src/components/ZooHome.astro'];
+  if(name.endsWith('.jpg'))expected.push('src/layouts/BaseLayout.astro');
+  assert.deepEqual(record.sourceStringReferences,expected);
+  accepted.set(path,{...record,sourceStringReferences:[]});
+ }
+ const noticePath='public/licenses/third-party-notices.txt',previous=accepted.get(noticePath);
+ const noticeBytes=readFileSync(noticePath);
+ assert.equal(createHash('sha256').update(noticeBytes.subarray(0,previous.bytes)).digest('hex'),previous.sha256);
+ accepted.set(noticePath,{...previous,bytes:3946,sha256:'6ab84547ef7e92fc7d92b7658d1e7fc38204f015e5e6149dc6e5ed1aee974437',
+  provenance:[{id:'browser-software-notices-park',rights:'MIT notices for bundled software and runtime helpers',
+   origin:'Extends the exact Three.js and Vite notices with the installed Rolldown license for the generated scene helper.'}]
+ });
+ const siteIcon={
+  path:'public/favicon.ico',url:'/favicon.ico',bytes:2398,
+  sha256:'42375dfa1c41ee06efac3177b592f1f664e3e3ada97cb8a68707d5036e6ee046',
+  sourceStringReferences:[],
+  provenance:[{id:'macaw-favicon-binary',rights:'original_project_work_no_external_art_inputs',
+   origin:'Default browser icon generated from the project macaw SVG for direct media views.'}],
+  distribution:'Copied from public by static build; reference absence does not prevent distribution'
+ };
+ assert.ok(!accepted.has(siteIcon.path));accepted.set(siteIcon.path,siteIcon);
  assert.deepEqual(current.publicAssets,[...accepted.values()].sort((a,b)=>a.path.localeCompare(b.path)),'All copied assets remain exactly reviewed; no unregistered addition/deletion/content/provenance drift');
  assert.equal(createHash('sha256').update(readFileSync(new URL('../'+extension.evidence.path,import.meta.url))).digest('hex'),extension.evidence.sha256);
  assert.equal(extension.staticAdditions.length,1);assert.equal(extension.publicAdditions.length,5);

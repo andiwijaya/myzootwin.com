@@ -14,6 +14,7 @@ function predecessor(old:StoredCheckpoint|null,next:StoredCheckpoint):StoredChec
 /** Same database/store, version5. Exact V4 backup + existing history + winning V5 CAS
  * commit together. Intermediates are labelled; missing V5 provenance is never reconstructed.
  * Product adoption remains gated separately; this is the canonical V5 persistence authority. */
+export const ZEBRA_V4_MIGRATION = {prepare:predecessor,validate:validateZebraV4Backup};
 export function createZebraIndexedDbBackend(factory:IDBFactory|undefined,database=SAVE_DATABASE){
- return createIndexedDbBackend<ZooSaveV5>(factory,database,{codec:ZEBRA_CHECKPOINT_CODEC,databaseVersion:5,minimumSchema:5,preserveV1BeforeMigration:true,preserveV2BeforeMigration:true,v3Migration:{validate:GIRAFFE_V3_MIGRATION.validate,prepare(old,next){return GIRAFFE_V3_MIGRATION.prepare(old,old?next:predecessor(null,next));}},v4Migration:{prepare:predecessor,validate:validateZebraV4Backup}});
+ return createIndexedDbBackend<ZooSaveV5>(factory,database,{codec:ZEBRA_CHECKPOINT_CODEC,databaseVersion:5,minimumSchema:5,preserveV1BeforeMigration:true,preserveV2BeforeMigration:true,v3Migration:{validate:GIRAFFE_V3_MIGRATION.validate,prepare(old,next){return GIRAFFE_V3_MIGRATION.prepare(old,old?next:predecessor(null,next));}},v4Migration:ZEBRA_V4_MIGRATION});
 }
