@@ -9,6 +9,9 @@ import {createTropicalDiorama} from '../src/game/render3d/tropical-diorama.ts';
 import {raycastScene} from '../src/game/render3d/scene-picking.ts';
 import {createPlacementPreview} from '../src/game/render3d/placement-preview.ts';
 import { mountCameraControls } from '../src/game/render3d/camera-controls.ts';
+import {parkOverview} from '../src/game/render3d/park-landscape.ts';
+import {forestLoop,alignment} from '../src/game/park/railway.ts';
+import {toScene} from '../src/game/world/scene-coordinates.ts';
 const frame={width:500,height:350,halfWidth:10,halfHeight:7,rightX:.75,rightZ:-.66,upX:-.35,upZ:-.4,originX:-1,originZ:-1.2,mapWidth:12,mapHeight:10};
 const make=()=>{const n=createCameraNavigation();n.configure(frame);return n;};
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
@@ -274,4 +277,67 @@ test('a small touch remains one tap, but a thumb drag followed by two-finger pan
   fire(s.canvas,'pointerdown',touch(2,320,150));fire(s.canvas,'pointermove',touch(1,175,155));fire(s.canvas,'pointermove',touch(2,345,175));assert.equal(s.c.inspect().cameraAzimuth,rotated);assert.ok(s.c.inspect().cameraZoom>1);
   fire(s.canvas,'pointerup',touch(2,345,175));const lifted=s.c.inspect();fire(s.canvas,'pointermove',touch(1,175,155));assert.deepEqual(s.c.inspect(),lifted);fire(s.canvas,'pointermove',touch(1,195,155));assert.notEqual(s.c.inspect().cameraAzimuth,rotated);fire(s.canvas,'pointerup',touch(1,195,155));assert.equal(taps,1);assert.equal(s.c.inspect().cameraPointers,0);
  }finally{s.finish();}
+});
+
+test('overview covers every built corner and the forest railway on narrow and wide screens',()=>{
+    const map={width:24,height:26};
+    assert.equal(parkOverview(map,[]),null);
+    const route=forestLoop(),rail=alignment(route);
+    assert.ok(rail.ok);
+    const fromTrack=parkOverview(map,[],route);
+    assert.ok(fromTrack&&fromTrack.area.width>50);
+    for(const {p} of rail.line.cells.values()){
+        const v=toScene(p,map,0);
+        assert.ok(fromTrack.bounds.containsPoint(new Vector3(v.x,0,v.z)));
+        assert.ok(fromTrack.bounds.containsPoint(new Vector3(v.x+1,0,v.z+1)));
+    }
+    const max=parkOverview(map,[
+        {kind:'wheel',turn:1,x:-72,z:-78},
+        {kind:'meerkat',turn:0,x:-10,z:4}
+    ]);
+    assert.deepEqual([max.area.width,max.area.depth,max.maxZoom],[96,104,12]);
+    const lots=parkOverview(map,[{kind:'coaster',x:17,z:-13,turn:1}]);
+    assert.equal(lots.area.depth,39);
+    for(const aspect of [393/852,852/393,1366/860]){
+        for(const angle of [0,.8,1.58,2.4,3.15,4,4.73,5.5]){
+            const camera=new OrthographicCamera();
+            fitIsometricCamera(camera,max.bounds,aspect,angle,.17);
+            for(const x of [max.bounds.min.x,max.bounds.max.x])for(const z of [max.bounds.min.z,max.bounds.max.z]){
+                for(const y of [-.55,8.5]){
+                    const corner=new Vector3(x,y,z).project(camera);
+                    assert.ok(Math.max(Math.abs(corner.x),Math.abs(corner.y))<=.93);
+                    assert.ok(corner.z>=-1&&corner.z<=1);
+                }
+            }
+        }
+    }
+});
+test('expanded overview preserves position across close-ups, refits edits and releases its zoom limit',()=>{
+    const previous=globalThis.window;globalThis.window=new EventTarget();
+    const host=new Element(),canvas=new Element(),camera=new OrthographicCamera(),bounds=new Box3(new Vector3(-6,-.4,-5),new Vector3(6,2.4,5));
+    const map={width:24,height:26};
+    let lots=[{kind:'rhino',x:-72,z:-78,turn:0}],fits=0;
+    const c=mountCameraControls(host,canvas,camera,bounds,map,undefined,undefined,{},()=>{fits++;return parkOverview(map,lots)});
+    try{
+        c.resize(500,350);
+        for(let i=0;i<20;i++)c.command('zoom-in');
+        assert.equal(c.inspect().cameraZoom,12);
+        assert.equal(host.dataset.cameraMaxZoom,'12');
+        c.command('pan-left');
+        const prev=c.inspect();
+        c.setHabitatView({bounds,area:{x:-6,z:-5,width:12,depth:10}});
+        for(let i=0;i<18;i++)c.command('zoom-in');
+        assert.equal(c.inspect().cameraZoom,3);
+        c.setHabitatView(null);
+        const back=c.inspect();
+        assert.equal(back.cameraZoom,12);
+        close(back.cameraFocusX,prev.cameraFocusX);close(back.cameraFocusZ,prev.cameraFocusZ);
+        c.command('rotate-left');c.resize(350,500);
+        assert.equal(fits,2);
+        lots=[];c.command('reset');
+        assert.equal(fits,3);
+        assert.equal(host.dataset.cameraMaxZoom,'3');
+        assert.equal(c.inspect().cameraZoom,1);
+        c.dispose();assert.equal(host.dataset.cameraMaxZoom,undefined);
+    }finally{c.dispose();globalThis.window=previous}
 });

@@ -8,18 +8,33 @@ import { brush } from '../src/game/park/planner.ts';
 import { gardenLights } from '../src/game/render3d/park-garden-effects.ts';
 import { acquire } from './helpers/park-land.mjs';
 
+import {expansionSeed} from './helpers/park-expansion.mjs';
+import {isReward} from '../src/game/park/collections.ts';
+
 const gardens=kinds.filter(k=>catalog[k].family==='garden');
 const codec=parkCodec('career');
 const base=acquire(codec.prepare(createInitialState()),[1]);
 
+const opening=['river','border','palm','tree','bush','rocks','waterfall','fountain',
+    'statue','arch','sign','lantern','gazebo','pergola'];
+const rewards=['banyan','rafflesia','pandan','sunflowers','seaFan','baobab',
+    'gum','fir','pavilion','photoFrame','fireflies','moonGarden'];
+
 test('each of the decorative families charges once, blocks overlap, survives a reload and leaves the guest graph intact',()=>{
-    assert.deepEqual(new Set(gardens),new Set(['river','border','palm','tree','bush','rocks','waterfall','fountain',
-        'statue','arch','sign','lantern','gazebo','pergola']));
-    const sim=createSimulation(base);
+    assert.deepEqual(new Set(gardens.filter(k=>!isReward(k))),new Set(opening));
+    verifyGarden(base,opening);
+});
+test('the complete level thirty garden includes all original decorations and the twelve earned designs',()=>{
+    assert.deepEqual(new Set(gardens.filter(isReward)),new Set(rewards));
+    assert.deepEqual(new Set(gardens),new Set([...opening,...rewards]));
+    verifyGarden(expansionSeed(),gardens);
+});
+function verifyGarden(start,available){
+    const sim=createSimulation(start);
     try{
         const paths=sim.parkRoads().paths;
         let cost=0;
-        for(const [i,kind] of gardens.entries()){
+        for(const [i,kind] of available.entries()){
             const draft=brush(kind,{x:-22+(i%5)*3,z:1+Math.floor(i/5)*3},i%4);
             const {price,reason,quote}=sim.previewEdit(draft);
             assert.equal(reason,null,kind);
@@ -31,13 +46,13 @@ test('each of the decorative families charges once, blocks overlap, survives a r
             assert.ok(decoded.ok);
             assert.ok(sim.acceptCommittedParkEdit(decoded.value,quote));
             assert.equal(sim.acceptCommittedParkEdit(decoded.value,quote),false);
-            assert.equal(sim.snapshot().currency,base.currency-cost);
+            assert.equal(sim.snapshot().currency,start.currency-cost);
             assert.equal(sim.previewEdit(draft).reason,'occupied');
             assert.equal(footprint(sim.parkLots().at(-1)).length,catalog[kind].width*catalog[kind].depth);
             assert.deepEqual(sim.parkRoads().paths,paths);
             assert.equal(sim.previewEdit(brush(kind,{x:0,z:9})).reason,'reserved');
         }
-        assert.equal(sim.parkLots().length,gardens.length);
+        assert.equal(sim.parkLots().length,available.length);
         const before=sim.snapshot();
         const cold=createSimulation(codec.parse(codec.serialize(before)).value);
         try{
@@ -45,7 +60,7 @@ test('each of the decorative families charges once, blocks overlap, survives a r
             assert.deepEqual(cold.snapshot(),before);
         }finally{cold.dispose()}
     }finally{sim.dispose()}
-});
+}
 
 test('garden highlights respond to night, reduced motion, simulation time, low quality and removal',()=>{
     const fx=gardenLights(base.world);

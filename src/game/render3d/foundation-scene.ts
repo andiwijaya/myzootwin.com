@@ -81,7 +81,7 @@ import type {RideFrame} from '../park/ride-operations.ts';
 import {createParkTrain} from './park-train.ts';
 import {departureBell} from '../park/transit-view.ts';
 import type {Train} from '../park/train.ts';
-import { createParkLandscape,parcelFrame } from './park-landscape.ts';
+import { createParkLandscape,parcelFrame,parkOverview } from './park-landscape.ts';
 import {createExhibits} from './park-exhibits.ts';
 import {habitatId,isWild} from '../park/regions.ts';
 import {createYoungResidents} from './young-residents.ts';
@@ -930,7 +930,8 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
         }
       });
     }
-    controls=mountCameraControls(host,canvas,camera,diorama.bounds,initialWorld,point=>{if(parkPanel?.active()){const cell=pickLand(point,canvas,camera,initialWorld);if(cell)parkPanel.pick(cell);return}if(!macaw?.view().active){if(zebraCarePreview?.view().active)zebraCarePreview.pick(point);else if(giraffePreview?.view().active)giraffePreview.pick(point);else if(lionPreview?.view().active)lionPreview.pick(point);else if(elephantCarePreview?.view().active)elephantCarePreview.pick(point);else if(placement?.active())placement.pick(point);else picker?.pick(point,identity=>{const home=habitatForSelection(focusWorld??simulation.worldSnapshot(),identity);return !!home&&!host.dispatchEvent(new CustomEvent('scene-habitat-tap',{bubbles:true,cancelable:true,detail:{habitatId:home.id}}));});}},()=>zebraCarePreview?.view().active?zebraCarePreview.cancel():giraffePreview?.view().active?giraffePreview.cancel():lionPreview?.view().active?lionPreview.cancel():elephantCarePreview?.view().active?elephantCarePreview.cancel():placement?.active()?placement.command('cancel'):focusedHabitat?(exitHabitatFocus(),render()):picker?.clear(),{requestFrame:()=>loop.requestFrame(),onTapStart:point=>picker?.prepareTap(point)});
+    controls=mountCameraControls(host,canvas,camera,diorama.bounds,initialWorld,point=>{if(parkPanel?.active()){const cell=pickLand(point,canvas,camera,initialWorld);if(cell)parkPanel.pick(cell);return}if(!macaw?.view().active){if(zebraCarePreview?.view().active)zebraCarePreview.pick(point);else if(giraffePreview?.view().active)giraffePreview.pick(point);else if(lionPreview?.view().active)lionPreview.pick(point);else if(elephantCarePreview?.view().active)elephantCarePreview.pick(point);else if(placement?.active())placement.pick(point);else picker?.pick(point,identity=>{const home=habitatForSelection(focusWorld??simulation.worldSnapshot(),identity);return !!home&&!host.dispatchEvent(new CustomEvent('scene-habitat-tap',{bubbles:true,cancelable:true,detail:{habitatId:home.id}}));});}},()=>zebraCarePreview?.view().active?zebraCarePreview.cancel():giraffePreview?.view().active?giraffePreview.cancel():lionPreview?.view().active?lionPreview.cancel():elephantCarePreview?.view().active?elephantCarePreview.cancel():placement?.active()?placement.command('cancel'):focusedHabitat?(exitHabitatFocus(),render()):picker?.clear(),{requestFrame:()=>loop.requestFrame(),onTapStart:point=>picker?.prepareTap(point)},
+      ()=>meadow?parkOverview(simulation.worldSize(),simulation.parkLots(),simulation.parkTrain()?.route):null);
     host.addEventListener('camera-view-change',onCameraView);
     if(gameRoot&&typeof MutationObserver!=='undefined'){
       let lastMode='';

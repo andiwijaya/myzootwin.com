@@ -12,14 +12,14 @@ export function mountSafari(root:HTMLElement,pane:HTMLElement|null,h:ParkUI,sign
     launch.hidden=guide.hidden=true;
     root.querySelector('.zoo-intents')?.append(launch);
     pane?.prepend(guide);
-    function add<K extends keyof HTMLElementTagNameMap>(tag:K,parent:HTMLElement=guide){
+    function appendField<K extends keyof HTMLElementTagNameMap>(tag:K,parent:HTMLElement=guide){
         const node=document.createElement(tag);parent.append(node);return node;
     }
     // Keep both touch targets above the changing itinerary. A walk-to-rest
     // transition must never move another action under the player's finger.
-    const head=add('summary'),hours=add('p'),focus=add('button'),record=add('button');
-    const station=add('strong'),task=add('p'),status=add('p'),steps=add('ol');
-    const rows=Array.from({length:stops},()=>add('li',steps));
+    const head=appendField('summary'),hours=appendField('p'),focus=appendField('button'),record=appendField('button');
+    const station=appendField('strong'),task=appendField('p'),status=appendField('p'),steps=appendField('ol');
+    const rows=Array.from({length:stops},()=>appendField('li',steps));
     focus.type=record.type='button';focus.dataset.nightFocus='';record.dataset.nightNote='';
     status.setAttribute('role','status');
     let lang:Language='id',unlocked=false,busy=false,projected='',chosen='',active:ResidentView|undefined;

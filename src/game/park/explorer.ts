@@ -13,23 +13,23 @@ export const trail:readonly Wild[]=[
 ];
 function grounds(tour:boolean){
     const map=blankLayout();
-    function add(kind:Kind,x:number,z:number){
+    function placeLot(kind:Kind,x:number,z:number){
         map.lots.push({id:map.next++,kind,x,z,turn:0});
     }
     // Leave the north gate approach clear for the guided macaw route.
     const edge=tour?-70:-22;
-    for(let x=1;x>=edge;x--)add('stone',x,9);
+    for(let x=1;x>=edge;x--)placeLot('stone',x,9);
     if(!tour)return map;
-    for(let z=8;z>=-24;z--)add('stone',-7,z);
+    for(let z=8;z>=-24;z--)placeLot('stone',-7,z);
     for(let i=0;i<4;i++){
         const z=9-11*i;
-        if(i)for(let x=-8;x>=edge;x--)add(i===3?'timber':'paver',x,z);
+        if(i)for(let x=-8;x>=edge;x--)placeLot(i===3?'timber':'paver',x,z);
         for(let j=0;j<7;j++){
             const index=i*7+j,x=-16-j*9;
-            add(trail[index],x,z-8);
-            add(index%2?'lantern':'sign',x-1,z-1);
-            add(i===2?'rocks':i===3?'bush':j%2?'palm':'bush',x-1,z-6);
-            add(j%3===0?'gazebo':j%3===1?'border':'tree',x+2,z+1);
+            placeLot(trail[index],x,z-8);
+            placeLot(index%2?'lantern':'sign',x-1,z-1);
+            placeLot(i===2?'rocks':i===3?'bush':j%2?'palm':'bush',x-1,z-6);
+            placeLot(j%3===0?'gazebo':j%3===1?'border':'tree',x+2,z+1);
         }
     }
     return map;

@@ -1,10 +1,36 @@
 import {
-    Box3, BoxGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh,
+    Box3, BoxGeometry, Color, CylinderGeometry, Group, IcosahedronGeometry, Mesh,
     MeshLambertMaterial, Vector3, type BufferGeometry
 } from 'three';
 import { sceneOrigin,type MapSize } from '../world/scene-coordinates.ts';
+import {dimensions,type Lot} from '../park/catalog.ts';
+import {alignment,type Route} from '../park/railway.ts';
 import { boundsOf } from '../park/land.ts';
 import { Batch } from './tropical-diorama.ts';
+
+/** Include the actual built footprint, including track beyond the stations.
+ * Empty land stays accessible from the plan, without shrinking a new park.
+ * Called when the camera opens, leaves an edit, or resets, never per tick. */
+export function parkOverview(map:MapSize,lots:readonly Lot[],route?:Route|null){
+    let left=0,top=0,right=map.width,bottom=map.height;
+    function include(x:number,z:number,w:number,h:number){
+        left=Math.min(left,x);top=Math.min(top,z);
+        right=Math.max(right,x+w);bottom=Math.max(bottom,z+h);
+    }
+    for(const lot of lots){
+        const {width,depth}=dimensions(lot);
+        include(lot.x,lot.z,width,depth);
+    }
+    if(route){
+        const rail=alignment(route);
+        if(rail.ok)for(const {p} of rail.line.cells.values())include(p.x,p.z,1,1);
+    }
+    if(!left&&!top&&right===map.width&&bottom===map.height)return null;
+    const o=sceneOrigin(map),x=left-o.x,z=top-o.z,width=right-left,depth=bottom-top;
+    const bounds=new Box3(new Vector3(x,-.55,z),new Vector3(x+width,8.5,z+depth));
+    // Keep roughly the same maximum pixels per tile as the starting map.
+    return {bounds,area:{x,z,width,depth},maxZoom:Math.min(12,Math.max(3,Math.ceil(Math.max(width,depth)/9)))};
+}
 
 export function parcelFrame(id:number,map:MapSize){
     const plot=boundsOf(id),o=sceneOrigin(map),x=plot.x-o.x,z=plot.z-o.z;
@@ -16,6 +42,19 @@ function rectangle(batch:Batch,color:string,x:number,y:number,z:number,width:num
     const a=[x,y,z],b=[x,y,z+depth],c=[x+width,y,z+depth],d=[x+width,y,z];
     batch.triangle([a,b,c],color);
     batch.triangle([a,c,d],color);
+}
+// Shared world-space shading across parcel boundaries. Reuse the exact
+// mesh budget of the construction grid without the checkerboard in play.
+const leaf=new Color('#76aa67'),meadowLight=new Color('#b2cc75');
+function lawn(b:Batch,x:number,z:number){
+    const tint=new Color(),first=b.positions.length/9;
+    for(const [dx,dz] of [[0,0],[0,2],[4,2],[0,0],[4,2],[4,0]]){
+        const u=x+dx,v=z+dz;
+        const wave=.48+.20*Math.sin(u*.29+.17*v)+.16*Math.cos(.47*v-.13*u)+.12*Math.sin(.67*v-.32*u);
+        tint.copy(leaf).lerp(meadowLight,wave);
+        b.positions.push(u,.022,v);b.normals.push(0,1,0);b.colors.push(tint.r,tint.g,tint.b);
+    }
+    b.ranges.push({first,count:2,id:b.owner});
 }
 function marker(b:Batch,x:number,z:number,side:number,tint:string){
     b.add(new CylinderGeometry(.043,.065,1.7,6),'#8f573d',[x,.85,z]);
@@ -43,7 +82,6 @@ export function createParkLandscape(map:MapSize & {gate:{x:number;z:number}}){
         rectangle(batch,'#589b98',-175,-.48,-175,350,350);
         const plots=owned.slice();
         if(selected&&!plots.includes(selected))plots.push(selected);
-        const grass=['#99b979','#a2c27e','#94b679','#98b77a','#9ac17e'];
         for(const id of plots){
             if(!id)continue;
             const {x,z,width:w,depth:h}=parcelFrame(id,map).area;
@@ -56,8 +94,8 @@ export function createParkLandscape(map:MapSize & {gate:{x:number;z:number}}){
             under('#a77956',-.10,.27,.14);
             under(preview?'#c7af7c':'#aec884',.018,.15,0);
             for(let u=0;u<w;u+=4)for(let v=0;v<h;v+=2){
-                const seed=Math.abs(Math.sin((u+x)*17+(v+z)*91));
-                rectangle(batch,preview?seed>.55?'#ccbf88':'#c6bb80':grass[Math.floor(seed*4.99)],x+u,.022,z+v,4,2);
+                if(preview)rectangle(batch,(u/4+v/2)%2?'#ccbf88':'#c6bb80',x+u,.022,z+v,4,2);
+                else lawn(batch,x+u,z+v);
             }
             if(selected===id){
                 const ink=preview?'#fff0b9':'#deefb1';
