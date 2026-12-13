@@ -249,7 +249,7 @@ section.play-shell[data-play-entry] .hud-panels [data-families] [data-register]:
 
 /* Only the shutter floats with a selected resident. Controls and status
    belong to the HUD and are never baked into the saved photograph. */
-section.play-shell[data-play-entry] .hud-panels [data-moment] {
+section.play-shell[data-play-entry][data-hud-active="true"][data-enhanced="true"] .hud-panels button[data-moment] {
     box-sizing:border-box;min-height:44px;width:100%;padding:10px 14px;
     background:#185b46;color:#fffdf3;border-radius:14px;border:1px solid #10533f;
     text-align:left;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere;
@@ -281,7 +281,21 @@ section.play-shell[data-play-entry] .hud-panels [data-moment] {
 .play-shell [data-journal] a {color:#175743;text-decoration:underline;display:flex;align-items:center;min-height:44px;line-height:1.4}
 .play-shell [data-journal] > div:last-of-type:not([hidden]) {grid-template-columns:1fr auto 1fr}
 .play-shell [data-journal] [data-book="trash"] {margin-top:6px}
-section.play-shell[data-play-entry] .hud-panels [data-journal] [aria-pressed="true"] {color:white;background:#195940}
-section.play-shell[data-play-entry] .hud-panels [data-journal] [data-book="delete"] {color:white;background:#8b3827;margin-bottom:6px}
+section.play-shell[data-play-entry][data-hud-active="true"][data-enhanced="true"] .hud-panels [data-journal] button[aria-pressed="true"] {
+    color:white;background:#195940;text-decoration:underline;text-underline-offset:4px;
+}
+section.play-shell[data-play-entry][data-hud-active="true"][data-enhanced="true"] .hud-panels [data-journal] button[data-book="delete"] {color:white;background:#8b3827;margin-bottom:6px}
 .play-shell :is([data-journal],[data-moment],[data-shutter],[data-camera-status])[hidden],
 .play-shell [data-journal] [hidden] {display:none!important}
+.play-shell [data-photo-view] {
+    border:0;padding:14px;max-width:94vw;box-sizing:border-box;max-height:94dvh;
+    border-radius:18px;background:#fff9e8;color:#254b3b;box-shadow:0 12px 55px #102c2599;
+}
+.play-shell [data-photo-view]::backdrop {background:#132f29bc}
+.play-shell [data-photo-view] img {
+    display:block;object-fit:contain;width:min(80vw,780px);max-height:65dvh;
+    margin:0 auto 10px;border-radius:8px;
+}
+.play-shell [data-photo-view] p {margin:0 0 8px;text-align:center;overflow-wrap:anywhere}
+.play-shell [data-journal] [data-book="view"] {margin:6px 0}
+.play-shell [data-journal] figure img {cursor:zoom-in}

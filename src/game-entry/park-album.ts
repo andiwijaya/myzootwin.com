@@ -20,6 +20,9 @@ export function openBook(panel:HTMLDetailsElement,signal:AbortSignal){
     const info=append('p'),retry=btn('retry'),page=append('article');
     const name=append('strong',page),date=append('small',page),frame=append('figure',page),image=append('img',frame);
     const broken=append('p',frame),fact=append('p',page),source=append('a',page);
+    const expand=btn('view',frame),dialog=append('dialog'),large=append('img',dialog);
+    const caption=append('p',dialog),dismiss=btn('close',dialog);
+    dialog.dataset.photoView='';
     const nav=append('div'),prev=btn('prev',nav),count=append('span',nav),next=btn('next',nav);
     const trash=btn('trash'),remove=append('section'),message=append('p',remove);
     const confirm=btn('delete',remove),cancel=btn('cancel',remove),response=append('p'),space=append('p');
@@ -29,6 +32,8 @@ export function openBook(panel:HTMLDetailsElement,signal:AbortSignal){
     let journal:JournalView|undefined,members:ResidentView[]=[],index=0;
     let deleting='',notice:''|'failed'|'removed'='';
     function release(){
+        if(dialog.open)dialog.close();
+        large.removeAttribute('src');
         if(url)URL.revokeObjectURL(url);
         image.removeAttribute('src');url=current='';
     }
@@ -38,14 +43,14 @@ export function openBook(panel:HTMLDetailsElement,signal:AbortSignal){
         const id=shot.stamp.picture!;
         if(current===id)return;
         release();current=id;
-        image.hidden=broken.hidden=true;
+        image.hidden=broken.hidden=true;expand.hidden=false;
         try{
             url=URL.createObjectURL(shot.image);
             image.src=url;image.hidden=false;
-        }catch{broken.hidden=false}
+        }catch{expand.hidden=true;broken.hidden=false}
     }
     image.addEventListener('error',()=>{
-        if(current&&image.src===url){image.hidden=true;broken.hidden=false}
+        if(current&&image.src===url){image.hidden=expand.hidden=true;broken.hidden=false}
     },{signal});
     function draw(){
         if(!panel.open||!journal||signal.aborted)return;
@@ -64,6 +69,9 @@ export function openBook(panel:HTMLDetailsElement,signal:AbortSignal){
             name.textContent=label;
             date.textContent=parkTime(skyAt(entry.tick*100),lang).label;
             image.alt=label;
+            expand.textContent=id?'Perbesar foto':'Enlarge photo';
+            dismiss.textContent=id?'Tutup foto':'Close photo';
+            dialog.setAttribute('aria-label',label);
             broken.textContent=id?'Gambar gagal dibuka.':'The picture could not be opened.';
             fact.hidden=source.hidden=!person;
             if(person){
@@ -115,6 +123,18 @@ export function openBook(panel:HTMLDetailsElement,signal:AbortSignal){
         index=Math.max(0,to);deleting=notice='';draw();
     }
     const on=(b:HTMLButtonElement,fn:()=>void)=>b.addEventListener('click',fn,{signal});
+    function enlarge(){
+        if(!url||!image.naturalWidth||dialog.open)return;
+        caption.textContent=image.alt+' · '+date.textContent;
+        large.alt=image.alt;large.src=url;
+        dialog.showModal();dismiss.focus();
+    }
+    on(expand,enlarge);on(dismiss,()=>dialog.close());
+    image.addEventListener('click',enlarge,{signal});
+    dialog.addEventListener('close',()=>large.removeAttribute('src'),{signal});
+    dialog.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dialog.close()}
+    },{signal});
     on(log,()=>change(false));on(photos,()=>change(true));
     on(retry,()=>change(true));
     on(prev,()=>move(index-1));on(next,()=>move(index+1));
