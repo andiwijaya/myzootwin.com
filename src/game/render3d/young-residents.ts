@@ -23,26 +23,24 @@ const ground=.089,station=2.64;
 type Route=ReturnType<typeof route>;
 const cache=new Map<Species,number[]>();
 
-function feedingArea(form:Shape){
+function feedingArea(form:Shape,side:1|-1){
     const [species,,,water,food]=form;
     const {drum,oval,leaf,finish}=sculpt();
     const r=species==='macaw'?.19:species==='elephant'?.53:.35;
-    for(const side of [-1,1]){
-        const z=station*side,h=side===1?food:water;
-        const rim=Math.min(.15,h*.67);
-        drum('#825039',0,(h-rim)*.5,z,r*.6,h-rim,r*.47);
-        drum('#a86b45',0,h-rim*.56,z,r*.77,rim,r);
-        drum('#f6d38a',0,h-rim*.12,z,r,.18*rim,r);
-        drum(side===1?'#905032':'#55caea',0,h,z,.91*r,.016,.91*r);
-        if(side===-1){
-            oval('#c8faf5',.46*r,h+.01,z,.062*r,.014,.34*r);
-        }else{
-            for(let i=0;i<7;i++){
-                const t=i*Math.PI*2/7,x=r*.55*Math.cos(t),u=z+r*.55*Math.sin(t);
-                if(species==='lion')oval(i%2?'#b95245':'#da8068',x,h+.044,u,r*.36,.073,r*.28);
-                else if(species==='macaw')oval(i%2?'#ffb64f':'#ed7161',x,h+.025,u,.04,.043,.043);
-                else leaf(i%2?'#76b949':'#adcf51',0,h,z,t,r*.9,.125+.08*(i%3),.27*r);
-            }
+    const z=0,h=side===1?food:water;
+    const rim=Math.min(.15,h*.67);
+    drum('#825039',0,(h-rim)*.5,z,r*.6,h-rim,r*.47);
+    drum('#a86b45',0,h-rim*.56,z,r*.77,rim,r);
+    drum('#f6d38a',0,h-rim*.12,z,r,.18*rim,r);
+    drum(side===1?'#905032':'#55caea',0,h,z,.91*r,.016,.91*r);
+    if(side===-1){
+        oval('#c8faf5',.46*r,h+.01,z,.062*r,.014,.34*r);
+    }else{
+        for(let i=0;i<7;i++){
+            const t=i*Math.PI*2/7,x=r*.55*Math.cos(t),u=z+r*.55*Math.sin(t);
+            if(species==='lion')oval(i%2?'#b95245':'#da8068',x,h+.044,u,r*.36,.073,r*.28);
+            else if(species==='macaw')oval(i%2?'#ffb64f':'#ed7161',x,h+.025,u,.04,.043,.043);
+            else leaf(i%2?'#76b949':'#adcf51',0,h,z,t,r*.9,.125+.08*(i%3),.27*r);
         }
     }
     return finish();
@@ -67,8 +65,8 @@ function pose(rig:GLBResidentRig,form:Shape,p:Route,timeMs:number,reduced:boolea
         const effort=species==='lion'&&feeding;
         rig.apply({
             headYaw:feeding?0:Math.sin(t*.85)*.135,
-            headPitch:rest?.22:effort?.86:mouth?(action==='browse'?.1:.78):.04*Math.sin(t*1.3),
-            headDrop:effort?-.105:0,bodyDrop:species==='lion'?(rest?-.19:effort?-.08:0):0,
+            headPitch:rest?.22:effort?.65:mouth?(action==='browse'?.1:.78):.04*Math.sin(t*1.3),
+            weightShift:effort?.115:0,headDrop:effort?-.068:0,bodyDrop:species==='lion'?(rest?-.19:effort?-.08:0):0,
             breath:.008*Math.sin(t*1.18),bodyBreath:.01*Math.sin(t*1.68),
             earLeft:.17*Math.sin(t*1.37),earRight:.12*Math.cos(t*1.52),
             tail:.24*Math.sin(t*1.13),jaw:feeding?.07+.06*Math.sin(t*7):0,
@@ -81,7 +79,7 @@ function pose(rig:GLBResidentRig,form:Shape,p:Route,timeMs:number,reduced:boolea
     const head=rig.bones.get('head');
     if(head&&scale<1){
         const k=(1-scale)*.23;
-        head.scale.set(1+k,1+k*.6,1+k*.3);
+        head.scale.set(1+k,1+(species==='elephant'?0:k*.6),1+(species==='elephant'?0:k*.3));
         head.updateMatrixWorld(true);rig.skeleton.update();
     }
 }
@@ -89,15 +87,15 @@ function pose(rig:GLBResidentRig,form:Shape,p:Route,timeMs:number,reduced:boolea
 export function createYoungResidents(map:MapSize,library:AnimalLibrary){
     const group=new Group(),bounds=new Map<string,Box3>();
     group.name='Nursery residents';
-    const furniture=new Map<Species,BufferGeometry>();
+    const furniture=new Map<Species,[BufferGeometry,BufferGeometry]>();
     const material=new MeshLambertMaterial({vertexColors:true});
     const soft=new MeshBasicMaterial({color:'#143e2c',transparent:true,opacity:.27,depthWrite:false});
     const base=new CircleGeometry(1,16);base.rotateX(-Math.PI/2);
-    const rows=new Map<string,{rig:GLBResidentRig;table:Mesh;shadow:Mesh}>();
+    const rows=new Map<string,{rig:GLBResidentRig;tables:Mesh[];shadow:Mesh}>();
     function remove(id:string){
         const row=rows.get(id);
         if(!row)return;
-        group.remove(row.rig.mesh,row.table,row.shadow);row.rig.dispose();
+        group.remove(row.rig.mesh,...row.tables,row.shadow);row.rig.dispose();
         bounds.delete(id);rows.delete(id);
     }
     function update(nests:Nest[],fraction:number,timeMs:number,reduced:boolean){
@@ -113,20 +111,25 @@ export function createYoungResidents(map:MapSize,library:AnimalLibrary){
                 const rig=createGLBResidentRig(library,species,variant,id,true);
                 if(rig){
                     remove(id);
-                    if(!furniture.has(species))furniture.set(species,feedingArea(form));
-                    const table=new Mesh(furniture.get(species)!,material);
+                    if(!furniture.has(species))furniture.set(species,[feedingArea(form,-1),feedingArea(form,1)]);
+                    const tables=furniture.get(species)!.map(g=>new Mesh(g,material));
                     rig.mesh.name=id;
                     const shadow=new Mesh(base,soft);
-                    group.add(rig.mesh,table,shadow);
-                    row={rig,table,shadow};rows.set(id,row);bounds.set(id,new Box3());
+                    group.add(rig.mesh,...tables,shadow);
+                    row={rig,tables,shadow};rows.set(id,row);bounds.set(id,new Box3());
                 }
             }
             if(!row)continue;
-            const {rig,table}=row,root=rig.mesh;
+            const {rig,tables}=row,root=rig.mesh;
             const origin=toScene(a,map,4),az=a.turn*Math.PI/2,c=Math.cos(az),s=Math.sin(az);
             const laneX=life[kind].room===1?0:lane===0?-1.85:1.85;
-            table.position.set(origin.x+c*laneX,ground,origin.z+s*laneX);
-            table.rotation.y=-az;table.scale.y=p.scale;
+            // Scale each feeder about its own centre. The station belongs
+            // to the lane, so a small animal never stands inside a full-size bowl.
+            for(const [i,table] of tables.entries()){
+                const z=i?station:-station;
+                table.position.set(origin.x+c*laneX-s*z,ground,origin.z+s*laneX+c*z);
+                table.rotation.y=-az;table.scale.setScalar(p.scale);
+            }
             root.position.set(origin.x+c*p.x-s*p.z,ground,origin.z+s*p.x+c*p.z);
             root.scale.setScalar(p.scale*(species==='macaw'?MACAW_SCALE:1));
             root.rotation.y=p.yaw-az;
@@ -166,7 +169,7 @@ export function createYoungResidents(map:MapSize,library:AnimalLibrary){
     }
     function dispose(){
         for(const id of rows.keys())remove(id);
-        for(const g of furniture.values())g.dispose();
+        for(const pair of furniture.values())for(const g of pair)g.dispose();
         furniture.clear();base.dispose();soft.dispose();material.dispose();
     }
     return {group,bounds,portrait,update,dispose};

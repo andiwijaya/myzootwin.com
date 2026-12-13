@@ -653,9 +653,9 @@
     },
     {
       "path": "src/game/render3d/young-residents.ts",
-      "sha256": "c83ad8530a2f212dde891471a5f406da3ff5f63aa1758fec530a583cc063aa39",
-      "moduleDigest": "560de981b6dcd4b3c2589243f6e1d9d7374fd57aada829c8fa64e5fb7170deed",
-      "assetsDigest": "8300ebec99849f59154728feeaff6a06ff6f5e42f5fe389bbe27daa2a5504509",
+      "sha256": "11e7ba7ae74b2aaec27a2440f20b39b9f7c717506fe4a6dffc898a394d8068d7",
+      "moduleDigest": "45307246e98b7e5f73db730a1173ffdf7595401358e73f07a9d1cbbe16a77d43",
+      "assetsDigest": "208408bba5c898d5cf8a0f30e036854c1ff0c80adbbb7035bea484862c35c5e8",
       "sites": [
         "Group",
         "MeshLambertMaterial",
@@ -666,7 +666,7 @@
         null
       ],
       "predecessor": null,
-      "review": "Borrowed skinned species meshes retain their authored joints and gaits. Scaled offspring follow the play clock around a pair of resting, feeding and drinking stations. Bowls are batched by species and disposed with the scene. A shared contact shadow and a camera frame derived from the active model follow its movements and scale."
+      "review": "Borrowed skinned species meshes retain their authored joints and gaits. Camera tracks the selected growing resident. Scale two separate feeder meshes about their own centres for each life stage. Adjust lion head dip and weight shift, keep elephant trunk reach independent of juvenile head width, keep the contact shadow and release all geometry."
     },
     {
       "path": "src/game/render3d/zebra/residents-scene.ts",
