@@ -26,6 +26,7 @@ export interface EditUI {
     redraw():void;
 }
 const issues:Record<Reason,[string,string]>={
+    familyHome:['Ada keluarga di sini. Gunakan Pindah untuk menjaga penghuninya.','Reserved by a family. Use Move to keep the residents together.'],
     noise:['Zona tenang. Jauhkan radius oranye dari lahan satwa.','Quiet area. Keep the orange buffer clear of wildlife.'],
     shared:['Sediakan pintu tersendiri untuk tiap wahana.','Give each ride its own entrance.'],
     returnPath:['Hubungkan jalan pulang di pintu seberang.','Connect the exit path at the far end.'],
@@ -254,7 +255,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         const hours=source?.closed?['Buka kembali','Reopen']:actions.hours;
         for(const [m,b] of actionButtons){
             b.textContent=m==='hours'?hours[index]:actions[m][index];b.setAttribute('aria-pressed',String(mode===m));
-            b.hidden=m==='hours'?!source||catalog[source.kind].family!=='facility':!source&&['move','copy','rotate','remove'].includes(m);
+            b.hidden=m==='hours'?!source||source.kind==='nursery'||catalog[source.kind].family!=='facility':!source&&['move','copy','rotate','remove'].includes(m);
         }
         spin.hidden=!['place','sweep','move','copy'].includes(mode);
         spin.textContent=c.turn+' · '+c.facing[turn];aim.textContent=c.aim;
@@ -287,6 +288,9 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
             else hint.textContent=message;
         }else hint.textContent=issue==='locked'&&(isRide(kind)||isReward(kind))?
             (lang==='id'?'Terbuka di level ':'Unlocks at level ')+(isReward(kind)?collections[kind]:rides[kind]).level:message;
+        if(kind==='nursery'&&!issue&&!blocked&&!saving)hint.textContent=lang==='id'?
+            'Satu jenis tiap taman. Perawatan termasuk. Buka Rawat › Keluarga.':
+            'One species per pen. Care included. Open Care › Families.';
         hint.dataset.issue=issue??'';
         const price=plan?.price??0;
         offer=plan?.quote??null;

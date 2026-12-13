@@ -1,3 +1,4 @@
+import {stageLabels} from '../game/park/life.ts';
 import {actionText} from '../game/park/field-notes.ts';
 import type {ResidentView} from '../game/park/residents.ts';
 import {validAnimalNames} from '../game/core/park-state.ts';
@@ -28,11 +29,14 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
     }
     const summary=appendControl('summary'),title=appendControl('strong',summary),tag=appendControl('span',summary);
     const select=appendControl('select'),trait=appendControl('b'),preference=appendControl('p'),state=appendControl('p');
+    const family=appendControl('p');
     const bar=appendControl('div'),level=appendControl('span',bar),health=appendControl('span',bar);
     const score=appendControl('progress'),group=appendControl('section'),show=button('show',group),visit=button('observe',group);
     const edit=appendControl('details'),toggle=appendControl('summary',edit),caption=appendControl('label',edit),prompt=appendControl('span',caption),input=appendControl('input',caption);
     const apply=button('rename',edit),notice=appendControl('p'),rules=appendControl('p');
     const marker=appendControl('span',hooks.viewport);
+    const back=button('whole',hooks.viewport);back.dataset.backZoo='';back.hidden=true;
+    back.addEventListener('click',()=>{pinned='';hooks.spotlight('')},{signal});
     marker.hidden=true;marker.dataset.subject='';marker.setAttribute('aria-hidden','true');
     notice.setAttribute('role','status');
     input.maxLength=48;input.autocomplete='off';input.spellcheck=false;
@@ -66,7 +70,7 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
         const label=a.label||a.name;
         if(!dirty&&previous!==picked+'/'+a.label){input.value=a.label;previous=picked+'/'+a.label}
         const block=hooks.blocked(),seconds=Math.ceil(a.remaining/10);
-        const key=[options,panel.open,picked,a.action,a.welfare,a.value,seconds,busy,block,result,credit,dirty,input.value].join('|');
+        const key=[options,panel.open,picked,a.stage,a.mother,a.father,a.action,a.welfare,a.value,seconds,busy,block,result,credit,dirty,input.value].join('|');
         if(key===signature)return;
         signature=key;
         marker.textContent=label;
@@ -77,6 +81,8 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
         state.textContent=a.home?label+' · '+actionText[a.action][i]+(a.action===a.favourite?'  ★':''):
             (id?'Sambut kembali untuk melanjutkan.':'Welcome back to continue.');
         state.dataset.match=String(!!a.home&&a.action===a.favourite);
+        family.textContent=stageLabels[a.stage][i]+' · '+(a.sex==='female'?(id?'Betina':'Female'):(id?'Jantan':'Male'))+
+            (a.mother?' · '+(id?'Induk ':'Parents ')+a.mother+' × '+a.father:'');
         const bond=id?'Ikatan':'Bond';
         level.textContent=bond+' '+a.value+'/100';
         health.textContent=(id?'Kesejahteraan ':'Welfare ')+a.welfare;
@@ -146,13 +152,21 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
     panel.addEventListener('toggle',()=>update(),events);
     return {
         refresh(lang:Language){if(root.dataset.hudTab==='care'||pinned)update(lang)},
-        subject:(home:string|null)=>current?.home&&current.id===pinned&&home===current.home?pinned:null,
+        subject(home:string|null){
+            const show=!!home?.startsWith('nursery-');
+            if(back.hidden===show)back.hidden=!show;
+            if(show){
+                const title=locale()==='id'?'← Kembali ke kebun':'← Return to zoo';
+                if(back.textContent!==title)back.textContent=title;
+            }
+            return current?.home&&current.id===pinned&&home===current.home?pinned:null;
+        },
         project(point:{x:number;y:number}|null){
             if(!point){if(!marker.hidden)marker.hidden=true;return}
             if(marker.hidden)marker.hidden=false;
             marker.style.left=point.x*100+'%';
             marker.style.top=point.y*100+'%';
         },
-        dispose(){panel.remove();marker.remove()}
+        dispose(){panel.remove();marker.remove();back.remove()}
     };
 }

@@ -1,3 +1,4 @@
+import {familyView,nests,stepFamily} from '../park/family.ts';
 import {careLabels,residentView} from '../park/residents.ts';
 import {careerView} from '../park/progress.ts';
 import {findRideSite} from '../park/recommendation.ts';
@@ -127,6 +128,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     const random=nextRandom(state.randomState);
     state.randomState=random.state;
     const {fed,watered}=stepAnimals(macawRuntimeView(state)),bathed:(Extract<SimulationEvent,{type:'elephant-bathed'}>|Extract<SimulationEvent,{type:'elephant-enriched'}>|Extract<SimulationEvent,{type:'elephant-socialized'}>)[]=[];if(state.schemaVersion!==1){const care=stepElephantCare(state);fed.push(...care.fed);watered.push(...care.watered);for(const bath of care.bathed??[])bathed.push({type:'elephant-bathed',...bath,tick:state.tick,gameTimeMs:state.gameTimeMs});for(const event of care.enriched??[])bathed.push({type:'elephant-enriched',...event,tick:state.tick,gameTimeMs:state.gameTimeMs});for(const event of care.socialized??[])bathed.push({type:'elephant-socialized',...event,tick:state.tick,gameTimeMs:state.gameTimeMs});}const lionEvents=(state.schemaVersion===3||(state.schemaVersion===4||state.schemaVersion===5))?stepLionCare(state):null;if(lionEvents){fed.push(...lionEvents.fed);watered.push(...lionEvents.watered);}const giraffeEvents=(state.schemaVersion===4||state.schemaVersion===5)?stepGiraffeCare(state):null;if(giraffeEvents){fed.push(...giraffeEvents.fed);watered.push(...giraffeEvents.watered);}if(state.schemaVersion===5)previousZebras=structuredClone(zebras(state.animals));const zebraEvents=state.schemaVersion===5?stepZebraCare(state):null;if(zebraEvents){fed.push(...zebraEvents.fed);watered.push(...zebraEvents.watered);}reconcileWelfare(state);
+    stepFamily(state);
     const previousAdmissions=state.admissions.length,viewed=stepArrivals(state,doorAvailable);
     const admitted=state.admissions.slice(previousAdmissions).map(a=>({visitorId:a.visitorId,admissionId:a.id,amount:ledgerProof(state,a.ledgerEntryId)!.amount}));
     viewed.push(...stepParkVisits(state));evaluateMissions(state);retireClosedProofs(state);compactNow();
@@ -163,6 +165,8 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     localeView:()=>state.preferences.locale,
     rideSite:(k:RideKind,parcel:number)=>findRideSite(state,k,parcel),
     driveView:(id:number)=>driveView(state,id),
+    parkFamily:(mother:string,father:string,nursery:number)=>familyView(state,mother,father,nursery),
+    parkNests:()=>nests(state),
     parkResidents:()=>residentView(state),
     parkCareer:()=>careerView(state),
     parkRides:()=>animationFrame(state),

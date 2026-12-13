@@ -47,6 +47,7 @@ export const catalog={
     aid:design('P3K','First aid','facility',22,2,2),
     deck:design('Dek foto','Photo deck','facility',24,2,2),
     tower:design('Menara pandang','Lookout tower','facility',36,2,2),
+    nursery:design('Taman asuh','Wildlife nursery','facility',160,8,8),
     fruit:design('Warung Buah Tropis','Tropical Fruit Cart','facility',60,3,2),
     iceCream:design('Kios Es Krim','Ice Cream Stand','facility',78,3,2),
     grill:design('Burger dan Kentang','Burgers & Fries','facility',105,3,2),
@@ -92,7 +93,7 @@ export function front(item:Lot){
 export const price=(lots:Lot[])=>lots.reduce((sum,item)=>sum+catalog[item.kind].price,0);
 export function validLot(l:Lot,next:number){
     return (shape(l,'id,kind,turn,x,z')||shape(l,'closed,id,kind,turn,x,z')&&l.closed===true)
-        &&isKind(l.kind)&&(!l.closed||catalog[l.kind].family==='facility')&&safe(l.id,1,next-1)&&safe(l.turn,0,3)
+        &&isKind(l.kind)&&(!l.closed||l.kind!=='nursery'&&catalog[l.kind].family==='facility')&&safe(l.id,1,next-1)&&safe(l.turn,0,3)
         &&safe(l.x,-72,23)&&safe(l.z,-78,25);
 }
 

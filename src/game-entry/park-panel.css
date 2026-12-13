@@ -197,39 +197,52 @@ section.play-shell [data-hud-pane] [data-career] {
 .play-shell [data-career] small {font-size:11px;font-variant-numeric:tabular-nums}
 
 /* Individual names belong to the subject, even in the reserve. */
-.play-shell [data-hud-pane] [data-residents] {
+.play-shell [data-hud-pane] :is([data-residents],[data-families]) {
     margin:0 0 12px;padding:0 12px;background:#fff9e8;color:#254b3b;
     border:1px solid #e8cd9e;border-radius:14px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;
 }
-.play-shell [data-residents] summary {cursor:pointer;line-height:1.4;padding-block:12px}
-.play-shell [data-residents] summary span {display:block;color:#5c503c;font-size:13px;margin-top:2px}
-.play-shell [data-residents] summary::marker {color:#975520}
-.play-shell [data-residents] b {display:block;margin-top:10px}
-.play-shell [data-residents] p {margin:5px 0;font-size:14px;line-height:1.4}
-.play-shell [data-residents] [data-match] {background:#f8edcd;border-radius:7px;padding:6px 9px}
-.play-shell [data-residents] [data-match="true"] {background:#d8eece;color:#175131}
-.play-shell [data-residents] > div {display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;font-size:12px}
-.play-shell [data-residents] progress {display:block;width:100%;height:9px;accent-color:#b35031}
+.play-shell :is([data-residents],[data-families]) summary {cursor:pointer;line-height:1.4;padding-block:12px}
+.play-shell :is([data-residents],[data-families]) summary span {display:block;color:#5c503c;font-size:13px;margin-top:2px}
+.play-shell :is([data-residents],[data-families]) summary::marker {color:#975520}
+.play-shell :is([data-residents],[data-families]) b {display:block;margin-top:10px}
+.play-shell :is([data-residents],[data-families]) p {margin:5px 0;font-size:14px;line-height:1.4}
+.play-shell :is([data-residents],[data-families]) [data-match] {background:#f8edcd;border-radius:7px;padding:6px 9px}
+.play-shell :is([data-residents],[data-families]) [data-match="true"] {background:#d8eece;color:#175131}
+.play-shell :is([data-residents],[data-families]) > div {display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;font-size:12px}
+.play-shell :is([data-residents],[data-families]) progress {display:block;width:100%;height:9px;accent-color:#b35031}
 .play-shell [data-residents] > section {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
-section.play-shell[data-play-entry] .hud-panels [data-residents] :is(select,input,button) {
+section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families]) :is(select,input,button) {
     width:100%;min-width:0;min-height:44px;height:auto;box-sizing:border-box;border:1px solid #b09263;
     color:#214633;background:#fffffc;border-radius:10px;font:inherit;padding:8px;
 }
-section.play-shell[data-play-entry] .hud-panels [data-residents] :is(select,input) {font-size:16px}
-.play-shell [data-residents] input {margin-block:6px}
-section.play-shell[data-play-entry] .hud-panels [data-residents] button {
+section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families]) :is(select,input) {font-size:16px}
+.play-shell :is([data-residents],[data-families]) input {margin-block:6px}
+section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families]) button {
     font-weight:700;white-space:normal;padding-inline:4px;line-height:1.3;cursor:pointer;
 }
-section.play-shell[data-play-entry] .hud-panels [data-residents] [data-resident-action="observe"]:enabled {
+section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families]) [data-resident-action="observe"]:enabled {
     background:#1a6449;color:#fff;border-color:#1a6449;
 }
-section.play-shell[data-play-entry] .hud-panels [data-residents] button:disabled {cursor:default;background:#f3e9d4;color:#655442}
-.play-shell [data-residents] [data-outcome]:empty {display:none}
-.play-shell [data-residents] [data-outcome] {color:#7b411d;font-size:13px;font-weight:700}
-.play-shell [data-residents] .resident-terms {margin-bottom:10px;font-size:12px;color:#625139}
+section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families]) button:disabled {cursor:default;background:#f3e9d4;color:#655442}
+.play-shell :is([data-residents],[data-families]) [data-outcome]:empty {display:none}
+.play-shell :is([data-residents],[data-families]) [data-outcome] {color:#7b411d;font-size:13px;font-weight:700}
+.play-shell :is([data-residents],[data-families]) .resident-terms {margin-bottom:10px;font-size:12px;color:#625139}
 .play-shell [data-subject] {
     position:absolute;pointer-events:none;z-index:2;transform:translate(-50%,-110%);
     max-width:min(34%,14em);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
     color:#fff;background:#174534ed;font-size:13px;line-height:1.3;font-weight:700;
     border:1px solid #fdf6c7;border-radius:15px;padding:4px 10px;box-shadow:0 2px 6px #132f2938;
+}
+
+.play-shell [data-families] label {display:block;font-weight:600;margin-top:8px}
+.play-shell [data-families] select {margin-top:3px;max-width:100%;text-overflow:ellipsis}
+.play-shell [data-families] [data-result] {font-weight:700;color:#83471e}
+.play-shell [data-families] ul {padding-inline-start:18px}
+.play-shell [data-families] [data-find-nursery] {margin-bottom:12px}
+section.play-shell[data-play-entry] .hud-panels [data-families] [data-register]:enabled {background:#17634c;color:#fff}
+
+.play-shell [data-back-zoo] {
+    position:absolute;z-index:3;left:12px;bottom:76px;min-height:44px;
+    padding:6px 12px;background:#fffcef;color:#23533d;border:1px solid #296349;border-radius:12px;
+    font-weight:700;cursor:pointer;
 }

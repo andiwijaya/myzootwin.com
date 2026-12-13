@@ -1,3 +1,4 @@
+import {nurseryModel} from './park-nursery.ts';
 import {botanicalModel} from './park-botany.ts';
 import {isReward} from '../park/collections.ts';
 import {isRide,rides} from '../park/rides.ts';
@@ -31,6 +32,11 @@ const height:Record<keyof typeof rides,number>={
 };
 export function workFrame(p:Point,map:MapSize,focus?:Pick<Lot,'kind'|'turn'>,compact=false){
     const {x,z}=toScene(p,map);
+    if(focus?.kind==='nursery'){
+        const r=compact?4.6:4.12;
+        return {bounds:new Box3(new Vector3(x-r,-.08,z-r),new Vector3(x+r,3.35,z+r)),
+            area:{x:x-16,z:z-16,width:32,depth:32},azimuth:(19-90*focus.turn+720)%360,tilt:6};
+    }
     if(focus&&isRide(focus.kind)){
         const k=focus.kind,{width,depth}=dimensions(focus);
         // Frame the wheel face-on and long crossings across the screen.
@@ -61,6 +67,7 @@ export function pickLand(point:{x:number;y:number},canvas:HTMLCanvasElement,came
     if(hit)return sceneToCell(hit,map);
 }
 export function parkModel(kind:Kind,mask=10,covered=false){
+    if(kind==='nursery')return nurseryModel();
     if(isReward(kind))return botanicalModel(kind);
     if(isRide(kind))return rideModel(kind);
     if(isShop(kind))return marketModel(kind,covered);

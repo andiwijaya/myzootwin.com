@@ -1,3 +1,4 @@
+import type { Family as Lineage } from '../park/life.ts';
 import type { Bond } from '../park/residents.ts';
 import type { Fair } from '../park/rides.ts';
 import type { Train } from '../park/train.ts';
@@ -16,7 +17,7 @@ export const PARCEL = { columns: 4, rows: 4, width: 24, height: 26 } as const;
 export interface AnimalName { id:string; label:string }
 
 export function validAnimalNames(values:unknown):values is AnimalName[] {
-    if(!Array.isArray(values)||values.length>14)return false;
+    if(!Array.isArray(values)||values.length>14+64)return false;
     const ids=new Set<string>();
     for(const item of values){
         if(!item||typeof item!=='object'||Object.getPrototypeOf(item)!==Object.prototype
@@ -41,6 +42,7 @@ export interface ParkState {
     deeds?:Deed[];
     names?:AnimalName[];
     bonds?:Bond[];
+    family?:Lineage;
     slot: ParkSlot;
     parcels: number[];
     nextOperation: number;
@@ -107,7 +109,7 @@ export function validPark(value: unknown): value is ParkState {
     if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return false;
     const p = value as Partial<ParkState>;
     const keys=Object.keys(p);
-    return keys.every(k=>['train','fair','fares','staff','accounts','flow','market','layout','deeds','names','bonds','nextOperation','parcels','slot'].includes(k))
+    return keys.every(k=>['train','fair','fares','staff','accounts','flow','market','layout','deeds','names','bonds','family','nextOperation','parcels','slot'].includes(k))
         && (!Object.hasOwn(p,'names')||validAnimalNames(p.names))
         && isParkSlot(p.slot) && connectedParcels(p.parcels)
         && typeof p.nextOperation === 'number' && Number.isSafeInteger(p.nextOperation)

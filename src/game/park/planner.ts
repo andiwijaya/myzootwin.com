@@ -20,7 +20,7 @@ export const tools=['place','sweep','move','rotate','copy','remove','hours','und
 export type Tool=typeof tools[number];
 export interface Draft extends Point {tool:Tool;kind:Kind;source:number;turn:number;toX:number;toZ:number}
 export interface Quote {draft:Draft;command:number;operation:number;price:number}
-export type Reason=Block|'invalid'|'stale'|'limit'|'locked'|'missing'|'unchanged'|'funds'|'undo'|'serviceDue'|'paused'|'storage';
+export type Reason=Block|'invalid'|'stale'|'limit'|'locked'|'missing'|'unchanged'|'funds'|'undo'|'familyHome'|'serviceDue'|'paused'|'storage';
 export type Plan={ghost:Lot[];price:number;reason:Reason|null;quote:Quote|null};
 export function brush(kind:Kind,p:Point,turn=0):Draft{
     return {tool:'place',kind,source:0,turn,x:p.x,z:p.z,toX:p.x,toZ:p.z};
@@ -99,7 +99,7 @@ function change(s:RuntimeState,d:Draft):Change|Failure{
         if(!source||source.kind!==d.kind)return {reason:'missing'};
         if(d.tool!=='copy')remove=[source.id];
         if(d.tool==='hours'){
-            if(catalog[source.kind].family!=='facility')return {reason:'invalid'};
+            if(source.kind==='nursery'||catalog[source.kind].family!=='facility')return {reason:'invalid'};
             const updated={...source};
             if(source.closed)delete updated.closed;
             else updated.closed=true;
@@ -122,6 +122,7 @@ function change(s:RuntimeState,d:Draft):Change|Failure{
     if(restore.some(l=>isBranch(l)&&!eligible(s,l.kind)))return failure('locked');
     if(!safe(next)||lots.length>LOT_LIMIT)return failure('limit');
     if(restore.some(l=>parcelAt(l)<0))return failure('bounds');
+    if(s.park.family?.some(r=>!lots.some(l=>l.id===r.lot&&l.kind==='nursery')))return failure('familyHome');
     const restriction=rideEdit(s.park,taken,lots);
     if(restriction)return failure(restriction);
     if(d.tool!=='hours'&&reserved(s,[...taken,...restore]))return failure('busy');

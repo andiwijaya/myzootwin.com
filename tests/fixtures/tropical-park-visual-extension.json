@@ -66,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "6f1301d7cbf2c932b3c4fae892021999216946c7887d873207f4b8fe1e7936fc",
-      "moduleDigest": "02634792bcce204fe9f320bad461412d891f84bcea70fb8f104e1e7f8b8f9cb9",
-      "assetsDigest": "ac085e833a61d503082a8b8a58aa222dc589d12afaeaa613a01a5b24aa0bce1c",
+      "sha256": "15e10a8a2919b7206b61ea5d8eef85962976df704957909655c0d71d6d23b1f9",
+      "moduleDigest": "930f6ab6e19313b4859bde554d66c3d7dc385f908cfd3e45d09a4f622178eaf2",
+      "assetsDigest": "8a9191f4ddf4f9f78a0e7eb5f77bced9c84c6aeb22b01e0b3fcdb0e9db5c2893",
       "sites": [
         "Scene",
         "Group",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Connect the care panel to a read-only resident list, existing focus controls and the post-render projection of one selected name. Hide the marker while editing, on the train or in the studio. No render loop or new scene objects."
+      "review": "The nursery borrows the current GLB library with its own selection bounds, camera target and disposal. Young residents appear only in whole-park views and hide in old habitat close-ups."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -329,10 +329,19 @@
       "review": "Batched local product geometry for 18 displays and carried goods. No network assets, time sources or external models."
     },
     {
+      "path": "src/game/render3d/park-nursery.ts",
+      "sha256": "668779d0dbf37853426d4edda1d804c491753bdf2b6768ba6a95745b1078cabc",
+      "moduleDigest": "bebf72a9489d515eadb8c347955098ff1af8482ad7391d06b4afea7f0e833ae3",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Original timber gate with egg emblem, alternating low rails and posts, turned canopies and low planting around two free lanes. Built once per mesh and shared across nursery lots."
+    },
+    {
       "path": "src/game/render3d/park-objects.ts",
-      "sha256": "5a496d665d905f4b38d215efdb8db6c8aa3bed5a12f311db6031bb7e8035954b",
-      "moduleDigest": "64749f0f028ac65b849fb025acebb3c117c8da15a4a2d125633b42f0fa57f516",
-      "assetsDigest": "eadad685ca8721b7964efc6656a7b2044bb3af32cddb7996bb8240d67f89ace4",
+      "sha256": "ac3bef7caa5ea0ba592934b83dab47d10b87c0fb84e5e96a9f32304ca23ba1d1",
+      "moduleDigest": "88e54a8394a3df602d69a1463924051912b4690f15b2f24556be71e10831cab2",
+      "assetsDigest": "fac92ee8dda64db1c2b7a52f4df545cafe7fe836bc62c67eec9aa33afed0710a",
       "sites": [
         "BoxGeometry",
         "IcosahedronGeometry",
@@ -353,7 +362,7 @@
         null
       ],
       "predecessor": null,
-      "review": "Route the twelve level rewards through their own merged colour geometry before the older garden dispatch. Existing geometry ownership, bounds, instancing and preview disposal remain local."
+      "review": "Routes an 8 by 8 nursery to its own instanced model and frames its taller residents using the lot orientation. No changes to older park models."
     },
     {
       "path": "src/game/render3d/park-people.ts",
@@ -641,6 +650,20 @@
       ],
       "predecessor": null,
       "review": "Retain one camera-aligned rain buffer and one path glow batch, respecting low power and reduced motion."
+    },
+    {
+      "path": "src/game/render3d/young-residents.ts",
+      "sha256": "1f7bab84bf926616f9faf5d6720bb9c0bc716315386ad75d71744d7eabb3bf8b",
+      "moduleDigest": "8e236f9b90e60e9e29ae30a871e3e29933f98cc43e98d6c5ff51c598d3d386cb",
+      "assetsDigest": "34e6ccc6d2dc0e5c95536adb434ce622e9cd4a70f86d32e3b18fb9f707b7c9b9",
+      "sites": [
+        "Group",
+        "MeshLambertMaterial",
+        "Mesh",
+        null
+      ],
+      "predecessor": null,
+      "review": "Borrowed skinned species meshes retain their authored joints and gaits. Scaled offspring follow the play clock around a pair of resting, feeding and drinking stations. Bowls are batched by species and disposed with the scene."
     },
     {
       "path": "src/game/render3d/zebra/residents-scene.ts",

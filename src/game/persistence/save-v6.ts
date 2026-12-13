@@ -1,3 +1,4 @@
+import {validFamily,lineage} from '../park/family.ts';
 import {validBonds} from '../park/residents.ts';
 import {validRides} from '../park/ride-validation.ts';
 import {validTrain} from '../park/train.ts';
@@ -51,8 +52,10 @@ export function validateSaveV6(value: unknown, slot: ParkSlot): Result {
     if (!validFlow(core.value,value.park)) return invalid('$.park.flow');
     if (!validRides(core.value,value.park)) return invalid('$.park.fair');
     if (!validTrain(core.value,value.park)) return invalid('$.park.train');
+    if (!validFamily(core.value,value.park)) return invalid('$.park.family');
     if (!validBonds(core.value,value.park)) return invalid('$.park.bonds');
-    if (value.park.names?.some(name => !core.value.animals.some(animal => animal.id === name.id))) {
+    const members=value.park.names?.length?lineage({...core.value,park:value.park}):[];
+    if (value.park.names?.some(name => !members.some(animal => animal.id === name.id))) {
         return invalid('$.park.names');
     }
     if (JSON.stringify(core.value).length > MAX_SAVE_CHARS

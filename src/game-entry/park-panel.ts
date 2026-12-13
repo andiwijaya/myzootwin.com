@@ -1,3 +1,5 @@
+import {mountFamilies} from './park-family.ts';
+import type {FamilyView} from '../game/park/family.ts';
 import {mountResidents} from './park-residents.ts';
 import type {ResidentView} from '../game/park/residents.ts';
 import {mountCareer} from './park-career.ts';
@@ -22,6 +24,7 @@ export type ParkCommit = 'ok'|'stale'|'storage'|'paused';
 export interface ParkUI extends EditUI {
     viewport:HTMLElement;
     career:()=>CareerView;
+    family:(mother:string,father:string,nursery:number)=>FamilyView;
     residents:()=>ResidentView[];
     spotlight(id:string):void;
     train:()=>Train|null;
@@ -83,6 +86,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     purchase.dataset.parkBuy='';
     const keys=new AbortController(),events={signal:keys.signal};
     const friends=mountResidents(root,hooks,keys.signal);
+    const families=mountFamilies(root,hooks,keys.signal);
     let active=false,busy=false,disposed=false,selected=1,last='';
     let result:ParkCommit|null=null,displayed:Survey|null=null;
     const cells=Array.from({length:count},(_,i)=>{
@@ -198,7 +202,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         if(disposed)return;
         const rank=hooks.career();
         career.update(rank,lang);
-        friends.refresh(lang);
+        friends.refresh(lang);families.refresh(lang);
         const key=[rank.level,view.open,view.operation,view.balance,view.reserve,view.command,lang,selected,active,busy,result,blocked].join('/');
         if(key===last)return;
         last=key;
@@ -264,6 +268,6 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     },events);
     return {
         refresh,visits,friends,target:rail.target,retry:editor.retry,close,pick:editor.pick,ghost:editor.ghost,active:()=>active,selection:()=>active?selected:null,
-        dispose(){disposed=true;keys.abort();career.dispose();friends.dispose();history.remove();wrapper.remove();delete root.dataset.parkOpen}
+        dispose(){disposed=true;keys.abort();career.dispose();families.dispose();friends.dispose();history.remove();wrapper.remove();delete root.dataset.parkOpen}
     };
 }
