@@ -15,9 +15,11 @@ export function mountSafari(root:HTMLElement,pane:HTMLElement|null,h:ParkUI,sign
     function add<K extends keyof HTMLElementTagNameMap>(tag:K,parent:HTMLElement=guide){
         const node=document.createElement(tag);parent.append(node);return node;
     }
-    const head=add('summary'),hours=add('p'),steps=add('ol');
+    // Keep both touch targets above the changing itinerary. A walk-to-rest
+    // transition must never move another action under the player's finger.
+    const head=add('summary'),hours=add('p'),focus=add('button'),record=add('button');
+    const station=add('strong'),task=add('p'),status=add('p'),steps=add('ol');
     const rows=Array.from({length:stops},()=>add('li',steps));
-    const station=add('strong'),task=add('p'),focus=add('button'),record=add('button'),status=add('p');
     focus.type=record.type='button';focus.dataset.nightFocus='';record.dataset.nightNote='';
     status.setAttribute('role','status');
     let lang:Language='id',unlocked=false,busy=false,projected='',chosen='',active:ResidentView|undefined;
@@ -94,10 +96,10 @@ export function mountSafari(root:HTMLElement,pane:HTMLElement|null,h:ParkUI,sign
             (id?'Dekati pos dengan kamera. Pemandu akan berganti sasaran bila satwa beristirahat.':
                 'Focus the camera on this stop. Your guide will skip any animal that settles down.');
         text(task,advice);
-        focus.hidden=record.hidden=!pick;
+        focus.hidden=record.hidden=done;
         text(focus,id?'Lihat dari jalur':'Focus from trail');
         text(record,(id?'Catat pos ':'Log stop ')+Math.min(stops,visited.length+1)+' / '+stops);
-        focus.disabled=busy;
+        focus.disabled=busy||!pick;
         record.disabled=!!block||!!wait||!viewing||busy;
         const msg=busy?(id?'Menyimpan…':'Saving…'):notice==='saved'?(id?'Pos tersimpan':'Stop logged'):
             notice==='storage'?(id?'Gagal menyimpan, coba lagi.':'Save failed, please retry.'):
