@@ -246,6 +246,8 @@ test('level 28 atlas counts photos of distinct animal areas separately from beha
         // Boundary only. The full-path run exercises this with earned visitor reviews.
         const state=sim.snapshot(),f=state.visitorFlow.feedback;
         f.scored=149;f.positive=0;
+        state.tick+=12000; // let all accrued reviews count before probing the XP boundary
+        state.gameTimeMs=state.tick*100;
         assert.equal(prepareChoice(state,claim).reason,'locked');
         f.scored=150;
         const r=prepareChoice(state,claim);assert.ok(r.ok);

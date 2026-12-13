@@ -1,5 +1,5 @@
 import {paintRound} from './park-modes.ts';
-import {STEP,TOP,type CareerView} from '../game/park/progress.ts';
+import {REVIEW_INTERVAL,STEP,TOP,type CareerView} from '../game/park/progress.ts';
 import {collections} from '../game/park/collections.ts';
 
 type Language='id'|'en';
@@ -48,6 +48,8 @@ export function careerText(v:CareerView,lang:Language){
         n===TOP?(id?'Semua level tercapai':'All levels reached'):
         (id?'Sambut tamu. Tiap pengamatan memberi 1 XP, ditambah 1 XP jika tamu puas.':'Welcome guests. Each viewing earns 1 XP and a positive review adds 1 XP.')+
         (v.credit<60?(id?' Lengkapi poin awal kunjungan dulu. ':' Finish the visit introduction first. ')+v.credit+'/60.':'')+
+        (v.pending?(id?' '+v.pending+' XP dari kunjungan masuk bertahap, 1 XP tiap '+REVIEW_INTERVAL/10+' detik permainan.':
+            ' '+v.pending+' XP from visits is queued. You receive 1 XP per '+REVIEW_INTERVAL/10+' seconds of play.'):'')+
         (v.achievements[4].length<4?(id?' Tiap misi zebra memberi 5 XP.':' Each zebra mission earns 5 XP.'):'');
     return {heading:(id?'Karier':'Career')+' · Lv '+n+'/'+TOP+' · '+v.xp+' XP',
         reward:title(n,lang),task,

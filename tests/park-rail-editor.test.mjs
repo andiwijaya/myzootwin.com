@@ -9,7 +9,7 @@ import {createParkTrain} from '../src/game/render3d/park-train.ts';
 import {brush} from '../src/game/park/planner.ts';
 import {construct} from './helpers/park-visits.mjs';
 import {shoppingPark} from './helpers/park-market.mjs';
-import {expansionSeed} from './helpers/park-expansion.mjs';
+import {expansionSeed,playToExpansion} from './helpers/park-expansion.mjs';
 import {railwaySeed,operate,badSave,checkSave,advance} from './helpers/park-train.mjs';
 
 function moved(){
@@ -195,4 +195,8 @@ test('boarding at Forest, closing the last boarding platform through the tunnel 
         assert.equal(end.park.train.paid,inside.park.train.paid);
         operate(sim,'remove');checkSave(sim);
     }finally{sim.dispose()}
+});
+
+test('the level thirty checkpoint for rides and zones matches the complete admission replay',()=>{
+    assert.deepEqual(expansionSeed(),playToExpansion());
 });

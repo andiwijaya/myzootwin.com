@@ -3,7 +3,7 @@ import test from 'node:test';
 import {readBaselineStates} from '../scripts/qa/zebra/baseline-fixtures.mjs';
 import {createSimulation} from '../src/game/core/simulation.ts';
 import {career,seed,construct} from './helpers/park-visits.mjs';
-import {careerLevel,careerView,STEP,TOP} from '../src/game/park/progress.ts';
+import {careerLevel,careerView,REVIEW_INTERVAL,STEP,TOP} from '../src/game/park/progress.ts';
 import {careerText} from '../src/game-entry/park-career.ts';
 import {collections} from '../src/game/park/collections.ts';
 import {brush} from '../src/game/park/planner.ts';
@@ -61,6 +61,7 @@ test('career score retains old access, uses proof only and never wraps past leve
     assert.equal(careerView(a).credit,59);
     assert.equal(careerLevel(a),10);
     f.positive=30;
+    a.tick+=REVIEW_INTERVAL*110;
     for(let n=0;n<=110;n++){
         f.scored=30+n;
         const v=careerView(a);
@@ -76,6 +77,35 @@ test('career score retains old access, uses proof only and never wraps past leve
         assert.equal(careerView(a).level,10+n);
         assert.equal(careerView(a).xp,47+STEP*n);
     }
+});
+
+test('early positive reviews enter the career one at a time after GQ04, without dropping or paying them twice',()=>{
+    const s=career.prepare(readBaselineStates().find(v=>v.id==='v4-earned').state);
+    const finish=s.giraffePlains.missions.rewards.at(-1).tick;
+    const f=s.visitorFlow.feedback;
+    f.scored=54;f.positive=54;
+    s.tick=finish;
+    const first=careerView(s);
+    assert.equal(first.level,10);
+    assert.equal(first.xp,45);
+    assert.equal(first.pending,48);
+    assert.match(careerText(first,'id').task,/48 XP/);
+    assert.match(careerText(first,'en').task,/48 XP/);
+    for(let i=1;i<=48;i++){
+        s.tick=finish+REVIEW_INTERVAL*i-1;
+        assert.equal(careerView(s).xp,45+i-1);
+        s.tick++;
+        const v=careerView(s);
+        assert.equal(v.xp,45+i);
+        assert.equal(v.pending,48-i);
+        assert.equal(careerLevel(s),Math.min(30,1+Math.floor((45+i)/STEP)));
+        assert.deepEqual(careerView(structuredClone(s)),v);
+    }
+    s.tick+=12000;
+    assert.equal(careerView(s).xp,93);
+    f.scored++;f.positive++;
+    assert.equal(careerView(s).xp,95);
+    assert.equal(careerView(s).pending,0);
 });
 
 test('the ID and EN itinerary exposes every level, its XP, permanent designs and the next actionable task',()=>{

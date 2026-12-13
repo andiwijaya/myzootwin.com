@@ -29,7 +29,9 @@ function approach(s:RuntimeState,line:Alignment):Proposal{
     function add(p:Point){if(!nav.parent.has(tag(p)))access.set(tag(p),p)}
     for(const stop of line.stops.slice(0,2)){
         if(nav.parent.has(tag(stop.door)))continue;
-        for(let x=0;x>=stop.door.x;x--)add({x,z:9});
+        // Older saves can already have the legacy road immediately south
+        // of the gate. Include that first step only when it is missing.
+        for(let x=s.world.gate.x;x>=stop.door.x;x--)add({x,z:9});
         for(let z=10;z<=stop.door.z;z++)add({x:stop.door.x,z});
     }
     const door=line.stops[2]?.door;

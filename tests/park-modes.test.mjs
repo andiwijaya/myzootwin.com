@@ -8,6 +8,9 @@ import {parkCodec} from '../src/game/persistence/save-v6.ts';
 import {createParkBackend} from '../src/game/persistence/park-backend.ts';
 import {brush} from '../src/game/park/planner.ts';
 import {catalog} from '../src/game/park/catalog.ts';
+import {network} from '../src/game/park/paths.ts';
+import {construct} from './helpers/park-visits.mjs';
+import {operate} from './helpers/park-train.mjs';
 import {circuit} from '../src/game/park/railway.ts';
 import {startingCapital,challengeTicks} from '../src/game/park/modes.ts';
 import {wildlife,hasPair} from '../src/game/park/regions.ts';
@@ -231,4 +234,29 @@ test('return, challenge restart and undo leave other persisted slots byte-identi
             for(const [k,data] of payloads)assert.equal(backend.codec.parse(data).ok,k===slot);
         }finally{backend.close()}
     }
+});
+
+// Removing the supplied south entrance must not leave the suggested
+// station approach unbuildable. In a new career this spur is also absent.
+test('station roads reconnect to the gate after the south path is removed',()=>{
+    const codec=parkCodec('sandbox'),sim=createSimulation(codec.prepare(createInitialState()));
+    try{
+        for(const l of sim.snapshot().park.layout.lots.slice().reverse())
+            construct(sim,{...brush(l.kind,{x:l.x,z:l.z}),tool:'remove',source:l.id});
+        const route=circuit(false);
+        assert.equal(sim.railQuote({rail:'build',route}).reason,'road');
+        const roads=sim.railQuote({rail:'roads',route});
+        assert.equal(roads.reason,null);
+        assert.equal(roads.price,0);
+        operate(sim,'roads',{route});
+        const state=sim.snapshot();
+        const spur=state.park.layout.lots.filter(l=>l.x===1&&l.z===9);
+        assert.equal(spur.length,1);
+        assert.ok(network(state).parent.has('1,9'));
+        assert.equal(sim.railQuote({rail:'roads',route}).reason,'unchanged');
+        assert.equal(operate(sim,'build',{route}).price,0);
+        const back=codec.parse(codec.serialize(sim.snapshot()));
+        assert.ok(back.ok,back.path);
+        assert.deepEqual(back.value,sim.snapshot());
+    }finally{sim.dispose()}
 });
