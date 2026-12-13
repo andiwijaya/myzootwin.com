@@ -76,9 +76,9 @@ function reef(g:Tools,k:Wild,close:boolean){
     const coral=k==='clownfish',lagoon=k==='ray';
     const edge=lagoon?'#88caca':coral?'#64c5c8':'#77cfc5';
     for(let i=0;i<7;i++){
-        const x=-3+i,z=-3.329+.193*Math.sin(i*4.13),a=.433*i;
+        const x=-3+i,z=-3.142+.127*Math.sin(i*4.13),a=.433*i;
         const h=close?.12:.43+.18*Math.sin(a*4);
-        oval(edge,x,.091,z,.784,.013,.642,a);
+        oval(edge,x,.091,z,.676,.013,.547,a);
         oval('#486d86',x,.104+h*.3,z,.616,h*.684,.427,a);
         oval('#85a493',x-.029,.115+h*.526,z,.511,h*.546,.419,a);
         if(lagoon){
