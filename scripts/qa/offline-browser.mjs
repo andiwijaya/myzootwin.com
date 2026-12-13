@@ -154,7 +154,7 @@ async function tutorialFromHome(page) {
     const chapterIds = await article.locator('[data-tutorial-chapter]').evaluateAll(nodes => nodes.map(node => node.id));
     const links = await article.locator('nav a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
     assert.deepEqual(chapterIds, TUTORIAL_CHAPTERS);
-    const titles = await article.locator('[data-tutorial-chapter] > h2').allTextContents();
+    const titles = await article.locator('[data-tutorial-chapter] h2').allTextContents();
     assert.equal(titles.length, chapterIds.length);
     assert.ok(titles.every(title => title.trim()));
     assert.deepEqual(await article.locator('nav a').allTextContents(), titles);
