@@ -8,7 +8,8 @@ import {sceneOrigin} from '../world/scene-coordinates.ts';
 const minTilt = -10, maxTilt = 35;
 const radiansPerDegree = Math.PI / 180;
 
-type CameraSubject={bounds:Box3;area:{x:number;z:number;width:number;depth:number};azimuth?:number;tilt?:number};
+type CameraSubject={bounds:Box3;area:{x:number;z:number;width:number;depth:number};azimuth?:number;tilt?:number;
+    follow?:()=>{offset:Vector3;zoom:number}|undefined};
 
 export function mountCameraControls(host:HTMLElement, canvas:HTMLCanvasElement, camera:OrthographicCamera, bounds:Box3, map:{width:number;height:number}, onTap?:(point:CameraPointer)=>void,onCancel?:()=>void, gestureOptions:CameraGestureOptions={}) {
   let disposed=false,enabled=true;const events=new AbortController();
@@ -20,9 +21,16 @@ export function mountCameraControls(host:HTMLElement, canvas:HTMLCanvasElement, 
     if(pointer?.pointerType==='touch'||window.innerWidth<900)return 'rotate';
     return habitatView?dragMode:'rotate';
   }
+  function position(view:{x:number;z:number;zoom:number}){
+    const track=habitatView?.follow?.();
+    camera.position.copy(basePosition);camera.position.x+=view.x;camera.position.z+=view.z;
+    if(track)camera.position.add(track.offset);
+    camera.zoom=view.zoom*(track?.zoom??1);
+    camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+  }
   const navigation=createCameraNavigation(()=>{
     if(disposed)return;const view=navigation.inspect();
-    camera.position.copy(basePosition).add(new Vector3(view.x,0,view.z));camera.zoom=view.zoom;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+    position(view);
     const mode=pointerMode();host.dataset.cameraZoom=String(view.zoom);host.dataset.cameraPanX=String(view.x);host.dataset.cameraPanZ=String(view.z);host.dataset.cameraAzimuth=String(azimuth);host.dataset.cameraTilt=String(tilt);host.dataset.cameraDragMode=mode;
     host.dispatchEvent(new CustomEvent('camera-view-change',{detail:{zoom:view.zoom,azimuth,tilt,dragMode:mode},bubbles:false}));
   });
@@ -94,6 +102,8 @@ export function mountCameraControls(host:HTMLElement, canvas:HTMLCanvasElement, 
     else navigation.command(value);
   }
   return {
+    // Follow in camera space without consuming gestures or changing the saved pan.
+    track(){if(!disposed&&habitatView?.follow)position(navigation.inspect())},
     setHabitatView(next:CameraSubject|null){
       if(disposed)return;cancelAll();
       if(next){

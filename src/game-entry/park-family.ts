@@ -96,7 +96,8 @@ export function mountFamilies(root:HTMLElement,hooks:ParkUI,signal:AbortSignal){
     }
     for(const row of [ma,pa,nest]){
         row.control.addEventListener('change',()=>{
-            if(row===ma){pa.control.value='';nest.control.value=''}
+            key='';
+            if(row===ma&&current?.q.mother!==ma.control.value){pa.control.value='';nest.control.value=''}
             result=null;refresh();
         },{signal});
     }

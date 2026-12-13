@@ -650,6 +650,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       young.group.visible=worldLayer.visible&&!visibleKind;
       if(young.group.visible)young.update(simulation.parkNests(),paused?0:remainder/100,simulationTimeMs+remainder,policy.reducedMotion);
     }
+    if(spotlightHome)controls?.track();
     if(worldLayer.visible)furniture?.animate(simulationTimeMs+remainder,sky.night,policy.reducedMotion,policy.low);
     // Hidden rigs keep receiving authoritative tick snapshots; pose only the visible habitat.
     // Time-based poses and interpolation catch up immediately when that habitat is shown.
@@ -874,7 +875,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       worldLayer.add(meadow.group,furniture.group,railway.group,midway.group,parkPeople.group);
       if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
         residents:simulation.parkResidents,family:simulation.parkFamily,
-        spotlight(id){
+        spotlight(id,subject){
           if(disposed||lost||grantBusy||macaw?.view().active)return;
           if(!id){exitHabitatFocus();render();return}
           if(id.startsWith('nursery-')){
@@ -882,7 +883,9 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
             if(!lot)return;
             parkPanel?.close();exitHabitatFocus();cancelFocusPreviews();picker?.clear();
             spotlightHome=id;
-            controls?.setHabitatView(workFrame({x:lot.x+3.5,z:lot.z+3.5},initialWorld,lot,canvas.clientWidth<700));
+            const animal=subject&&!visual().reducedMotion?simulation.parkNests().find(a=>a.id===subject):null;
+            const close=animal?young?.portrait(animal.id,animal.turn,animal.lane):null;
+            controls?.setHabitatView(close??workFrame({x:lot.x+3.5,z:lot.z+3.5},initialWorld,lot,canvas.clientWidth<700));
             lighting?.invalidate();updateRunning();render();
           }else enterHabitatFocus(id);
           if(canvas.clientWidth<700)canvas.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});

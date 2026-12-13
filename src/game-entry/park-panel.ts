@@ -26,7 +26,7 @@ export interface ParkUI extends EditUI {
     career:()=>CareerView;
     family:(mother:string,father:string,nursery:number)=>FamilyView;
     residents:()=>ResidentView[];
-    spotlight(id:string):void;
+    spotlight(id:string,subject?:string):void;
     train:()=>Train|null;
     railQuote:(d:RailDraft)=>RailQuote;
     sightings:()=>ReturnType<typeof fieldNotes>;

@@ -3,12 +3,12 @@
   "modules": [
     {
       "path": "src/game/render3d/camera-controls.ts",
-      "sha256": "04635fb9bc612077b87d2842f90b0afa8e435fafb2452e24e2f98a6948499e1f",
-      "moduleDigest": "fd7e12161890c90facbec135b507d1f0f67049f0a1aa6b2e4a0272c86c352338",
+      "sha256": "57ef7b921ed389ba8f78164d92f2bc3c59739dbfaf90175ae2866ad1558f661f",
+      "moduleDigest": "af18f45019a5f4b71ac2dd74708b8262e62336ac2e56c9e64943bbaa583ee1cc",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": "8f38e932b89e8968af73e64833dd772552f219ce776209a1ee17a3f7fdbfe792",
-      "review": "Reviewed the optional initial camera tilt and azimuth for ride inspection. Restore the subject view on reset and restore the previous view on exit. No additional renderer or geometry."
+      "review": "Apply an optional moving model offset at render time. Respect user pan, zoom and rotations, and keep previous whole park framing for exit. No meshes added."
     },
     {
       "path": "src/game/render3d/contact-shade.ts",
@@ -66,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "15e10a8a2919b7206b61ea5d8eef85962976df704957909655c0d71d6d23b1f9",
-      "moduleDigest": "930f6ab6e19313b4859bde554d66c3d7dc385f908cfd3e45d09a4f622178eaf2",
-      "assetsDigest": "8a9191f4ddf4f9f78a0e7eb5f77bced9c84c6aeb22b01e0b3fcdb0e9db5c2893",
+      "sha256": "a28d43ea7d8a7619a097cd4a3f41bfefafb2c86f664d2e153097135854f2f009",
+      "moduleDigest": "8f4112701aa1a8d207d0a09a5060a460221128d9e8ebb8d2095a6c90047d3db1",
+      "assetsDigest": "b245946cbfa9a04cd4f95fdfdcdf5959078951919d58a49d40c09f1e73cacd4f",
       "sites": [
         "Scene",
         "Group",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "The nursery borrows the current GLB library with its own selection bounds, camera target and disposal. Young residents appear only in whole-park views and hide in old habitat close-ups."
+      "review": "The nursery borrows the current GLB library with its own selection bounds, camera target and disposal. Young residents appear only in whole-park views and hide in old habitat close-ups. Individual portraits track the active child unless reduced motion is enabled."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -653,17 +653,20 @@
     },
     {
       "path": "src/game/render3d/young-residents.ts",
-      "sha256": "1f7bab84bf926616f9faf5d6720bb9c0bc716315386ad75d71744d7eabb3bf8b",
-      "moduleDigest": "8e236f9b90e60e9e29ae30a871e3e29933f98cc43e98d6c5ff51c598d3d386cb",
-      "assetsDigest": "34e6ccc6d2dc0e5c95536adb434ce622e9cd4a70f86d32e3b18fb9f707b7c9b9",
+      "sha256": "c83ad8530a2f212dde891471a5f406da3ff5f63aa1758fec530a583cc063aa39",
+      "moduleDigest": "560de981b6dcd4b3c2589243f6e1d9d7374fd57aada829c8fa64e5fb7170deed",
+      "assetsDigest": "8300ebec99849f59154728feeaff6a06ff6f5e42f5fe389bbe27daa2a5504509",
       "sites": [
         "Group",
         "MeshLambertMaterial",
+        "MeshBasicMaterial",
+        "CircleGeometry",
+        "Mesh",
         "Mesh",
         null
       ],
       "predecessor": null,
-      "review": "Borrowed skinned species meshes retain their authored joints and gaits. Scaled offspring follow the play clock around a pair of resting, feeding and drinking stations. Bowls are batched by species and disposed with the scene."
+      "review": "Borrowed skinned species meshes retain their authored joints and gaits. Scaled offspring follow the play clock around a pair of resting, feeding and drinking stations. Bowls are batched by species and disposed with the scene. A shared contact shadow and a camera frame derived from the active model follow its movements and scale."
     },
     {
       "path": "src/game/render3d/zebra/residents-scene.ts",

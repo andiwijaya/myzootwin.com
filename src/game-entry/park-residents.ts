@@ -130,13 +130,13 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
     function spotlightAfterSave(a:ResidentView){
         if(a.home&&a.id!==pinned&&root.dataset.hudTab==='care'){
             pinned=a.id;
-            hooks.spotlight(a.home);
+            hooks.spotlight(a.home,a.id);
         }
     }
     function spotlight(){
         if(!current?.home||busy)return;
         pinned=current.id;
-        hooks.spotlight(current.home);
+        hooks.spotlight(current.home,current.id);
     }
     select.addEventListener('change',()=>{
         const next=select.value;

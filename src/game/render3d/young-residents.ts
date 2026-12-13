@@ -1,4 +1,4 @@
-import {Box3,Group,Mesh,MeshLambertMaterial,type BufferGeometry} from 'three';
+import {Box3,Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,CircleGeometry,Vector3,type BufferGeometry} from 'three';
 import type {Nest} from '../park/family.ts';
 import {life} from '../park/life.ts';
 import {route} from '../park/nursery-path.ts';
@@ -91,11 +91,13 @@ export function createYoungResidents(map:MapSize,library:AnimalLibrary){
     group.name='Nursery residents';
     const furniture=new Map<Species,BufferGeometry>();
     const material=new MeshLambertMaterial({vertexColors:true});
-    const rows=new Map<string,{rig:GLBResidentRig;table:Mesh}>();
+    const soft=new MeshBasicMaterial({color:'#143e2c',transparent:true,opacity:.27,depthWrite:false});
+    const base=new CircleGeometry(1,16);base.rotateX(-Math.PI/2);
+    const rows=new Map<string,{rig:GLBResidentRig;table:Mesh;shadow:Mesh}>();
     function remove(id:string){
         const row=rows.get(id);
         if(!row)return;
-        group.remove(row.rig.mesh,row.table);row.rig.dispose();
+        group.remove(row.rig.mesh,row.table,row.shadow);row.rig.dispose();
         bounds.delete(id);rows.delete(id);
     }
     function update(nests:Nest[],fraction:number,timeMs:number,reduced:boolean){
@@ -114,8 +116,9 @@ export function createYoungResidents(map:MapSize,library:AnimalLibrary){
                     if(!furniture.has(species))furniture.set(species,feedingArea(form));
                     const table=new Mesh(furniture.get(species)!,material);
                     rig.mesh.name=id;
-                    group.add(rig.mesh,table);
-                    row={rig,table};rows.set(id,row);bounds.set(id,new Box3());
+                    const shadow=new Mesh(base,soft);
+                    group.add(rig.mesh,table,shadow);
+                    row={rig,table,shadow};rows.set(id,row);bounds.set(id,new Box3());
                 }
             }
             if(!row)continue;
@@ -128,14 +131,43 @@ export function createYoungResidents(map:MapSize,library:AnimalLibrary){
             root.scale.setScalar(p.scale*(species==='macaw'?MACAW_SCALE:1));
             root.rotation.y=p.yaw-az;
             root.updateMatrixWorld(true);
+            const radius=species==='elephant'?.64:species==='macaw'?.18:.32;
+            row.shadow.position.copy(root.position);row.shadow.position.y=ground+.003;
+            row.shadow.rotation.y=root.rotation.y;
+            row.shadow.scale.set(radius*root.scale.x,1,radius*1.68*root.scale.x);
             pose(rig,form,p,timeMs,reduced);
-            bounds.get(id)!.copy(root.boundingBox!).applyMatrix4(root.matrixWorld);
+            const box=bounds.get(id)!.copy(root.boundingBox!);
+            if(species==='macaw'){box.min.y=-.02;box.max.y=1}
+            box.applyMatrix4(root.matrixWorld);
         }
+    }
+    function portrait(id:string,turn:number,lane:number){
+        const rig=rows.get(id)?.rig;
+        if(!rig)return;
+        const target=rig.mesh,scale=target.scale.x;
+        const [width,height]=rig.sourceId.startsWith('macaw-')?[.93,1]:
+            rig.sourceId.startsWith('elephant-')?[2.1,2.15]:
+            rig.sourceId.startsWith('giraffe-')?[2.12,3.29]:
+            rig.sourceId.startsWith('lion-')?[1.36,1.1]:[1.56,1.88];
+        const origin=target.position.clone(),y=height*.51;
+        const box=new Box3(new Vector3(-width,-.48,-width),new Vector3(width,height+.48,width));
+        const working=new Vector3();
+        box.min.multiplyScalar(scale).add(origin);
+        box.max.multiplyScalar(scale).add(origin);
+        return {bounds:box,azimuth:((lane?-126:53)-turn*90+720)%360,tilt:-5,
+            area:{x:origin.x-14,z:origin.z-14,width:28,depth:28},
+            follow(){
+                const now=rows.get(id)?.rig.mesh;
+                if(!now)return;
+                working.subVectors(now.position,origin);
+                working.y+=y*(now.scale.x-scale);
+                return {offset:working,zoom:scale/now.scale.x};
+            }};
     }
     function dispose(){
         for(const id of rows.keys())remove(id);
         for(const g of furniture.values())g.dispose();
-        furniture.clear();material.dispose();
+        furniture.clear();base.dispose();soft.dispose();material.dispose();
     }
-    return {group,bounds,update,dispose};
+    return {group,bounds,portrait,update,dispose};
 }
