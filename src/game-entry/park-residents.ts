@@ -1,3 +1,4 @@
+import {mountJournal} from './park-journal.ts';
 import {stageLabels} from '../game/park/life.ts';
 import {actionText} from '../game/park/field-notes.ts';
 import type {ResidentView} from '../game/park/residents.ts';
@@ -46,6 +47,12 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
     let picked='',pinned='',previous='',options='',signature='',busy=false,dirty=false;
     let result:keyof typeof status|null=null,credit=0;
     let current:ResidentView|undefined;
+    const journal=mountJournal(root,panel,group,hooks,signal,id=>{
+        if(busy)return;
+        select.value=picked=id;
+        pinned='';dirty=false;previous='';result=null;panel.open=true;
+        update();spotlight();
+    });
     const locale=()=>root.lang==='en'?'en':'id';
     function update(lang:Language=locale()){
         if(signal.aborted)return;
@@ -53,6 +60,7 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
         const a=all.find(r=>r.id===picked)??all.find(r=>r.home)??all[0];
         panel.hidden=!a||!all.some(r=>r.home||r.label||r.visits);
         current=a;
+        journal.update(lang,all,a);
         if(!a){pinned='';return}
         if(picked!==a.id){dirty=false;result=null;picked=a.id;pinned='';previous=''}
         const next=lang+JSON.stringify(all.map(r=>[r.id,r.label,r.home]));
@@ -162,6 +170,7 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
             return current?.home&&current.id===pinned&&home===current.home?pinned:null;
         },
         project(point:{x:number;y:number}|null){
+            journal.project(point);
             if(!point){if(!marker.hidden)marker.hidden=true;return}
             if(marker.hidden)marker.hidden=false;
             marker.style.left=point.x*100+'%';

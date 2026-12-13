@@ -1,3 +1,4 @@
+import {journalView} from '../park/journal.ts';
 import {familyView,nests,stepFamily} from '../park/family.ts';
 import {careLabels,residentView} from '../park/residents.ts';
 import {careerView} from '../park/progress.ts';
@@ -168,6 +169,7 @@ export function createSimulation(initial: ZooSave = createInitialState(), savedE
     parkFamily:(mother:string,father:string,nursery:number)=>familyView(state,mother,father,nursery),
     parkNests:()=>nests(state),
     parkResidents:()=>residentView(state),
+    parkJournal:()=>journalView(state),
     parkCareer:()=>careerView(state),
     parkRides:()=>animationFrame(state),
     railQuote:(d:RailDraft)=>railQuote(state,d),

@@ -1,3 +1,4 @@
+import {prepareStamp,type Stamp} from './journal.ts';
 import {prepareFamily,type Pair} from './family.ts';
 import {prepareResident,type ResidentCommand} from './residents.ts';
 import {prepareRide,type RideCommand} from './ride-operations.ts';
@@ -13,11 +14,12 @@ import {prepareEdit,type Quote,type Reason} from './planner.ts';
 export const actions=['item','price','mode','pack','claim'] as const;
 export type Action=typeof actions[number];
 export interface Operation {command:number;operation:number;action:Action;shop:ShopKind}
-export type ParkCommand=Quote|Operation|StaffCommand|RailOrder|RideCommand|ResidentCommand|Pair;
+export type ParkCommand=Quote|Operation|StaffCommand|RailOrder|RideCommand|ResidentCommand|Pair|Stamp;
 
 export function prepareCommand(s:RuntimeState,q:ParkCommand){
     const fail=(reason:Reason)=>({ok:false,reason} as const);
     if(!q||typeof q!=='object')return fail('invalid');
+    if('subject'in q)return prepareStamp(s,q);
     if('nursery'in q)return prepareFamily(s,q);
     if('resident'in q)return prepareResident(s,q);
     if('ride'in q)return prepareRide(s,q);

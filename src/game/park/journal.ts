@@ -1,0 +1,90 @@
+import type {RuntimeState} from '../core/state.ts';
+import type {ParkState} from '../core/park-state.ts';
+import type {ParkRuntime} from '../persistence/save-v6.ts';
+import type {Reason} from './planner.ts';
+import {safe,shape} from './catalog.ts';
+import {profiles,type Portrait} from './profiles.ts';
+import {fieldGuide,type Activity} from './field-notes.ts';
+
+/** Binary images live in a separate local album. Keeping the first shot of
+ * each of three activities makes a completed camera goal independent of
+ * storage limits and of the player removing an image afterwards. */
+export interface Stamp {
+    command:number;operation:number;tick:number;
+    subject:string;action:Activity;picture:string|null;
+}
+export const RECENT=36;
+export const validToken=(id:unknown):id is string=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
+export function proof(entries:readonly Stamp[]){
+    const seen=new Map<Activity,Stamp>();
+    for(const e of entries){
+        if(e.picture&&!seen.has(e.action))seen.set(e.action,e);
+        if(seen.size>=3)break;
+    }
+    return [...seen.values()];
+}
+function keep(entries:Stamp[],members:Map<string,Portrait>){
+    const permanent=new Set(proof(entries));
+    const found=new Set<string>();
+    return entries.filter((e,i)=>{
+        const kind=members.get(e.subject)!.species;
+        if(!found.has(kind)){found.add(kind);return true}
+        return permanent.has(e)||i>=entries.length-RECENT;
+    });
+}
+export function validJournal(s:RuntimeState,p:ParkState){
+    if(!Object.hasOwn(p,'journal'))return true;
+    const list=p.journal;
+    if(!Array.isArray(list)||!list.length||list.length>RECENT+3+Object.keys(fieldGuide).length)return false;
+    const members=new Map(profiles({...s,park:p}).map(a=>[a.id,a]));
+    const shots=new Set<string>();
+    let tick=-1,command=0,operation=0;
+    for(const e of list){
+        if(!shape(e,'action,command,operation,picture,subject,tick')||
+            !safe(e.command,command+1,s.economy.nextCommand-1)||!safe(e.operation,operation+1,p.nextOperation-1)||
+            !safe(e.tick,tick+1,s.tick)||typeof e.subject!=='string')return false;
+        const a=members.get(e.subject);
+        if(!a||e.tick<(a.born??0)||!fieldGuide[a.species].actions.includes(e.action))return false;
+        if(e.picture!==null){
+            if(!validToken(e.picture)||shots.has(e.picture))return false;
+            shots.add(e.picture);
+        }
+        tick=e.tick;command=e.command;operation=e.operation;
+    }
+    if(keep(list,members).length!==list.length)return false;
+    const all=[...list,...(p.bonds??[]).flatMap(b=>b.visits),
+        ...(p.family??[]).map(r=>({command:r.command,operation:r.operation,tick:r.conceived}))];
+    all.sort((a,b)=>a.operation-b.operation);
+    return all.every((v,i)=>i===0||v.operation>all[i-1].operation&&v.command>all[i-1].command&&v.tick>=all[i-1].tick);
+}
+export function prepareStamp(s:RuntimeState,q:Stamp){
+    const fail=(reason:Reason)=>({ok:false,reason} as const);
+    if(!s.park||s.schemaVersion!==5||!shape(q,'action,command,operation,picture,subject,tick')||
+        (q.picture!==null&&!validToken(q.picture)))return fail('invalid');
+    if(q.command!==s.economy.nextCommand||q.operation!==s.park.nextOperation||q.tick!==s.tick||
+        !safe(q.command+1)||!safe(q.operation+1))return fail('stale');
+    const members=new Map(profiles(s).map(a=>[a.id,a]));
+    const a=members.get(q.subject),list=s.park.journal??[];
+    if(!a?.home)return fail('missing');
+    if(q.action!==a.action)return fail('stale');
+    if(q.tick===list.at(-1)?.tick||q.picture&&list.some(e=>e.picture===q.picture))return fail('unchanged');
+    const state=structuredClone(s) as ParkRuntime;
+    state.park.journal=keep([...(state.park.journal??[]),{...q}],members);
+    state.economy.nextCommand++;state.park.nextOperation++;
+    return {ok:true,state} as const;
+}
+
+export function journalView(s:RuntimeState){
+    const p=s.park,entries=p?.journal??[];
+    return {tick:s.tick,slot:p?.slot??'career',version:p?.nextOperation??0,
+        album:entries.find(e=>e.picture)?.picture??null,entries:entries.map(e=>({...e}))};
+}
+export type JournalView=ReturnType<typeof journalView>;
+
+/** Hold on to a suggested subject only while the activity is still live. */
+export function moment<T extends {home:string|null;action:Activity;id:string;favourite:Activity}>(all:T[],last?:{id:string;action:Activity}){
+    const active=all.filter(a=>a.home&&!a.action.startsWith('seek-')&&a.action!=='idle');
+    const retained=active.find(a=>a.id===last?.id&&a.action===last.action);
+    return retained??active.find(a=>a.action===a.favourite)??
+        active.find(a=>a.action!=='wander')??active[0]??null;
+}

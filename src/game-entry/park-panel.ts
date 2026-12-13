@@ -1,3 +1,4 @@
+import type {JournalView} from '../game/park/journal.ts';
 import {mountFamilies} from './park-family.ts';
 import type {FamilyView} from '../game/park/family.ts';
 import {mountResidents} from './park-residents.ts';
@@ -26,6 +27,7 @@ export interface ParkUI extends EditUI {
     career:()=>CareerView;
     family:(mother:string,father:string,nursery:number)=>FamilyView;
     residents:()=>ResidentView[];
+    journal:()=>JournalView;
     spotlight(id:string,subject?:string):void;
     train:()=>Train|null;
     railQuote:(d:RailDraft)=>RailQuote;

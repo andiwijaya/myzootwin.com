@@ -197,36 +197,36 @@ section.play-shell [data-hud-pane] [data-career] {
 .play-shell [data-career] small {font-size:11px;font-variant-numeric:tabular-nums}
 
 /* Individual names belong to the subject, even in the reserve. */
-.play-shell [data-hud-pane] :is([data-residents],[data-families]) {
+.play-shell [data-hud-pane] :is([data-residents],[data-families],[data-journal]) {
     margin:0 0 12px;padding:0 12px;background:#fff9e8;color:#254b3b;
     border:1px solid #e8cd9e;border-radius:14px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;
 }
-.play-shell :is([data-residents],[data-families]) summary {cursor:pointer;line-height:1.4;padding-block:12px}
-.play-shell :is([data-residents],[data-families]) summary span {display:block;color:#5c503c;font-size:13px;margin-top:2px}
-.play-shell :is([data-residents],[data-families]) summary::marker {color:#975520}
-.play-shell :is([data-residents],[data-families]) b {display:block;margin-top:10px}
-.play-shell :is([data-residents],[data-families]) p {margin:5px 0;font-size:14px;line-height:1.4}
-.play-shell :is([data-residents],[data-families]) [data-match] {background:#f8edcd;border-radius:7px;padding:6px 9px}
-.play-shell :is([data-residents],[data-families]) [data-match="true"] {background:#d8eece;color:#175131}
-.play-shell :is([data-residents],[data-families]) > div {display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;font-size:12px}
-.play-shell :is([data-residents],[data-families]) progress {display:block;width:100%;height:9px;accent-color:#b35031}
+.play-shell :is([data-residents],[data-families],[data-journal]) summary {cursor:pointer;line-height:1.4;padding-block:12px}
+.play-shell :is([data-residents],[data-families],[data-journal]) summary span {display:block;color:#5c503c;font-size:13px;margin-top:2px}
+.play-shell :is([data-residents],[data-families],[data-journal]) summary::marker {color:#975520}
+.play-shell :is([data-residents],[data-families],[data-journal]) b {display:block;margin-top:10px}
+.play-shell :is([data-residents],[data-families],[data-journal]) p {margin:5px 0;font-size:14px;line-height:1.4}
+.play-shell :is([data-residents],[data-families],[data-journal]) [data-match] {background:#f8edcd;border-radius:7px;padding:6px 9px}
+.play-shell :is([data-residents],[data-families],[data-journal]) [data-match="true"] {background:#d8eece;color:#175131}
+.play-shell :is([data-residents],[data-families],[data-journal]) > div {display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;font-size:12px}
+.play-shell :is([data-residents],[data-families],[data-journal]) progress {display:block;width:100%;height:9px;accent-color:#b35031}
 .play-shell [data-residents] > section {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
-section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families]) :is(select,input,button) {
+section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families],[data-journal]) :is(select,input,button) {
     width:100%;min-width:0;min-height:44px;height:auto;box-sizing:border-box;border:1px solid #b09263;
     color:#214633;background:#fffffc;border-radius:10px;font:inherit;padding:8px;
 }
-section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families]) :is(select,input) {font-size:16px}
-.play-shell :is([data-residents],[data-families]) input {margin-block:6px}
-section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families]) button {
+section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families],[data-journal]) :is(select,input) {font-size:16px}
+.play-shell :is([data-residents],[data-families],[data-journal]) input {margin-block:6px}
+section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families],[data-journal]) button {
     font-weight:700;white-space:normal;padding-inline:4px;line-height:1.3;cursor:pointer;
 }
-section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families]) [data-resident-action="observe"]:enabled {
+section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families],[data-journal]) [data-resident-action="observe"]:enabled {
     background:#1a6449;color:#fff;border-color:#1a6449;
 }
-section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families]) button:disabled {cursor:default;background:#f3e9d4;color:#655442}
-.play-shell :is([data-residents],[data-families]) [data-outcome]:empty {display:none}
-.play-shell :is([data-residents],[data-families]) [data-outcome] {color:#7b411d;font-size:13px;font-weight:700}
-.play-shell :is([data-residents],[data-families]) .resident-terms {margin-bottom:10px;font-size:12px;color:#625139}
+section.play-shell[data-play-entry] .hud-panels :is([data-residents],[data-families],[data-journal]) button:disabled {cursor:default;background:#f3e9d4;color:#655442}
+.play-shell :is([data-residents],[data-families],[data-journal]) [data-outcome]:empty {display:none}
+.play-shell :is([data-residents],[data-families],[data-journal]) [data-outcome] {color:#7b411d;font-size:13px;font-weight:700}
+.play-shell :is([data-residents],[data-families],[data-journal]) .resident-terms {margin-bottom:10px;font-size:12px;color:#625139}
 .play-shell [data-subject] {
     position:absolute;pointer-events:none;z-index:2;transform:translate(-50%,-110%);
     max-width:min(34%,14em);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
@@ -246,3 +246,42 @@ section.play-shell[data-play-entry] .hud-panels [data-families] [data-register]:
     padding:6px 12px;background:#fffcef;color:#23533d;border:1px solid #296349;border-radius:12px;
     font-weight:700;cursor:pointer;
 }
+
+/* Only the shutter floats with a selected resident. Controls and status
+   belong to the HUD and are never baked into the saved photograph. */
+section.play-shell[data-play-entry] .hud-panels [data-moment] {
+    box-sizing:border-box;min-height:44px;width:100%;padding:10px 14px;
+    background:#185b46;color:#fffdf3;border-radius:14px;border:1px solid #10533f;
+    text-align:left;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere;
+    margin-bottom:10px;cursor:pointer;
+}
+.play-shell [data-shutter] {
+    position:absolute;z-index:3;top:60px;left:11px;min-height:44px;min-width:65px;
+    padding:7px 12px;color:#fffef5;background:#164a37;border-radius:24px;border:2px solid #fffbea;
+    box-shadow:0 2px 6px #14382e38;cursor:pointer;font-weight:700;
+}
+.play-shell [data-shutter]::before {
+    content:"";display:inline-block;margin-right:7px;vertical-align:middle;width:11px;height:11px;
+    border:2px solid #faf7e9;box-shadow:0 0 0 1px #164a37 inset;border-radius:50%;background:#ffbd60;
+}
+.play-shell [data-shutter]:disabled {cursor:default;color:#f7edd7;background:#565e54}
+.play-shell [data-camera-status] {
+    position:absolute;z-index:4;top:111px;left:11px;pointer-events:none;
+    background:#153a32ed;color:white;border-radius:10px;font-size:13px;
+    max-width:min(205px,60%);font-weight:700;padding:5px 9px;line-height:1.35;
+}
+.play-shell [data-record] {margin-top:6px}
+.play-shell [data-journal-status]:empty {display:none}
+.play-shell [data-journal-status] {font-weight:700;color:#185b46}
+.play-shell [data-journal] > div:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px}
+.play-shell [data-journal] article {padding:10px;margin:10px 0;border:1px solid #ead4a8;border-radius:11px;background:#fffefa}
+.play-shell [data-journal] small {display:block;font-size:12px;color:#554b3a;margin:3px 0 6px}
+.play-shell [data-journal] figure {margin:0}
+.play-shell [data-journal] img {width:100%;height:auto;border-radius:8px}
+.play-shell [data-journal] a {color:#175743;text-decoration:underline;display:flex;align-items:center;min-height:44px;line-height:1.4}
+.play-shell [data-journal] > div:last-of-type:not([hidden]) {grid-template-columns:1fr auto 1fr}
+.play-shell [data-journal] [data-book="trash"] {margin-top:6px}
+section.play-shell[data-play-entry] .hud-panels [data-journal] [aria-pressed="true"] {color:white;background:#195940}
+section.play-shell[data-play-entry] .hud-panels [data-journal] [data-book="delete"] {color:white;background:#8b3827;margin-bottom:6px}
+.play-shell :is([data-journal],[data-moment],[data-shutter],[data-camera-status])[hidden],
+.play-shell [data-journal] [hidden] {display:none!important}
