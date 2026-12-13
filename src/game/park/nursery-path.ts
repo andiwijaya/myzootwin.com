@@ -1,11 +1,12 @@
+import {animals,isWild,type ResidentKind} from './regions.ts';
 import type {SpeciesId} from '../core/species.ts';
 import type {Activity} from './field-notes.ts';
-import {life,age,sizeAt} from './life.ts';
+import {cycles as life,age,sizeAt} from './life.ts';
 
-const interval=(kind:SpeciesId)=>life[kind].space===3?196:life[kind].space===2?160:120;
+const interval=(kind:ResidentKind)=>isWild(kind)?animals[kind].ticks:life[kind].space===3?196:life[kind].space===2?160:120;
 /** The nursery includes its own care. Needs decay until the corresponding
  * stop and recover during it. A new arrival starts fed and watered. */
-export function nurseryCare(kind:SpeciesId,ticks:number,lane:number){
+export function nurseryCare(kind:ResidentKind,ticks:number,lane:number){
     const phase=ticks/interval(kind);
     const reserve=(stop:number,rate:number)=>{
         const elapsed=(phase+lane*2-stop+4-.09)%4;
@@ -13,7 +14,8 @@ export function nurseryCare(kind:SpeciesId,ticks:number,lane:number){
             Math.min(phase,elapsed-.24);
         return Math.round(100-rate*Math.max(0,since));
     };
-    const food=reserve(2,8),water=reserve(0,10),rest=reserve(3,7);
+    const wild=isWild(kind);
+    const food=reserve(wild?0:2,8),water=reserve(wild?2:0,10),rest=reserve(3,7);
     return {food,water,rest,welfare:Math.round((food+water+rest)/3)};
 }
 const reach:Record<SpeciesId,number>={

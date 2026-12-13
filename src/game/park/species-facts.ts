@@ -1,4 +1,4 @@
-import type {SpeciesId} from '../core/species.ts';
+import {animals,byKind,type ResidentKind} from './regions.ts';
 import type {Wording} from './field-notes.ts';
 
 export interface Fact {text:Wording;source:string;url:string}
@@ -9,7 +9,8 @@ const smithsonian=(animal:string,...text:[string,string]):Fact=>({
     text,source:'Smithsonian’s National Zoo',url:'https://nationalzoo.si.edu/animals/'+animal
 });
 
-export const facts:Record<SpeciesId,Fact>={
+export const facts:Record<ResidentKind,Fact>={
+    ...byKind(k=>animals[k].fact),
     'ara-ararauna':sanDiego('macaw',
         'Makaw memegang makanan dengan jari kakinya. Paruhnya yang melengkung bisa memecah biji keras.',
         'A macaw grips food with its toes and cracks tough seeds with its curved beak.'),

@@ -1,3 +1,4 @@
+import {CAPACITY,costs,resources} from './wildlife.ts';
 import {REPAIRS} from './train.ts';
 import {rides,isRide} from './rides.ts';
 import type {Point,RuntimeState} from '../core/state.ts';
@@ -82,6 +83,10 @@ function validActivity(s:ZooSaveV5,p:ParkState,w:Worker){
         const receipt=s.ledger.find(e=>e.id==='park-flow-'+(a.post-1));
         if(receipt&&(receipt.amount!==-charge||receipt.tick!==a.tick||
             !receipt.relatedId?.startsWith(a.subject==='rail-repair'?'park-railcost-':'park-ridecost-')))return false;
+    }else if(a.subject.startsWith('zone-')){
+        if((w.role!=='keeper'&&w.role!=='manager')||charge>w.refills||
+            !p.wildlife?.some(r=>r.arrived<a.tick&&resources.some(key=>a.subject==='zone-'+key+'-'+r.kind&&
+                charge===costs[key]&&a.benefit>=CAPACITY-1&&a.benefit<=CAPACITY&&r[key].staff>=a.benefit)))return false;
     }else if(w.role==='keeper'||w.role==='mechanic'||w.role==='manager'){
         if(!/^(feeder|water|elephant|lion|giraffe|zebra)-/.test(a.subject)||charge<=0||charge>w.refills)return false;
     }else if(w.role==='vet'){

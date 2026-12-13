@@ -1,3 +1,4 @@
+import type {HabitatView} from '../game/park/zone-care.ts';
 import {mountPassport} from './park-contracts.ts';
 import type {ContractView} from '../game/park/contracts.ts';
 import type {JournalView} from '../game/park/journal.ts';
@@ -27,6 +28,7 @@ export type ParkCommit = 'ok'|'stale'|'storage'|'paused';
 export interface ParkUI extends EditUI {
     viewport:HTMLElement;
     career:()=>CareerView;
+    habitats:()=>HabitatView;
     family:(mother:string,father:string,nursery:number)=>FamilyView;
     residents:()=>ResidentView[];
     journal:()=>JournalView;

@@ -1,3 +1,4 @@
+import {CAPACITY,costs,resources} from './wildlife.ts';
 import {railLine,REPAIRS} from './train.ts';
 import {rides} from './rides.ts';
 import {serviceRide} from './ride-operations.ts';
@@ -75,6 +76,25 @@ function queue(s:RuntimeState,nav:Network,w:Worker){
                 if(r.kind==='food'||r.kind==='water')r.portions=[Math.ceil(r.capacity/2),Math.floor(r.capacity/2)];
                 return true;
             }});
+        }
+    }
+    if(k==='manager'||k==='keeper'){
+        const ref=paymentCode(k);
+        for(const r of p.wildlife??[]){
+            const lot=p.layout?.lots.find(l=>l.id===r.lot);
+            if(!lot)continue;
+            const at=front(lot);
+            if(!include(at))continue;
+            for(const key of resources){
+                const bin=r[key],stock=bin.remaining,price=costs[key];
+                if(!belowQuarter(stock,CAPACITY))continue;
+                const priority=stock*10+(key==='water'?0:1),gain=CAPACITY-stock;
+                tasks.push({at,subject:'zone-'+key+'-'+r.kind,priority,type:'refill',price,gain,apply(){
+                    if(bin.remaining!==stock||!transfer(s,'refills',price,ref,false))return false;
+                    bin.staff+=gain;bin.remaining=CAPACITY;
+                    return true;
+                }});
+            }
         }
     }
     if(k==='mechanic'){

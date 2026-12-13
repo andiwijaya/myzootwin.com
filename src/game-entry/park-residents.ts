@@ -1,3 +1,4 @@
+import {mountZones} from './park-zones.ts';
 import {mountJournal} from './park-journal.ts';
 import {stageLabels} from '../game/park/life.ts';
 import {actionText} from '../game/park/field-notes.ts';
@@ -47,12 +48,14 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
     let picked='',pinned='',previous='',options='',signature='',busy=false,dirty=false;
     let result:keyof typeof status|null=null,credit=0;
     let current:ResidentView|undefined;
-    const journal=mountJournal(root,panel,group,hooks,signal,id=>{
+    function findResident(id:string){
         if(busy)return;
         select.value=picked=id;
         pinned='';dirty=false;previous='';result=null;panel.open=true;
         update();spotlight();
-    });
+    }
+    const journal=mountJournal(root,panel,group,hooks,signal,findResident);
+    const zones=mountZones(panel,hooks,signal,findResident);
     const locale=()=>root.lang==='en'?'en':'id';
     function update(lang:Language=locale()){
         if(signal.aborted)return;
@@ -159,9 +162,12 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
     apply.addEventListener('click',()=>void save('rename'),events);
     panel.addEventListener('toggle',()=>update(),events);
     return {
-        refresh(lang:Language){if(root.dataset.hudTab==='care'||pinned)update(lang)},
+        refresh(lang:Language){
+            if(root.dataset.hudTab==='care')zones.refresh(lang);
+            if(root.dataset.hudTab==='care'||pinned)update(lang);
+        },
         subject(home:string|null){
-            const show=!!home?.startsWith('nursery-');
+            const show=!!home&&(home.startsWith('nursery-')||home.startsWith('range-'));
             if(back.hidden===show)back.hidden=!show;
             if(show){
                 const title=locale()==='id'?'← Kembali ke kebun':'← Return to zoo';
@@ -176,6 +182,6 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
             marker.style.left=point.x*100+'%';
             marker.style.top=point.y*100+'%';
         },
-        dispose(){panel.remove();marker.remove();back.remove()}
+        dispose(){zones.dispose();panel.remove();marker.remove();back.remove()}
     };
 }

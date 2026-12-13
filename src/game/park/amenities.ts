@@ -1,3 +1,4 @@
+import {animals,byKind} from './regions.ts';
 import { safe,shape,type Kind } from './catalog.ts';
 
 export const needKeys=['comfort','energy','fun','joy','hydration','satiety','hygiene','relief'] as const;
@@ -8,7 +9,7 @@ export const condition=(amount:number):Vitals=>({
 });
 export const validCondition=(v:Vitals)=>shape(v,[...needKeys].sort().join(','))&&needKeys.every(k=>safe(v[k],0,100));
 const effect=(need:Need,points:number,duration:number,id:string,en:string)=>({need,points,duration,id,en});
-export const amenities={
+const facilities={
     bench:effect('energy',24,36,'Duduk sejenak','Rest on the bench'),
     plaza:effect('fun',18,38,'Menikmati plaza','Enjoy the plaza'),
     picnic:effect('comfort',24,46,'Bersantai di meja','Relax at the table'),
@@ -23,9 +24,11 @@ export const amenities={
     deck:effect('joy',27,38,'Berfoto','Take a photo'),
     tower:effect('fun',36,56,'Melihat panorama','Enjoy the view')
 } satisfies Partial<Record<Kind,ReturnType<typeof effect>>>;
+export const amenities={...facilities,...byKind(k=>effect('joy',30,45,
+    'Mengamati '+animals[k].kind[0],'Watching '+animals[k].kind[1]))};
 export type Amenity=keyof typeof amenities;
 export const isAmenity=(v:unknown):v is Amenity=>typeof v==='string'&&Object.hasOwn(amenities,v);
-export const amenityList=Object.keys(amenities) as Amenity[];
+export const amenityList=Object.keys(facilities) as Amenity[];
 export function benefit(v:Vitals,k:Amenity){
     const spec=amenities[k];
     return v[spec.need]>=85?0:Math.min(spec.points,100-v[spec.need]);

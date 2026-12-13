@@ -1,4 +1,4 @@
-import {life,stageLabels} from '../game/park/life.ts';
+import {cycles as life,stageLabels} from '../game/park/life.ts';
 import {fieldGuide} from '../game/park/field-notes.ts';
 import {READY,type FamilyView} from '../game/park/family.ts';
 import type {ParkUI} from './park-panel.ts';

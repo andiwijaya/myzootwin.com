@@ -1,3 +1,4 @@
+import {isWild} from './regions.ts';
 import type {RuntimeState,Point} from '../core/state.ts';
 import type {ParkState} from '../core/park-state.ts';
 import {dimensions,footprint,front,tag,bridge,sameCell,type Lot} from './catalog.ts';
@@ -23,7 +24,7 @@ export function rideCheck(s:RuntimeState,lots:Lot[],nav:Network){
     if(!sites.length)return null;
     // Reserve the five original habitat plots even before their missions
     // start. Opening an animal area later cannot invalidate an older save.
-    const quiet=[...s.world.habitats.flatMap(h=>h.cells),...lots.filter(l=>l.kind==='nursery').flatMap(footprint)];
+    const quiet=[...s.world.habitats.flatMap(h=>h.cells),...lots.filter(l=>l.kind==='nursery'||isWild(l.kind)).flatMap(footprint)];
     const doors=new Set<string>();
     for(const lot of sites){
         if(careerLevel(s)<rides[lot.kind].level)return 'locked';

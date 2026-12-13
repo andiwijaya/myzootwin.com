@@ -1,3 +1,4 @@
+import {animals,isWild,wildlifeId} from './regions.ts';
 import type {RuntimeState} from '../core/state.ts';
 import type {ParkState} from '../core/park-state.ts';
 import type {ParkRuntime} from '../persistence/save-v6.ts';
@@ -30,7 +31,7 @@ export function regions(entries:readonly Stamp[],members:Map<string,Portrait>){
         const a=members.get(entry.subject);
         if(!a)continue;
         // Offspring retain the same animal group as their original habitat.
-        const group=a.species;
+        const group=isWild(a.species)?animals[a.species].zone:a.species;
         if(!places.has(group))places.set(group,entry);
         if(places.size===3)break;
     }
@@ -57,7 +58,7 @@ export function validJournal(s:RuntimeState,p:ParkState){
             !safe(e.command,command+1,s.economy.nextCommand-1)||!safe(e.operation,operation+1,p.nextOperation-1)||
             !safe(e.tick,tick+1,s.tick)||typeof e.subject!=='string')return false;
         const a=members.get(e.subject);
-        if(!a||e.tick<(a.born??0)||!fieldGuide[a.species].actions.includes(e.action))return false;
+        if(!a||e.tick<(a.born??p.wildlife?.find(w=>wildlifeId(w.kind)===a.id)?.arrived??0)||!fieldGuide[a.species].actions.includes(e.action))return false;
         if(e.picture!==null){
             if(!validToken(e.picture)||shots.has(e.picture))return false;
             shots.add(e.picture);

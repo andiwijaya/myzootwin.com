@@ -1,33 +1,35 @@
 import type {RuntimeState} from '../core/state.ts';
 import type {ParkState} from '../core/park-state.ts';
 import type {SpeciesId} from '../core/species.ts';
+import {isWild,wildlifeId,type ResidentKind} from './regions.ts';
+import {wildParents,type RangeActor} from './wildlife.ts';
 import type {ParkRuntime} from '../persistence/save-v6.ts';
 import type {Reason} from './planner.ts';
 import {shape,safe} from './catalog.ts';
 import {nurseryCare} from './nursery-path.ts';
 import {profile} from './field-notes.ts';
-import {life,age,partnerId,relatives,subjectId,type Sex,type Birth,type Stage} from './life.ts';
+import {cycles as life,age,partnerId,relatives,subjectId,type Sex,type Birth,type Stage} from './life.ts';
 
 export const FAMILY_CAP=64,READY=65;
 export interface Pair {
     command:number;operation:number;mother:string;father:string;nursery:number;
 }
 export interface Parent {
-    id:string;name:string;species:SpeciesId;sex:Sex;home:string|null;born:number|null;welfare:number;
+    id:string;name:string;species:ResidentKind;sex:Sex;home:string|null;born:number|null;welfare:number;
 }
 function founders(s:RuntimeState):Parent[]{
-    return s.animals.map(a=>({id:a.id,species:a.speciesId,name:profile(a).name,
+    return [...wildParents(s),...s.animals.map((a):Parent=>({id:a.id,species:a.speciesId,name:profile(a).name,
         sex:'sex'in a?a.sex:a.id==='macaw-1'?'female':'male',
-        home:a.habitatId,born:null,welfare:a.welfare}));
+        home:a.habitatId,born:null,welfare:a.welfare}))];
 }
 export function stage(a:Parent,tick:number):Stage{return a.born===null?'adult':age(a.species,tick-a.born)}
 const place=(lot:number)=>'nursery-'+lot;
-function partner(species:SpeciesId):Parent {
+function partner(species:ResidentKind):Parent {
     return {id:partnerId(species),name:life[species].partner,species,sex:'male',home:'partner',born:null,welfare:100};
 }
 /** Heritage is replayed in immutable registration order. Never reassign a
  * child's sex, home or source species on camera moves or label changes. */
-function child(r:Birth,kind:SpeciesId,ordinal:number,tick:number,lane:number):Parent {
+function child(r:Birth,kind:ResidentKind,ordinal:number,tick:number,lane:number):Parent {
     const spec=life[kind],girl=ordinal%2===0;
     return {id:subjectId(r),species:kind,name:(girl?spec.first:spec.second)+(ordinal>1?' '+(1+Math.floor(ordinal/2)):''),
         sex:girl?'female':'male',home:place(r.lot),born:r.born,welfare:nurseryCare(kind,tick-r.born!,lane).welfare};
@@ -36,7 +38,7 @@ function laneOf(rows:Birth[],r:Birth){
     return rows.find(b=>b.lot===r.lot)===r?0:1;
 }
 export function lineage(s:RuntimeState){
-    const people=founders(s),totals=new Map<SpeciesId,number>();
+    const people=founders(s),totals=new Map<ResidentKind,number>();
     for(const r of s.park?.family??[]){
         const kind=people.find(a=>a.id===r.mother)!.species;
         const n=totals.get(kind)??0;
@@ -51,6 +53,7 @@ function match(people:Parent[],prior:Birth[],p:ParkState,q:Pick<Pair,'mother'|'f
     const plot=p.layout?.lots.find(l=>l.kind==='nursery'&&l.id===q.nursery);
     const mother=people.find(a=>a.id===q.mother);
     if(!plot||!mother)return 'missing';
+    if(isWild(mother.species)&&p.wildlife?.some(r=>wildlifeId(r.kind)===mother.id&&tick<r.arrived))return 'missing';
     const species=mother.species;
     const father=q.father===partnerId(species)?partner(species):people.find(a=>a.id===q.father);
     if(!father)return 'missing';
@@ -100,7 +103,7 @@ export function validFamily(s:RuntimeState,p:ParkState){
     const data=p.family;
     if(!Array.isArray(data)||!data.length||data.length>FAMILY_CAP)return false;
     let command=0,operation=0,tick=0;
-    const people=founders(s),total=new Map<SpeciesId,number>(),prior:Birth[]=[];
+    const people=founders({...s,park:p}),total=new Map<ResidentKind,number>(),prior:Birth[]=[];
     for(const r of data){
         if(!shape(r,'born,command,conceived,father,lot,mother,operation')||
             !safe(r.operation,operation+1,p.nextOperation-1)||!safe(r.command,command+1,s.economy.nextCommand-1)||
@@ -119,7 +122,7 @@ export function validFamily(s:RuntimeState,p:ParkState){
 }
 
 
-export function nests(s:RuntimeState){
+function allNests(s:RuntimeState){
     const p=s.park,records=p?.family;
     if(!records?.length)return [];
     const people=lineage(s);
@@ -127,10 +130,17 @@ export function nests(s:RuntimeState){
         if(r.born===null)return [];
         const id=subjectId(r),a=people.find(a=>a.id===id)!;
         const {x,z,turn}=p!.layout!.lots.find(l=>l.id===r.lot)!;
-        return [{id,sex:a.sex,kind:a.species,lane:laneOf(records,r),x,z,turn,ticks:s.tick-r.born}];
+        return [{id,lot:r.lot,sex:a.sex,kind:a.species,lane:laneOf(records,r),x,z,turn,ticks:s.tick-r.born}];
     });
 }
-export type Nest=ReturnType<typeof nests>[number];
+export type Nest=ReturnType<typeof allNests>[number] & {kind:SpeciesId};
+export function nests(s:RuntimeState){
+    return allNests(s).filter((a):a is Nest=>!isWild(a.kind));
+}
+export const nurserySupply={food:1,water:1,play:false,greet:false};
+export function wildNests(s:RuntimeState):RangeActor[]{
+    return allNests(s).flatMap(a=>isWild(a.kind)?[{...a,kind:a.kind,supply:{...nurserySupply}}]:[]);
+}
 export function familyView(s:RuntimeState,mother:string,father:string,nursery:number){
     const members=lineage(s),p=s.park,records=p?.family??[];
     const names=new Map(p?.names?.map(r=>[r.id,r.label]));

@@ -82,6 +82,8 @@ import {createParkTrain} from './park-train.ts';
 import {departureBell} from '../park/transit-view.ts';
 import type {Train} from '../park/train.ts';
 import { createParkLandscape,parcelFrame } from './park-landscape.ts';
+import {createExhibits} from './park-exhibits.ts';
+import {habitatId,isWild} from '../park/regions.ts';
 import {createYoungResidents} from './young-residents.ts';
 import {subjectPoint} from './subject.ts';
 import { mountParkPanel,type ParkCommit } from '../../game-entry/park-panel.ts';
@@ -323,6 +325,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   const simulation = createSimulation(options.stateStore?.read(),options.stateStore?.readEditor(),options.createClock);
   const parkEnabled='park' in simulation.snapshot();
   let lastBusyRetry=-1;
+  let exhibits:ReturnType<typeof createExhibits>|undefined;
   let young:ReturnType<typeof createYoungResidents>|undefined,spotlightHome:string|null=null,portraitLot=0;
   let midway:ReturnType<typeof createRideMotion>|undefined,attractions:RideFrame=[];
   let railway:ReturnType<typeof createParkTrain>|undefined,rolling:Train|null=null,windowSeat=false,trainTick=-1;
@@ -650,6 +653,11 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       young.group.visible=worldLayer.visible&&!visibleKind;
       if(young.group.visible)young.update(simulation.parkNests(),paused?0:remainder/100,simulationTimeMs+remainder,policy.reducedMotion);
     }
+    if(exhibits){
+      exhibits.group.visible=worldLayer.visible&&!visibleKind;
+      if(exhibits.group.visible)exhibits.update(simulation.parkExhibits(),paused?0:remainder/100,
+          simulationTimeMs+remainder,policy.reducedMotion,portraitLot,camera,policy.low);
+    }
     if(spotlightHome)controls?.track();
     if(worldLayer.visible)furniture?.animate(simulationTimeMs+remainder,sky.night,policy.reducedMotion,policy.low);
     // Hidden rigs keep receiving authoritative tick snapshots; pose only the visible habitat.
@@ -691,7 +699,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     renderer?.render(scene, macaw?.view().active&&!macaw.view().habitat?macaw.camera:fromTrain??camera);
     const subject=parkPanel?.friends.subject(focusedHabitat?.id??spotlightHome);
     parkPanel?.friends.project(subject&&diorama&&worldLayer.visible&&!fromTrain&&!editing&&!macaw?.view().active?
-        subjectPoint(subject,camera,spotlightHome&&young?young.bounds:diorama.catalog.bounds,birds?.group):null);
+        subjectPoint(subject,camera,exhibits?.bounds.has(subject)?exhibits.bounds:spotlightHome&&young?young.bounds:diorama.catalog.bounds,birds?.group):null);
     picker?.captureView();
     if (renderer) renderSubmissions++;
     const live=String(birds?.count()??0);
@@ -787,7 +795,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     safe(()=>birds?.dispose());safe(()=>visitors?.dispose());
     safe(()=>lighting?.dispose());
     if(gameRoot)delete gameRoot.dataset.onTrain;
-    safe(()=>young?.dispose());safe(()=>midway?.dispose());safe(()=>railway?.dispose());safe(()=>parkPeople?.dispose());safe(()=>furniture?.dispose());safe(()=>parkPanel?.dispose());safe(()=>meadow?.dispose());
+    safe(()=>exhibits?.dispose());safe(()=>young?.dispose());safe(()=>midway?.dispose());safe(()=>railway?.dispose());safe(()=>parkPeople?.dispose());safe(()=>furniture?.dispose());safe(()=>parkPanel?.dispose());safe(()=>meadow?.dispose());
     safe(()=>surroundings?.dispose());
     delete host.dataset.landscapeReady;delete host.dataset.residentDetail;
     delete host.dataset.birdModels;
@@ -871,21 +879,25 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       railway=createParkTrain(initialWorld);
       midway=createRideMotion(initialWorld);
       young=createYoungResidents(initialWorld,animalLibrary);
-      worldLayer.add(young.group);
+      exhibits=createExhibits(initialWorld);
+      worldLayer.add(young.group,exhibits.group);
       worldLayer.add(meadow.group,furniture.group,railway.group,midway.group,parkPeople.group);
       if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
-        contracts:simulation.parkContracts,
+        habitats:simulation.parkHabitats,contracts:simulation.parkContracts,
         residents:simulation.parkResidents,family:simulation.parkFamily,journal:simulation.parkJournal,
         spotlight(id,subject){
           if(disposed||lost||grantBusy||macaw?.view().active)return;
           if(!id){exitHabitatFocus();render();return}
-          if(id.startsWith('nursery-')){
-            const lot=simulation.parkLots().find(l=>l.kind==='nursery'&&'nursery-'+l.id===id);
+          if(id.startsWith('nursery-')||id.startsWith('range-')){
+            const lot=simulation.parkLots().find(l=>isWild(l.kind)?habitatId(l.kind)===id:
+                l.kind==='nursery'&&'nursery-'+l.id===id);
             if(!lot)return;
             parkPanel?.close();exitHabitatFocus();cancelFocusPreviews();picker?.clear();
             spotlightHome=id;
             const animal=subject&&!visual().reducedMotion?simulation.parkNests().find(a=>a.id===subject):null;
-            const close=animal?young?.portrait(animal.id,animal.turn,animal.lane):null;
+            const wild=subject&&!visual().reducedMotion?simulation.parkExhibits().find(a=>a.id===subject):null;
+            const close=wild?exhibits?.portrait(wild.id,wild.turn,wild.lane):
+                animal?young?.portrait(animal.id,animal.turn,animal.lane):null;
             portraitLot=close?lot.id:0;
             controls?.setHabitatView(close??workFrame({x:lot.x+3.5,z:lot.z+3.5},initialWorld,lot,canvas.clientWidth<700));
             lighting?.invalidate();updateRunning();render();

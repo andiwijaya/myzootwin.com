@@ -66,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "5e3e487558c6fa6f373cad86ca87f4f73b51e7b37704e94f82d34c6a472dc4ef",
-      "moduleDigest": "49494a1c7afc7fd3acca05c9cc53c2a1fe64880f1504bc30571f740604d61df4",
-      "assetsDigest": "b245946cbfa9a04cd4f95fdfdcdf5959078951919d58a49d40c09f1e73cacd4f",
+      "sha256": "0b122021cf57f37c5b55985c140dd5d1f46d8f03bd2d01e7d2e7caf5128e7157",
+      "moduleDigest": "8b976464810844b2086f4628344aafb36775da307eaeb2ee476fd8055aa00059",
+      "assetsDigest": "fd82974112d0a474933a83dba925addbb8e9399c0c49ece30dcab5be299406ca",
       "sites": [
         "Scene",
         "Group",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Pass the park contract read model to the HUD alongside the resident journal. Does not create any scene, meshes, materials or new drawing paths."
+      "review": "Wire resident zones into world layers, time, reduced motion, spotlight navigation, camera tracking, projection and release."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -268,6 +268,24 @@
       "review": "Reviewed the original silhouettes and plant forms, petal, leaf, drum, branch and roof topology of twelve discoverable botanical and plaza pieces. One local batch per design with shared coordinates for dusk sockets."
     },
     {
+      "path": "src/game/render3d/park-exhibits.ts",
+      "sha256": "eae2368af4af00191bd96fe9765b6b1a31e3f839fc5d2361363168e01c7b05e9",
+      "moduleDigest": "fa3298b2cbe4224949e55f6f5367737308733aa29ef554e9b86b7115dd4df3f3",
+      "assetsDigest": "f8523ed9df7ec8d21c85e1074c04c12fa97aa7bcac609fe21b87d74860a9c621",
+      "sites": [
+        "Group",
+        "MeshLambertMaterial",
+        "MeshBasicMaterial",
+        "CircleGeometry",
+        "Mesh",
+        "Mesh",
+        "Mesh",
+        "Mesh"
+      ],
+      "predecessor": null,
+      "review": "Active range and nursery actors, food and water levels, toys, contact shadows, detail switching and portrait tracking, with explicit GPU release."
+    },
+    {
       "path": "src/game/render3d/park-garden-art.ts",
       "sha256": "118d74492f453def8ed1979c8af868f4589d05fe41262ddbcbb5098ea75cad7f",
       "moduleDigest": "932e196cce47687c9359d03fee2ef1bdd112609256409b63de71eefdfee377f5",
@@ -292,6 +310,15 @@
       ],
       "predecessor": null,
       "review": "Night bloom, firefly tree and rattan light positions use lot centres and the same rotation as their solid models. One shared translucent glow batch, cleared and disposed on rebuild."
+    },
+    {
+      "path": "src/game/render3d/park-habitats.ts",
+      "sha256": "04b713a780751c667d00d6c2144320b7cbbbe797f4ea8e633a7b685f7d85da5a",
+      "moduleDigest": "d790eaee9bebcb0a7367a6fa6833ab31370ffc027334a789c3a3988dccfb0b23",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Original eight-cell enclosures with layered soil, viewing gate, planted banks, tree, overhead beam, rock, log and ice scenery."
     },
     {
       "path": "src/game/render3d/park-landscape.ts",
@@ -339,9 +366,9 @@
     },
     {
       "path": "src/game/render3d/park-objects.ts",
-      "sha256": "25e7015c6e23232c94c359f3fae40e9538c1f50a9dd23d6066a2665783ffe691",
-      "moduleDigest": "00147b7b2a24117d4509dda444f0d57e064ab071285f2e3a216a26584f36411d",
-      "assetsDigest": "3f527cc5450015e2b03a5eb4e6737e376db10071d7d56b3e90af23d24945ee3b",
+      "sha256": "e851c466a5f35bbdf3e7a3f861e52eefb1185a06e8c4d4edb1524be47f56119a",
+      "moduleDigest": "29acb9d935b2e8da84187c5119aba3e3bf764739599b4382e855c6a4b716d5dd",
+      "assetsDigest": "59e456e3a0e25a9dac3530145ac43de953a65cd9555dfd5aabb3e8e5cb2bc983",
       "sites": [
         "BoxGeometry",
         "IcosahedronGeometry",
@@ -362,13 +389,13 @@
         null
       ],
       "predecessor": null,
-      "review": "Routes an 8 by 8 nursery to its own instanced model and frames its taller residents using the lot orientation. No changes to older park models. Only the currently tracked pen gets the portrait geometry. The full gate and canopy return as soon as the portrait is closed."
+      "review": "Instance each wildlife lot or its unobstructed portrait at the selected lot using the existing books for previews and disposal."
     },
     {
       "path": "src/game/render3d/park-people.ts",
-      "sha256": "f034a80ec439d447f375b888e78b29616b6585de1bd34293c7cf5ba42f4b40db",
-      "moduleDigest": "9f274dae029743109f3ef2b46033fd48264628de65be92f54392b3c8fbafd72b",
-      "assetsDigest": "008669d9c831c4b8725edfe21bdd62d45f00ecb0b15dc51172b71db08ec2bef6",
+      "sha256": "4d91c9b080ba706e515d6aae14240a7a3f28b2fa6f830ea9c0db8233652d8b8d",
+      "moduleDigest": "a7d0eb3ea17ce9f68c02027934751c254eb9ae29a557503244d14ad3aa04de24",
+      "assetsDigest": "4eb930e198fe6d7a582e0477c4e0e9f058e51569b32eb34ccddab366ee898a6f",
       "sites": [
         "Group",
         "MeshLambertMaterial",
@@ -377,7 +404,7 @@
         "InstancedMesh"
       ],
       "predecessor": null,
-      "review": "Passenger positions, pitch, seated knees and arm poses use the current ride pivot and ticket. Stow souvenirs in motion and honour reduced motion."
+      "review": "Watch an enclosure from its inset viewing platform and raise the camera without stepping into the animal area. Existing guest batch only."
     },
     {
       "path": "src/game/render3d/park-rail-garden.ts",
@@ -650,6 +677,38 @@
       ],
       "predecessor": null,
       "review": "Retain one camera-aligned rain buffer and one path glow batch, respecting low power and reduced motion."
+    },
+    {
+      "path": "src/game/render3d/wildlife-motion.ts",
+      "sha256": "00d4059814ead56cd2b7e7ed0e02cf661d5130fffe833d022d6aa841ec114dfc",
+      "moduleDigest": "073b4d4b1933dafdf1431831cf34316bd2ab49689247ff4f0f2887c30799f46a",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Articulate heads, feet and arms using terrain contacts, feeding reach, shoulder chains, independent tails and the selected activity."
+    },
+    {
+      "path": "src/game/render3d/wildlife-rig.ts",
+      "sha256": "26bb39856adb60c246ab1ae5a63ba20fc711a21d130a6053367d7142210b7801",
+      "moduleDigest": "191ebcf4e98073a750e2914d70aebc7eb7621b3dd1503eac00561f957ed51bef",
+      "assetsDigest": "80b32bb4490270cb85f7d089a2f343f0f31801b62d48cc5534c7a8b64bcdd579",
+      "sites": [
+        "Bone",
+        "BufferGeometry",
+        "SkinnedMesh",
+        "Skeleton"
+      ],
+      "predecessor": null,
+      "review": "Original indexed bind-space geometry, vertex shading and skeleton built under a single skinned mesh per displayed animal."
+    },
+    {
+      "path": "src/game/render3d/wildlife-shapes.ts",
+      "sha256": "2819891b10a1982f3bbb29990a6aa0e65fea2a23c2b86d4e5de343f9cdae06e0",
+      "moduleDigest": "ca671fd49c4d290e65824e85d1e3ab3a4174ad5e86022a5b16a95ac3af7e51b7",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Authored two resolutions of the orangutan, Komodo dragon, Sumatran tiger and emperor penguin with facial markings and species anatomy."
     },
     {
       "path": "src/game/render3d/young-residents.ts",

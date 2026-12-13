@@ -1,3 +1,4 @@
+import {animals,isWild,regions,wildlife} from '../game/park/regions.ts';
 import {collections,isReward} from '../game/park/collections.ts';
 import {isRide,rides,type RideKind} from '../game/park/rides.ts';
 import type {RideView} from '../game/park/ride-operations.ts';
@@ -26,6 +27,7 @@ export interface EditUI {
     redraw():void;
 }
 const issues:Record<Reason,[string,string]>={
+    oneHabitat:['Sudah ada habitat jenis ini. Gunakan Pindah.','This habitat is already here. Use Move.'],
     familyHome:['Ada keluarga di sini. Gunakan Pindah untuk menjaga penghuninya.','Reserved by a family. Use Move to keep the residents together.'],
     noise:['Zona tenang. Jauhkan radius oranye dari lahan satwa.','Quiet area. Keep the orange buffer clear of wildlife.'],
     shared:['Sediakan pintu tersendiri untuk tiap wahana.','Give each ride its own entrance.'],
@@ -116,7 +118,7 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
     const choice=el(editor,'select');choice.dataset.parkKind='';
     const categories=new Map<string,HTMLOptGroupElement>();
     for(const k of kinds){
-        const family=isReward(k)?'collections':isRide(k)?'rides':isShop(k)?'shops':catalog[k].family;
+        const family=isWild(k)?animals[k].zone:isReward(k)?'collections':isRide(k)?'rides':isShop(k)?'shops':catalog[k].family;
         if(!categories.has(family))categories.set(family,el(choice,'optgroup'));
         el(categories.get(family)!,'option').value=k;
     }
@@ -153,7 +155,13 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
     }
     const controls=el(editor,'div');controls.className='park-tools';
     const spin=button(controls,'turn',()=>{turn=(turn+1)%4;change()});
-    const aim=button(controls,'aim',()=>hooks.frame(target));
+    const aim=button(controls,'aim',()=>{
+        const focus=ghost?.lots[0];
+        if(focus&&(isWild(focus.kind)||focus.kind==='nursery')){
+            const {width,depth}=dimensions(focus);
+            hooks.frame({x:focus.x+(width-1)/2,z:focus.z+(depth-1)/2},focus);
+        }else hooks.frame(target);
+    });
     const coords=el(editor,'div');coords.className='park-tools';
     const inputs=(['x','z'] as const).map((axis,i)=>{
         const row=el(coords,'label');
@@ -247,8 +255,16 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
         categories.get('rides')!.label=lang==='id'?'Taman hiburan':'Amusement park';
         categories.get('collections')!.label=lang==='id'?'Koleksi karier':'Career collection';
         categories.get('shops')!.label=lang==='id'?'Makanan dan toko':'Food and shops';
+        for(const key of wildlife){
+            const zone=animals[key].zone;
+            categories.get(zone)!.label=regions[zone][lang];
+        }
         for(const option of choice.options){
             const k=option.value as Kind,spec=catalog[k];
+            if(isWild(k)){
+                option.textContent='Lv '+regions[animals[k].zone].level+' · '+animals[k].kind[lang==='id'?0:1]+' · '+spec.price+' ZC';
+                continue;
+            }
             option.textContent=(isRide(k)?'Lv '+rides[k].level:isShop(k)?'Lv '+termsFor[k].level:isReward(k)?'Lv '+collections[k].level:c[spec.family])+' · '+spec[lang]+' · '+spec.price+' ZC';
         }
         choice.value=kind;
@@ -288,6 +304,12 @@ export function mountParkEditor(wrapper:HTMLElement,body:HTMLElement,hooks:EditU
             else hint.textContent=message;
         }else hint.textContent=issue==='locked'&&(isRide(kind)||isReward(kind))?
             (lang==='id'?'Terbuka di level ':'Unlocks at level ')+(isReward(kind)?collections[kind]:rides[kind]).level:message;
+        if(isWild(kind)&&!blocked&&!saving&&!status){
+            if(issue==='locked')hint.textContent=(lang==='id'?'Terbuka di level ':'Unlocks at level ')+regions[animals[kind].zone].level;
+            else if(!issue)hint.textContent=lang==='id'?
+                'Satu habitat 8 × 8 dekat jalan. Buka Rawat › Zona satwa untuk mengisi pakan dan air.':
+                'One 8 × 8 habitat along a path. Open Care › Wildlife zones for food and water.';
+        }
         if(kind==='nursery'&&!issue&&!blocked&&!saving)hint.textContent=lang==='id'?
             'Satu jenis tiap taman. Perawatan termasuk. Buka Rawat › Keluarga.':
             'One species per pen. Care included. Open Care › Families.';

@@ -1,8 +1,10 @@
-import type {ZooAnimal,SpeciesId} from '../core/species.ts';
+import {byKind,animals,gestures,type Gesture,type ResidentKind} from './regions.ts';
+import type {ZooAnimal} from '../core/species.ts';
 
 export type Wording=readonly [id:string,en:string];
-export type Activity=ZooAnimal['currentBehavior'];
+export type Activity=ZooAnimal['currentBehavior']|Gesture;
 export const actionText:Record<Activity,Wording>={
+    ...gestures,
     idle:['mengamati sekitar','looking around'],wander:['menjelajah','exploring'],
     'seek-food':['mencari makan','seeking food'],eat:['makan','eating'],
     'seek-water':['mendekati air','approaching water'],drink:['minum','drinking'],
@@ -28,7 +30,13 @@ const basics:Activity[]=['idle','wander','drink','seek-water','rest'];
 const meals:Activity[]=['seek-food','eat'];
 const company:Activity[]=['seek-shade','approach-companion'];
 const games:Activity[]=['seek-enrichment','enrich'];
-export const fieldGuide:Record<SpeciesId,{kind:Wording;actions:Activity[]}>={
+export const fieldGuide:Record<ResidentKind,{kind:Wording;actions:Activity[]}>={
+    ...byKind(k=>{
+        const a=animals[k],actions:Activity[]=['idle','wander','rest',a.gesture,a.body==='ungulate'?'graze':'eat'];
+        if(a.zone==='ocean')actions.push('checkWater','swim');else actions.push('drink');
+        if(a.zone==='petting')actions.push('greet');
+        return {kind:a.kind,actions};
+    }),
     'ara-ararauna':{kind:['Makaw','Macaw'],actions:[...basics,...meals,'seek-rest','perch','enrich']},
     'elephas-maximus':{kind:['Gajah','Elephant'],actions:[...basics,...meals,...company,'seek-bath','bathe','spray','seek-log','enrich','trunk-touch']},
     'panthera-leo':{kind:['Singa','Lion'],actions:[...basics,...meals,...company,'seek-kopje','climb-ramp','lookout','roar','descend','seek-scent','sniff','seek-log','scratch','nuzzle']},

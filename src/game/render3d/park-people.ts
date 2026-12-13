@@ -1,3 +1,4 @@
+import {isWild} from '../park/regions.ts';
 import {between} from '../park/transit-view.ts';
 import {jobs} from '../park/roles.ts';
 import {handheld} from './park-market-goods.ts';
@@ -30,7 +31,7 @@ export function servicePose(actor:Person,time:number,reduced=false){
     const turn=site?-site.turn*Math.PI/2:0;
     const sit=kind==='bench'||kind==='picnic'||kind==='lounge';
     const inside=kind==='wc'||kind==='prayer'||kind==='aid';
-    const forward=kind==='picnic' ? .332:kind==='lounge' ? .395:kind==='bench' ? .023:inside ? .02:kind==='plaza'||kind==='deck'||kind==='tower'?0:.44;
+    const forward=isWild(kind)?3.8:kind==='picnic' ? .332:kind==='lounge' ? .395:kind==='bench' ? .023:inside ? .02:kind==='plaza'||kind==='deck'||kind==='tower'?0:.44;
     const right=shop?-.164+.984*cross:0,along=shop ? .491-.135*cross:forward;
     const ride=actor.travel?between(actor.travel.start,actor.travel.end,(time%100)/100):undefined;
     const x=actor.at.x+(site?site.x+along*Math.sin(turn)+right*Math.cos(turn)-actor.at.x:0)*enter;
@@ -39,7 +40,7 @@ export function servicePose(actor:Person,time:number,reduced=false){
     const angle=actor.heading+Math.atan2(Math.sin(facing-actor.heading),Math.cos(facing-actor.heading))*enter;
     const dayStep=reduced?0:Math.sin(time*.011+actor.serial);
     const still=actor.wait>0||actor.phase==='line'||actor.phase==='meet'||actor.phase==='watch';
-    const camera=actor.role==='photographer'&&actor.phase==='watch'?1:0;
+    const camera=actor.role==='photographer'&&actor.phase==='watch'?1:isWild(kind)?enter:0;
     const moving=still||ride?0:(1-enter)*dayStep,breath=reduced?0:Math.sin(time*.006+actor.serial);
     const effect=Math.sin(t*Math.PI),wave=reduced?0:Math.sin(t*tau*2);
     const seated=ride?ride.sit:sit?enter:shop&&!keep?enter*smooth(Math.max(0,Math.min(1,(elapsed-32)/5))):0;

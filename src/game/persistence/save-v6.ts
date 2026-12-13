@@ -1,3 +1,4 @@
+import {validWildlife} from '../park/wildlife.ts';
 import {validPassport} from '../park/contracts.ts';
 import {validJournal} from '../park/journal.ts';
 import {validFamily,lineage} from '../park/family.ts';
@@ -49,6 +50,7 @@ export function validateSaveV6(value: unknown, slot: ParkSlot): Result {
     if (!validDeedPayments(core.value,value.park)) return invalid('$.park.deeds');
     if (!validAccounts(core.value,value.park)) return invalid('$.park.accounts');
     if (!validLayout(core.value,value.park)) return invalid('$.park.layout');
+    if (!validWildlife(core.value,value.park)) return invalid('$.park.wildlife');
     if (!validMarket(core.value,value.park)) return invalid('$.park.market');
     if (!validRoster(core.value,value.park)) return invalid('$.park.staff');
     if (!validFlow(core.value,value.park)) return invalid('$.park.flow');

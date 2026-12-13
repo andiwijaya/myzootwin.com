@@ -1,3 +1,5 @@
+import {isWild} from '../park/regions.ts';
+import {habitatModel} from './park-habitats.ts';
 import {nurseryModel} from './park-nursery.ts';
 import {botanicalModel} from './park-botany.ts';
 import {isReward} from '../park/collections.ts';
@@ -32,7 +34,7 @@ const height:Record<keyof typeof rides,number>={
 };
 export function workFrame(p:Point,map:MapSize,focus?:Pick<Lot,'kind'|'turn'>,compact=false){
     const {x,z}=toScene(p,map);
-    if(focus?.kind==='nursery'){
+    if(focus&&(focus.kind==='nursery'||isWild(focus.kind))){
         const r=compact?4.6:4.12;
         return {bounds:new Box3(new Vector3(x-r,-.08,z-r),new Vector3(x+r,3.35,z+r)),
             area:{x:x-16,z:z-16,width:32,depth:32},azimuth:(19-90*focus.turn+720)%360,tilt:6};
@@ -67,6 +69,7 @@ export function pickLand(point:{x:number;y:number},canvas:HTMLCanvasElement,came
     if(hit)return sceneToCell(hit,map);
 }
 export function parkModel(kind:Kind,mask=10,covered=false){
+    if(isWild(kind))return habitatModel(kind);
     if(kind==='nursery')return nurseryModel();
     if(isReward(kind))return botanicalModel(kind);
     if(isRide(kind))return rideModel(kind);
@@ -140,9 +143,9 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
         for(const lot of lots){
             const mask=street(lot.kind)&&active?pathMask(lot,active):10;
             const covered=lot.kind==='fruit'&&!!canopy?.();
-            const close=!pendingOnly&&lot.kind==='nursery'&&lot.id===portrait;
+            const close=!pendingOnly&&(lot.kind==='nursery'||isWild(lot.kind))&&lot.id===portrait;
             const key=lot.kind+'/'+mask+(covered?'/shade':close?'/portrait':'');
-            if(!models.has(key))models.set(key,close?nurseryModel(true):parkModel(lot.kind,mask,covered));
+            if(!models.has(key))models.set(key,close?(isWild(lot.kind)?habitatModel(lot.kind,true):nurseryModel(true)):parkModel(lot.kind,mask,covered));
             const list=groups.get(key)??[];
             list.push(lot);groups.set(key,list);
         }

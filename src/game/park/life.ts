@@ -1,3 +1,4 @@
+import {animals,byKind,type ResidentKind} from './regions.ts';
 import type {SpeciesId} from '../core/species.ts';
 
 export const stages=['baby','young','juvenile','adult','senior'] as const;
@@ -24,6 +25,10 @@ export const life:Record<SpeciesId,Life>={
     'giraffa-sp':cycle(76,15,3,false,'Luna','Seno','Wira'),
     'equus-quagga':cycle(60,9,2,false,'Awan','Kila','Pandu')
 };
+export const cycles:Record<ResidentKind,Life>={...life,...byKind(k=>{
+    const g=animals[k].growth;
+    return cycle(g.seconds,g.pace,g.space,g.hatch,g.first,g.second,g.partner);
+})};
 export interface Birth {
     command:number;operation:number;lot:number;
     mother:string;father:string;
@@ -31,13 +36,13 @@ export interface Birth {
 }
 export type Family=Birth[];
 export const subjectId=(b:Birth)=>'young-'+b.operation;
-export const partnerId=(species:SpeciesId)=>'partner-'+species;
-export const age=(kind:SpeciesId,ticks:number):Stage=>{
-    const l=life[kind];
+export const partnerId=(species:ResidentKind)=>'partner-'+species;
+export const age=(kind:ResidentKind,ticks:number):Stage=>{
+    const l=cycles[kind];
     return ticks>=l.senior?'senior':ticks>=l.adult?'adult':ticks>=l.juvenile?'juvenile':ticks>=l.young?'young':'baby';
 };
-export function sizeAt(kind:SpeciesId,ticks:number){
-    const l=life[kind];
+export function sizeAt(kind:ResidentKind,ticks:number){
+    const l=cycles[kind];
     return ticks<l.young ? .4+.13*ticks/l.young:
         ticks<l.juvenile ? .53+.18*(ticks-l.young)/(l.juvenile-l.young):
         ticks<l.adult ? .71+.29*(ticks-l.juvenile)/(l.adult-l.juvenile):1;

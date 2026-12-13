@@ -1,3 +1,5 @@
+import {isWild} from './regions.ts';
+import {welfare} from './wildlife.ts';
 import {ridePassenger} from './ride-motion.ts';
 import {isRide} from './rides.ts';
 import {RAIL_INTERVAL,requestRide,attendRide,stepRides} from './ride-service.ts';
@@ -14,7 +16,7 @@ import {admissionProofs,totals} from '../economy/journal.ts';
 import {TICKET_RULES} from '../economy/tickets.ts';
 import {bridge,dimensions,front,safe,sameCell,shape,step,tag,type Lot} from './catalog.ts';
 import {lanes,network,pathMask,type Network} from './paths.ts';
-import {amenities,amenityList,benefit,isAmenity,receive,validCondition,type Amenity,type Vitals} from './amenities.ts';
+import {amenities,benefit,isAmenity,receive,validCondition,type Amenity,type Vitals} from './amenities.ts';
 
 import {visitTargetsForState,visitorCell} from '../visitors/graph.ts';
 import {look,faceHabitat,interrupt} from './observation.ts';
@@ -40,9 +42,14 @@ export const guestId=(v:ParkGuest)=>'arrival-'+v.serial;
 type Stand=Lot & {kind:Amenity};
 export function isStand(l:Lot):l is Stand{return isAmenity(l.kind)}
 export const standFor=(p:ParkState,v:ParkGuest)=>p.layout?.lots.find((l):l is Stand=>l.id===v.lot&&isStand(l));
-export function pickStop(p:ParkState,v:Vitals,role?:Role){
+function viewing(p:ParkState,stand:Stand){
+    const row=p.wildlife?.find(r=>r.lot===stand.id);
+    return row&&row.food.remaining&&row.water.remaining?welfare(row).welfare:0;
+}
+export function pickStop(p:ParkState,v:Vitals,role?:Role,wildOnly=false){
     const reserved=(l:Stand)=>p.flow?.guests.filter(g=>g.lot===l.id).length??0;
-    const available=p.layout?.lots.filter(isStand).filter(l=>!l.closed&&benefit(v,l.kind)>0&&reserved(l)<2);
+    const available=p.layout?.lots.filter(isStand).filter(l=>!l.closed&&benefit(v,l.kind)>0&&reserved(l)<2&&
+        (isWild(l.kind)?viewing(p,l)>=60:!wildOnly));
     if(!available?.length)return;
     const popularity=(l:Stand)=>p.flow?.usage.find(u=>u.kind===l.kind)?.count??0;
     return available.sort((a,b)=>reserved(a)-reserved(b)||appeal(v,role,b.kind)-appeal(v,role,a.kind)||popularity(a)-popularity(b)||a.id-b.id)[0];
@@ -83,7 +90,14 @@ function afterVisit(s:RuntimeState,v:ParkGuest,reason:Reason){
 }
 function serve(s:RuntimeState,flow:Flow,v:ParkGuest,stand:Stand){
     if(++v.elapsed<amenities[stand.kind].duration)return;
-    const gain=receive(v.needs,stand.kind);
+    let gain=0;
+    if(isWild(stand.kind)){
+        const health=viewing(s.park!,stand);
+        if(health>=60){
+            gain=Math.round(benefit(v.needs,stand.kind)*health/100);
+            v.needs.joy+=gain;
+        }
+    }else gain=receive(v.needs,stand.kind);
     if(gain){
         let stats=flow.usage.find(row=>row.kind===stand.kind);
         if(!stats){stats={kind:stand.kind,count:0,gain:0};flow.usage.push(stats)}
@@ -149,7 +163,10 @@ export function stepParkVisits(s:RuntimeState):Viewed[]{
             const result=look(s,v);
             if(!result)continue;
             viewed.push(result);
-            const stop=offerOrder(s,v,nav)??pickStop(p,v.needs,roleOf(v));
+            const role=roleOf(v);
+            const tour=p.wildlife&&(role==='photographer'||role==='naturalist')?
+                pickStop(p,v.needs,role,true):undefined;
+            const stop=tour??offerOrder(s,v,nav)??pickStop(p,v.needs,role);
             if(stop){v.lot=stop.id;setPhase(v,'walk')}
             else afterVisit(s,v,departure(p,v.needs));
             continue;
@@ -204,12 +221,13 @@ export function validFlow(core:ZooSaveV5,park:ParkState){
         f.trail!==undefined&&(!Array.isArray(f.trail)||f.trail.length>128||
             f.trail.some(c=>!shape(c,'x,z')||!safe(c.x,-72,23)||!safe(c.z,-78,25)))||!Array.isArray(f.guests)||f.guests.length>MAX_PARK_GUESTS||
         !safe(f.entered,1,totals(core).counts.ticket)||!safe(f.departed)||f.entered!==f.departed+f.guests.length||
-        !Array.isArray(f.usage)||f.usage.length>amenityList.length)return false;
+        !Array.isArray(f.usage)||f.usage.length>Object.keys(amenities).length)return false;
     const used=new Set<Amenity>();
     let count=0;
     for(const u of f.usage){
         if(!shape(u,'count,gain,kind')||!isAmenity(u.kind)||used.has(u.kind)||!safe(u.count,1,f.entered)||
             !safe(u.gain,u.count,u.count*amenities[u.kind].points))return false;
+        if(isWild(u.kind)&&!park.wildlife?.some(r=>r.kind===u.kind))return false;
         used.add(u.kind);count+=u.count;
     }
     if(count+(park.market?.serial??0)>f.entered)return false;

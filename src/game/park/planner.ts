@@ -1,3 +1,4 @@
+import {syncWildlife,wildLocked,wildLimits} from './wildlife.ts';
 import {collections,isReward} from './collections.ts';
 import {careerLevel} from './progress.ts';
 import {rideEdit,syncFair,venue,returnDoor} from './ride-layout.ts';
@@ -20,7 +21,7 @@ export const tools=['place','sweep','move','rotate','copy','remove','hours','und
 export type Tool=typeof tools[number];
 export interface Draft extends Point {tool:Tool;kind:Kind;source:number;turn:number;toX:number;toZ:number}
 export interface Quote {draft:Draft;command:number;operation:number;price:number}
-export type Reason=Block|'invalid'|'stale'|'limit'|'locked'|'missing'|'unchanged'|'funds'|'undo'|'familyHome'|'serviceDue'|'paused'|'storage';
+export type Reason=Block|'invalid'|'stale'|'limit'|'locked'|'missing'|'unchanged'|'funds'|'undo'|'familyHome'|'oneHabitat'|'serviceDue'|'paused'|'storage';
 export type Plan={ghost:Lot[];price:number;reason:Reason|null;quote:Quote|null};
 export function brush(kind:Kind,p:Point,turn=0):Draft{
     return {tool:'place',kind,source:0,turn,x:p.x,z:p.z,toX:p.x,toZ:p.z};
@@ -47,7 +48,7 @@ function validUndo(park:ParkState,layout:Layout,p:Patch){
     if(!removed.length)return layout.lots.length<LOT_LIMIT&&!layout.lots.some(l=>l.id===old.id);
     return removed.length===1&&removed[0].id===old.id&&removed[0].kind===old.kind;
 }
-const lockedReward=(s:RuntimeState,l:Lot)=>isReward(l.kind)&&careerLevel(s)<collections[l.kind].level;
+const lockedReward=(s:RuntimeState,l:Lot)=>wildLocked(s,l)||isReward(l.kind)&&careerLevel(s)<collections[l.kind].level;
 export function validLayout(core:ZooSaveV5,park:ParkState){
     const layout=park.layout,account=funds(park);
     if(!layout)return !Object.hasOwn(park,'layout')&&account.construction===0&&account.resale===0;
@@ -119,6 +120,7 @@ function change(s:RuntimeState,d:Draft):Change|Failure{
     const amount=price(restore)-price(taken)+fee;
     const failure=(reason:Reason)=>({reason,ghost,price:amount});
     if(restore.some(l=>lockedReward(s,l)))return failure('locked');
+    if(wildLimits(lots))return failure('oneHabitat');
     if(restore.some(l=>isBranch(l)&&!eligible(s,l.kind)))return failure('locked');
     if(!safe(next)||lots.length>LOT_LIMIT)return failure('limit');
     if(restore.some(l=>parcelAt(l)<0))return failure('bounds');
@@ -148,6 +150,7 @@ export function prepareEdit(s:RuntimeState,q:Quote){
     if(result.price!==q.price)return fail('stale');
     const state=structuredClone(s) as ParkRuntime;
     state.park.layout=structuredClone(result.layout);
+    syncWildlife(state.park,s.tick);
     syncFair(state.park,result.layout.lots);
     syncMarket(state,result.layout.lots,result.moved);
     if(q.price!==0&&!transfer(state,result.moved?'moving':q.price>0?'construction':'resale',Math.abs(q.price),q.operation))return fail('funds');
