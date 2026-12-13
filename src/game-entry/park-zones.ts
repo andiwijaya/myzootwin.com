@@ -117,7 +117,7 @@ export function mountZones(before:HTMLElement,hooks:ParkUI,signal:AbortSignal,vi
             btn.hidden=contact&&spec.zone!=='petting';
             btn.disabled=!!issue||!!block||busy;
             const task=q.action==='food'?food:q.action==='water'?water:contact?(id?'Sapa':'Greet'):(id?'Ajak bermain':'Play');
-            const status=remaining?Math.ceil(remaining/10)+(id?' dtk':' s'):issue==='full'?(id?'penuh':'full'):
+            const status=issue==='quiet'?(id?'Hening ':'Quiet ')+Math.ceil(remaining/10)+(id?' dtk':' s'):remaining?Math.ceil(remaining/10)+(id?' dtk':' s'):issue==='full'?(id?'penuh':'full'):
                 issue==='care'?(id?'rawat dulu':'provide care'):issue==='closed'?(id?'tutup':'closed'):
                     aid?(id?'bantuan +1':'aid +1'):price?price+' ZC':'';
             btn.textContent=task+(status?' · '+status:'');

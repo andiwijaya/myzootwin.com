@@ -210,7 +210,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         if(disposed)return;
         const rank=hooks.career();
         career.update(rank,lang);passport(lang);
-        friends.refresh(lang);families.refresh(lang);
+        friends.refresh(lang,rank.level);families.refresh(lang);
         const key=[rank.level,view.open,view.operation,view.balance,view.reserve,view.command,lang,selected,active,busy,result,blocked].join('/');
         if(key===last)return;
         last=key;

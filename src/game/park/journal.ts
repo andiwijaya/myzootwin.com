@@ -1,3 +1,5 @@
+import {itinerary,latestWalk,validWalk,stops} from './night-safari.ts';
+import {careerLevel,TOP} from './progress.ts';
 import {animals,isWild,residentOf} from './regions.ts';
 import type {RuntimeState} from '../core/state.ts';
 import type {ParkState} from '../core/park-state.ts';
@@ -12,8 +14,10 @@ import {fieldGuide,type Activity} from './field-notes.ts';
  * storage limits and of the player removing an image afterwards. */
 export interface Stamp {
     command:number;operation:number;tick:number;
-    subject:string;action:Activity;picture:string|null;
+    subject:string;action:Activity;picture:string|null;safari?:true;
 }
+const stampKeys=(e:unknown)=>shape(e,'action,command,operation,picture,subject,tick')||
+    shape(e,'action,command,operation,picture,safari,subject,tick')&&(e as Stamp).safari===true;
 export const RECENT=36;
 export const validToken=(id:unknown):id is string=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
 export function proof(entries:readonly Stamp[]){
@@ -38,7 +42,7 @@ export function regions(entries:readonly Stamp[],members:Map<string,Portrait>){
     return [...places.values()];
 }
 function keep(entries:Stamp[],members:Map<string,Portrait>){
-    const permanent=new Set([...proof(entries),...regions(entries,members)]);
+    const permanent=new Set([...proof(entries),...regions(entries,members),...latestWalk(entries)]);
     const found=new Set<string>();
     return entries.filter((e,i)=>{
         const kind=members.get(e.subject)!.species;
@@ -49,12 +53,12 @@ function keep(entries:Stamp[],members:Map<string,Portrait>){
 export function validJournal(s:RuntimeState,p:ParkState){
     if(!Object.hasOwn(p,'journal'))return true;
     const list=p.journal;
-    if(!Array.isArray(list)||!list.length||list.length>RECENT+6+Object.keys(fieldGuide).length)return false;
+    if(!Array.isArray(list)||!list.length||list.length>RECENT+6+stops+Object.keys(fieldGuide).length)return false;
     const members=new Map(profiles({...s,park:p}).map(a=>[a.id,a]));
     const shots=new Set<string>();
     let tick=-1,command=0,operation=0;
     for(const e of list){
-        if(!shape(e,'action,command,operation,picture,subject,tick')||
+        if(!stampKeys(e)||
             !safe(e.command,command+1,s.economy.nextCommand-1)||!safe(e.operation,operation+1,p.nextOperation-1)||
             !safe(e.tick,tick+1,s.tick)||typeof e.subject!=='string')return false;
         const a=members.get(e.subject);
@@ -65,6 +69,7 @@ export function validJournal(s:RuntimeState,p:ParkState){
         }
         tick=e.tick;command=e.command;operation=e.operation;
     }
+    if(!validWalk(list,members,careerLevel({...s,park:p})>=TOP))return false;
     if(keep(list,members).length!==list.length)return false;
     const all=[...list,...(p.bonds??[]).flatMap(b=>b.visits),
         ...(p.family??[]).map(r=>({command:r.command,operation:r.operation,tick:r.conceived}))];
@@ -73,7 +78,7 @@ export function validJournal(s:RuntimeState,p:ParkState){
 }
 export function prepareStamp(s:RuntimeState,q:Stamp){
     const fail=(reason:Reason)=>({ok:false,reason} as const);
-    if(!s.park||s.schemaVersion!==5||!shape(q,'action,command,operation,picture,subject,tick')||
+    if(!s.park||s.schemaVersion!==5||!stampKeys(q)||
         (q.picture!==null&&!validToken(q.picture)))return fail('invalid');
     if(q.command!==s.economy.nextCommand||q.operation!==s.park.nextOperation||q.tick!==s.tick||
         !safe(q.command+1)||!safe(q.operation+1))return fail('stale');
@@ -82,6 +87,12 @@ export function prepareStamp(s:RuntimeState,q:Stamp){
     if(!a?.home)return fail('missing');
     if(q.action!==a.action)return fail('stale');
     if(q.tick===list.at(-1)?.tick||q.picture&&list.some(e=>e.picture===q.picture))return fail('unchanged');
+    if(q.safari){
+        if(q.picture||careerLevel(s)<TOP)return fail('locked');
+        const closed=new Set<string>(s.park.layout?.lots.filter(l=>l.closed).map(l=>l.kind));
+        const route=itinerary(s.tick,list,[...members.values()],closed);
+        if(route.wait||!route.available.some(v=>v.id===q.subject))return fail('locked');
+    }
     const state=structuredClone(s) as ParkRuntime;
     state.park.journal=keep([...(state.park.journal??[]),{...q}],members);
     state.economy.nextCommand++;state.park.nextOperation++;

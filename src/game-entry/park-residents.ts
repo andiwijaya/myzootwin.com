@@ -1,3 +1,4 @@
+import {mountSafari} from './night-safari.ts';
 import {mountZones} from './park-zones.ts';
 import {mountJournal} from './park-journal.ts';
 import {stageLabels} from '../game/park/life.ts';
@@ -56,6 +57,7 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
     }
     const journal=mountJournal(root,panel,group,hooks,signal,findResident);
     const zones=mountZones(panel,hooks,signal,findResident,()=>!back.hidden);
+    const safari=mountSafari(root,pane,hooks,signal,findResident);
     const locale=()=>root.lang==='en'?'en':'id';
     function update(lang:Language=locale()){
         if(signal.aborted)return;
@@ -162,7 +164,8 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
     apply.addEventListener('click',()=>void save('rename'),events);
     panel.addEventListener('toggle',()=>update(),events);
     return {
-        refresh(lang:Language){
+        refresh(lang:Language,level:number){
+            safari.refresh(lang,level);
             if(root.dataset.hudTab==='care')zones.refresh(lang);
             if(root.dataset.hudTab==='care'||pinned)update(lang);
         },
@@ -176,12 +179,13 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
             return current?.home&&current.id===pinned&&home===current.home?pinned:null;
         },
         project(point:{x:number;y:number}|null){
+            safari.project(point?pinned:'');
             journal.project(point);
             if(!point){if(!marker.hidden)marker.hidden=true;return}
             if(marker.hidden)marker.hidden=false;
             marker.style.left=point.x*100+'%';
             marker.style.top=point.y*100+'%';
         },
-        dispose(){zones.dispose();panel.remove();marker.remove();back.remove()}
+        dispose(){safari.dispose();zones.dispose();panel.remove();marker.remove();back.remove()}
     };
 }
