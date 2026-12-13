@@ -180,6 +180,13 @@ test('all production-reachable visual sources and nested geometry/part sites rem
   assert.deepEqual(record.sourceStringReferences,expected);
   accepted.set(path,{...record,sourceStringReferences:[]});
  }
+ const noticePath='public/licenses/third-party-notices.txt',previous=accepted.get(noticePath);
+ const noticeBytes=readFileSync(noticePath);
+ assert.equal(createHash('sha256').update(noticeBytes.subarray(0,previous.bytes)).digest('hex'),previous.sha256);
+ accepted.set(noticePath,{...previous,bytes:3946,sha256:'6ab84547ef7e92fc7d92b7658d1e7fc38204f015e5e6149dc6e5ed1aee974437',
+  provenance:[{id:'browser-software-notices-park',rights:'MIT notices for bundled software and runtime helpers',
+   origin:'Extends the exact Three.js and Vite notices with the installed Rolldown license for the generated scene helper.'}]
+ });
  const siteIcon={
   path:'public/favicon.ico',url:'/favicon.ico',bytes:2398,
   sha256:'42375dfa1c41ee06efac3177b592f1f664e3e3ada97cb8a68707d5036e6ee046',

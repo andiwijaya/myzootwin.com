@@ -98,7 +98,7 @@ const structuredData = [
    <p class="play-details">{copy.details}</p>
   </div>
   <ZooParkTour locale={locale} shots={shots}>
-   <img src={first.small} srcset={first.srcset} sizes="(max-width: 800px) 92vw, (max-width: 960px) 736px, (max-width: 1565px) 55vw, 858px"
+   <img src={first.small} srcset={first.srcset} sizes="(min-width: 640px) and (max-width: 960px) and (max-height: 520px) 55vw, (max-width: 800px) 92vw, (max-width: 960px) 736px, (max-width: 1565px) 55vw, 858px"
         width="1536" height="960" alt={first.alt} fetchpriority="high" />
   </ZooParkTour>
  </section>
@@ -198,6 +198,34 @@ figcaption{font-size:.75rem;line-height:1.5;color:#4f6556;margin:.65rem .3rem 0}
  :global(body.game-home .site-header){gap:.15rem .6rem;padding:.56rem 4.2vw .25rem}
  :global(body.game-home .site-header nav){font-size:.81rem;gap:0 3vw}
  :global(body.game-home .site-header nav a[aria-current="page"]){display:none}
+}
+@media(min-width:640px) and (max-width:960px) and (max-height:520px){
+    :global(body.game-home .site-header){min-height:48px;padding:2px 3vw;gap:.5rem}
+    :global(body.game-home .site-header nav){font-size:.82rem;gap:1.55vw}
+    .zoo-hero{grid-template-columns:minmax(0,1fr) minmax(0,55vw);gap:2.2vw;align-items:start;padding:.25rem 3vw 1.4rem}
+    .hero-copy{padding-top:1rem}
+    .hero-copy h1{font-size:clamp(1.75rem,4.1vw,2.2rem);margin:.45rem 0}
+    .hero-copy h1 br{display:block}
+    .hero-copy .eyebrow{font-size:.67rem;letter-spacing:.1em;gap:.47rem}
+    .hero-copy .eyebrow::before{width:1.6rem}
+    .hero-copy .intro{font-size:.9rem;line-height:1.38}
+    .facts{margin:.76rem 0}
+    .facts li{gap:.22rem;font-size:.79rem}
+    .facts li+li{margin-inline-start:1.3vw;padding-inline-start:1.3vw}
+    .facts b{font-size:1.1rem}
+    .hero-actions{gap:.35rem .85rem}
+    .hero-actions .button{font-size:.86rem;padding:.55rem .85rem;gap:.75rem}
+    .text-link{font-size:.81rem}
+    .play-details{margin-top:.5rem;font-size:.78rem;line-height:1.5}
+}
+@media(min-width:640px) and (max-width:960px) and (min-height:320px) and (max-height:520px){
+    .zoo-hero{grid-template-columns:minmax(0,1fr) minmax(0,min(55vw, calc(160svh - 176px)))}
+}
+@media(min-width:640px) and (max-width:960px) and (max-height:339px){
+    .hero-copy{padding-top:.36rem}
+    .hero-copy .intro{font-size:.87rem}
+    .facts{margin:.5rem 0}
+    .hero-actions .button{min-height:44px;padding-inline:.7rem}
 }
 @media(prefers-reduced-motion:reduce){.button:hover{transform:none}}
 </style>
