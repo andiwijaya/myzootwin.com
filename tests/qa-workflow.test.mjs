@@ -1,5 +1,6 @@
 import{passedScenario}from'./browser/scenario-result.mjs';
 import test from 'node:test';
+import { tutorialCopy } from '../src/tutorial/content.ts';
 import assert from 'node:assert/strict';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -44,6 +45,72 @@ test('a claimed mobile PASS must match the measured viewport, rendered canvas an
   row.status='PASS';row.screenshot='screens/portrait-native-id.jpg';row.observedAt=time;
   row.data={width:1366,height:768,documentWidth:1366,state:'ready',canvas:1,visualReviewed:true,lang:'id',entryScript:report.entryScript};
   assert.equal(browserVerdict(receipt,report).status,'FAIL');
+});
+
+test('the visible play area grows along the panel axis on desktop and both mobile layouts',()=>{
+  const profiles=[
+    ['desktop-native',1366,768,920,682,1330,626,true],
+    ['portrait-native-id',360,780,340,562,340,600,false],
+    ['landscape-native-id',780,360,760,259,760,274,false],
+  ];
+  for(const [id,width,height,originalWidth,originalHeight,collapsedWidth,collapsedHeight,beside] of profiles){
+    const {report,receipt}=records();
+    const row=receipt.cases.find(c=>c.id===id);
+    row.status='PASS';row.screenshot='screens/'+id+'.jpg';
+    const originalArea=(originalWidth-2)*(originalHeight-2);
+    const collapsedArea=(collapsedWidth-2)*(collapsedHeight-2);
+    const panel={originalWidth,originalHeight,collapsedWidth,collapsedHeight,beside,originalArea,collapsedArea};
+    row.data={width,height,documentWidth:width,state:'ready',canvas:1,visualReviewed:true,lang:'id',
+      entryScript:report.entryScript,bottomPanel:panel};
+    const verdict=()=>browserVerdict(receipt,report);
+    assert.deepEqual(verdict().errors,[]);
+    for(const patch of [
+      {beside:!beside}, {collapsedArea:originalArea}, {collapsedWidth:width+1},
+      {collapsedHeight:0}, {originalArea:NaN}, {collapsedArea:undefined},
+      beside?{collapsedWidth:originalWidth,collapsedHeight:height,collapsedArea:originalArea+1}:
+        {collapsedWidth:width,collapsedHeight:originalHeight,collapsedArea:originalArea+1},
+    ]){
+      row.data.bottomPanel={...panel,...patch};
+      assert.equal(verdict().status,'FAIL');
+      assert.ok(verdict().errors.some(m=>m.includes('map expansion')));
+      row.data.bottomPanel=panel;
+      assert.deepEqual(verdict().errors,[]);
+    }
+  }
+});
+
+test('both tutorial receipts require the released chapters in order, including every park topic',()=>{
+  const {report,receipt}=records();
+  const row=receipt.cases.find(c=>c.id==='tutorial-home');
+  row.status='PASS';
+  const pages=['id','en'].map(lang=>{
+    const id=lang==='id', home=id?'/':'/en/', guide=home+'tutorial/';
+    const chapterIds=tutorialCopy[lang].sections.map(section=>section.id);
+    return {lang,home,guide,width:id?1366:360,height:id?768:780,play:'/play/',canonical:'https://myzootwin.com'+guide,
+      chapters:chapterIds.length,chapterIds,mobileScreens:6,desktopScreens:6,homeOverflow:false,guideOverflow:false};
+  });
+  row.data={pages};
+  assert.deepEqual(browserVerdict(receipt,report).errors,[]);
+  for(const page of pages){
+    const good=structuredClone(page);
+    assert.equal(good.chapters,13);
+    for(const invalidate of [
+      p=>{p.chapters=8;p.chapterIds=p.chapterIds.slice(0,8)},
+      p=>{delete p.chapterIds},
+      p=>{p.chapterIds[4]='pengunjung'},
+      p=>{p.chapterIds.reverse()},
+      p=>{p.chapters=14},
+      p=>{p.mobileScreens=5},
+      p=>{p.guideOverflow=true},
+    ]){
+      invalidate(page);
+      const result=browserVerdict(receipt,report);
+      assert.equal(result.status,'FAIL');
+      assert.ok(result.errors.some(message=>message.includes('Tutorial')&&message.includes(page.lang)));
+      Object.assign(page,structuredClone(good));
+      assert.deepEqual(browserVerdict(receipt,report).errors,[]);
+    }
+  }
 });
 
 test('navigation opens one paused canvas with the same checkpoint after Back and reload',()=>{
