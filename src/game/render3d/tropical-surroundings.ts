@@ -60,7 +60,10 @@ export function createTropicalSurroundings(map: MapSize & { gate: Point }) {
     const angle = Math.atan2(z, x);
     const ridge = .52 + .26 * Math.cos(angle * 3 + .8) + .22 * Math.sin(angle * 7 - .5);
     const roll = Math.sin(angle * 6 + distance * .33) * .65 + Math.cos(angle * 11 - distance * .49) * .35;
-    const height = .018 - .065 * smooth(distance / 4) +
+    // Keep the cutaway backing below the playable lawn (.022). At the
+    // widest portrait zoom, a .004 gap left alternating strips visible.
+    const baseHeight = distance === 0 ? .004 : .018;
+    const height = baseHeight - .065 * smooth(distance / 4) +
       smooth((distance - 8) / 12) * (.65 + ridge * 2.9 + roll * .8) +
       smooth((distance - 19) / 23) * (2.1 + ridge * 5.8);
     return { x: point.x + x / radius * distance, z: point.z + z / radius * distance, height, roll };

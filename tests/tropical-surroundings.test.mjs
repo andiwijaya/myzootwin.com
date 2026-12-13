@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Matrix4, Raycaster, Vector3 } from 'three';
 import { createTropicalSurroundings } from '../src/game/render3d/tropical-surroundings.ts';
+import { createInitialState } from '../src/game/core/initial-state.ts';
+import { createTropicalDiorama } from '../src/game/render3d/tropical-diorama.ts';
 import { sceneOrigin } from '../src/game/world/scene-coordinates.ts';
 
 test('meadow covers the zoo interior when a habitat mask hides the playable terrain', () => {
@@ -49,5 +51,32 @@ test('forest trunks touch the rendered terrain on both starter and expanded maps
     } finally {
       surroundings.dispose();
     }
+  }
+});
+
+test('the meadow stays below every playable grass tile at overview distance', () => {
+  const { world } = createInitialState();
+  const origin = sceneOrigin(world);
+  const field = createTropicalDiorama(world);
+  const surroundings = createTropicalSurroundings(world);
+  try {
+    surroundings.group.updateMatrixWorld(true);
+    const meadow = surroundings.group.getObjectByName('Meadow and forested ridges');
+    const { mesh, ranges } = field.catalog.batches.find(b => b.mesh.name === 'land and creek banks');
+    const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+    const tiles = world.tiles.filter(tile => tile.terrain === 'land');
+    assert.ok(tiles.length > 100);
+    for (const { cell } of tiles) {
+      ray.ray.origin.set(cell.x + .5 - origin.x, 1, cell.z + .5 - origin.z);
+      const [backdrop] = ray.intersectObject(meadow, false);
+      const tile = ranges.find(r => r.id === 'tile-' + cell.x + '-' + cell.z);
+      const grass = mesh.geometry.attributes.position.getY(tile.first * 3);
+      // The previous .004 gap showed bands in the 360px overview.
+      assert.ok(backdrop && backdrop.point.y >= 0 && grass - backdrop.point.y >= .016,
+        'Keep the inner meadow below the lawn at ' + cell.x + ',' + cell.z);
+    }
+  } finally {
+    for (const resource of [...field.geometries, ...field.materials]) resource.dispose();
+    surroundings.dispose();
   }
 });

@@ -41,7 +41,7 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
     desktop: 'Desktop',
     mobile: 'HP',
     enlarge: 'Perbesar gambar',
-    imageNote: 'Ketuk gambar untuk melihat ukuran penuh. Di HP, menu samping muncul di bawah peta dan panel navigasi.',
+    imageNote: 'Ketuk gambar untuk melihat ukuran penuh. Panel navigasi ada di kanan peta pada layar lebar dan di bawah peta pada HP.',
     progression: [
       ['Macaw Aviary', 'Tersedia saat permainan dimulai. Selesaikan Q01 sampai Q04 untuk membuka habitat berikutnya.'],
       ['Elephant Grove', 'Klaim hadiah Q04 dari misi Makaw, lalu klaim hibah Kawasan Gajah di Bangun.'],
@@ -57,7 +57,7 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         summary: 'MyZooTwin berjalan di browser yang mendukung WebGL. Kamu bisa langsung bermain tanpa unduhan atau akun.',
         steps: [
           ['Pilih Mulai misi.', 'Tombolnya ada di kiri atas peta. Jika sudah punya simpanan di browser ini, tombol menampilkan Lanjut bermain.'],
-          ['Kenali menu.', 'Buka menu menampilkan tab Misi, Rawat, Tamu, dan Bangun. Panel bawah menampilkan saldo, jumlah satwa, tamu, dan pilihan kandang.'],
+          ['Kenali menu.', 'Buka menu menampilkan tab Misi, Rawat, Tamu, dan Bangun. Panel navigasi menampilkan saldo, jumlah satwa, tamu, dan pilihan kandang.'],
           ['Atur bahasa bila perlu.', 'Buka Opsi di kanan atas dan pilih bahasa. Untuk membaca tutorial sambil bermain, kamu bisa membuka game di tab lain.'],
         ],
         screenshots: {
@@ -87,7 +87,7 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         id: 'rawat',
         searchTerms: 'makanan makan minum feeding isi ulang feeder',
         title: 'Sambut dan rawat satwa',
-        summary: 'Pilih Makaw di panel bawah, lalu buka Rawat. Setiap habitat punya kebutuhan dan fasilitasnya sendiri.',
+        summary: 'Pilih Makaw di panel navigasi, lalu buka Rawat. Setiap habitat punya kebutuhan dan fasilitasnya sendiri.',
         steps: [
           ['Sambut dua makaw.', 'Jika aviari masih kosong, gunakan Sambut dua makaw di Rawat. Hewan akan muncul di habitat yang sudah dibangun.'],
           ['Siapkan pakan dan air.', 'Tekan Paket untuk membeli wadah dan stok yang masih kurang, atau Pilih satuan. Beli tenggeran secara terpisah. Isi ulang dari kartu perawatan saat stok menipis.'],
@@ -136,7 +136,7 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         summary: 'Mulai dari Makaw. Setelah hadiah misi akhir satu habitat diklaim, habitat berikutnya tersedia lewat tab Bangun.',
         steps: [
           ['Ikuti misi sampai hadiah akhir.', 'Untuk Makaw, urutannya Q01 untuk kandang dan jalur, Q02 untuk perawatan, Q03 untuk pengunjung, lalu Q04 untuk kesejahteraan. Baca daftar syarat di kartu misi.'],
-          ['Bangun area yang baru terbuka.', 'Pilih spesies di panel bawah, buka Bangun, dan klaim hibah yang tersedia. Rencanakan kandang, cek ruangnya, lalu konfirmasi.'],
+          ['Bangun area yang baru terbuka.', 'Pilih spesies di panel navigasi, buka Bangun, dan klaim hibah yang tersedia. Rencanakan kandang, cek ruangnya, lalu konfirmasi.'],
           ['Ulangi pola dasar.', 'Sambungkan jalur pandang, sambut penghuni, dan siapkan pakan, air, serta tempat istirahat atau pengayaan yang sesuai. Lihat misi habitat untuk fasilitas yang diminta.'],
         ],
         note: 'Jika kandang bertanda Belum dibangun, klik spesiesnya untuk menemukan syarat dan alat bangun.',
@@ -178,18 +178,18 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         id: 'kamera',
         searchTerms: 'rotate rotasi vertikal horizontal gesture gestur pinch pan kontrol',
         title: 'Jelajahi peta dan zoom kandang',
-        summary: 'Kamera bisa berputar ke samping dan miring naik-turun. Gunakan tampilan Zoo untuk melihat seluruh area atau pilih kandang dari panel bawah.',
+        summary: 'Kamera bisa berputar ke samping dan miring naik-turun. Gunakan tampilan Zoo untuk melihat seluruh area atau pilih kandang dari panel navigasi.',
         steps: [
           ['Putar dengan mouse di desktop.', 'Tahan tombol kiri lalu geser mendatar untuk berputar atau naik-turun untuk memiringkan kamera. Saat peta diperbesar, tahan Shift sebelum drag untuk menggeser peta. Roda mouse mengatur zoom.'],
           ['Gunakan satu atau dua jari di HP.', 'Geser satu jari ke samping atau naik-turun untuk memutar. Geser dengan dua jari untuk memindahkan peta. Rentangkan jari untuk memperbesar dan rapatkan untuk memperkecil.'],
           ['Lihat kandang lebih dekat.', 'Pilih Makaw, Gajah, Singa, Jerapah, atau Zebra yang sudah dibangun. Gunakan + dan − untuk zoom, Utuh untuk kembali ke sudut awal, dan panah kembali untuk melihat Zoo penuh.'],
-          ['Lapangkan area peta.', 'Lipat panel bawah dan menu samping secara terpisah. Bilah kamera tetap ada di peta. Pilihan tombol buka-tutup diingat di browser ini saat reload.'],
+          ['Lapangkan area peta.', 'Lipat panel navigasi dan menu secara terpisah. Bilah kamera tetap ada di peta. Pilihan tombol buka-tutup diingat di browser ini saat reload.'],
         ],
         note: 'Di kandang pada desktop, gunakan mode Putar untuk drag dua arah jika mode Geser sedang terpilih. Saat peta difokuskan, tombol panah menggeser, Q dan E memutar, dan Home mengembalikan tampilan awal.',
         screenshots: {
           name: 'camera',
-          desktop: 'Padang Jerapah dari sudut yang dimiringkan dengan panel bawah tertutup dan bilah kamera tetap ada.',
-          mobile: 'Zoom kandang jerapah di HP dengan kedua menu tertutup dan tombol Tampilkan panel bawah tetap terlihat.',
+          desktop: 'Padang Jerapah dari sudut yang dimiringkan dengan panel navigasi tertutup dan bilah kamera tetap ada.',
+          mobile: 'Zoom kandang jerapah di HP dengan kedua menu tertutup dan tombol Tampilkan panel tetap terlihat.',
         },
       },
       {
@@ -226,7 +226,7 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         title: 'Jika kamu buntu',
         summary: 'Mulai dari petunjuk yang tampil di kartu misi atau di dekat tombol yang sedang kamu pakai.',
         steps: [
-          ['Menu atau daftar kandang hilang.', 'Gunakan Buka menu untuk tab Misi, Rawat, Tamu, dan Bangun. Gunakan Tampilkan panel bawah untuk melihat pilihan kandang dan saldo.'],
+          ['Menu atau daftar kandang hilang.', 'Gunakan Buka menu untuk tab Misi, Rawat, Tamu, dan Bangun. Gunakan Tampilkan panel untuk melihat pilihan kandang dan saldo.'],
           ['Koin awal tinggal sedikit.', 'Pilih Tinjau bantuan awal di Misi jika tersedia. Baca fasilitas, akses, dan biaya yang ditampilkan sebelum menyetujui bantuan.'],
           ['Tombol Konfirmasi belum bisa ditekan.', 'Baca alasan di kartu pratinjau. Pilih petak kosong yang sesuai, beri ruang dari sungai dan bangunan, atau cek saldo. Gunakan Batal untuk membatalkan rencana tanpa biaya.'],
           ['Satwa atau tamu belum bergerak.', 'Pastikan status game berjalan. Cek stok pakan dan air, jalur yang terhubung, dan status buka gerbang sesuai tujuan misi.'],
@@ -246,7 +246,7 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
     desktop: 'Desktop',
     mobile: 'Phone',
     enlarge: 'Enlarge screenshot',
-    imageNote: 'Select an image to view it at full size. The screenshots use Indonesian. You can switch the game to English under Options. On a phone, scroll below the map and destination buttons to reach the side menu.',
+    imageNote: 'Select an image to view it at full size. The screenshots use Indonesian. You can switch the game to English under Options. Look for the navigation panel to the right of the map on wide screens or below the map on phones.',
     progression: [
       ['Macaw Aviary', 'Available from the start. Complete Q01 through Q04 to unlock the next habitat.'],
       ['Elephant Grove', 'Claim the Macaw Q04 reward, then claim the Elephant Grove grant in Build.'],
@@ -262,7 +262,7 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         summary: 'MyZooTwin runs in a WebGL-capable browser. You can play without an account or a download.',
         steps: [
           ['Choose Start mission.', 'Find it at the top left of the map. If this browser already has a save, the button says Resume.'],
-          ['Find your menus.', 'Open menu shows Missions, Care, Guests, and Build. The bottom panel shows coins, animals, guests, and habitat destinations.'],
+          ['Find your menus.', 'Open menu shows Missions, Care, Guests, and Build. The navigation panel shows coins, animals, guests, and habitat destinations.'],
           ['Pick a language if needed.', 'Open Options at the top right and choose your language. Keep this tutorial in a separate tab if you want to follow it while playing.'],
         ],
         screenshots: {
@@ -292,7 +292,7 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         id: 'rawat',
         searchTerms: 'feeding refill feed drink',
         title: 'Welcome and care for animals',
-        summary: 'Choose Macaws in the bottom panel, then open Care. Each habitat has its own facilities and needs.',
+        summary: 'Choose Macaws in the navigation panel, then open Care. Each habitat has its own facilities and needs.',
         steps: [
           ['Welcome two macaws.', 'If the aviary is empty, use Welcome two macaws in Care. The birds appear in the completed habitat.'],
           ['Provide food and water.', 'Choose Kit to buy the missing supplies and containers, or choose Buy separately. Add a perch separately and use the care card to refill supplies when needed.'],
@@ -341,7 +341,7 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         summary: 'Start with Macaws. Claim the last mission reward in each habitat to access the next habitat in Build.',
         steps: [
           ['Finish the current mission chain.', 'The macaw chain starts with Q01 for habitat access, then Q02 for care, Q03 for guests, and Q04 for welfare. Follow the requirements on each mission card.'],
-          ['Build the newly available habitat.', 'Choose the species from the bottom panel, open Build, and claim its grant when available. Plan the footprint, check that there is room, and confirm.'],
+          ['Build the newly available habitat.', 'Choose the species from the navigation panel, open Build, and claim its grant when available. Plan the footprint, check that there is room, and confirm.'],
           ['Repeat the care loop.', 'Add a viewing path, welcome animals, and provide the food, water, rest, or enrichment facilities listed in that habitat’s missions.'],
         ],
         note: 'A destination marked Not built yet leads to its requirements and building tools.',
@@ -387,13 +387,13 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         steps: [
           ['Drag with the left mouse button on desktop.', 'Drag sideways to turn or vertically to tilt. When zoomed in, hold Shift before dragging to move the map. Use the mouse wheel to zoom.'],
           ['Use one or two fingers on a phone.', 'Drag one finger sideways or up and down to rotate. Drag two fingers to move the map. Spread or pinch your fingers to zoom.'],
-          ['Focus on a habitat.', 'Choose a completed habitat from the bottom panel. Use + and − to zoom, Fit to return to the initial view, and the back arrow to return to the whole zoo.'],
-          ['Give the map more space.', 'Collapse the bottom panel and the side menu independently. The camera toolbar stays on the map. Your toggle choices are remembered in this browser when you reload.'],
+          ['Focus on a habitat.', 'Choose a completed habitat from the navigation panel. Use + and − to zoom, Fit to return to the initial view, and the back arrow to return to the whole zoo.'],
+          ['Give the map more space.', 'Collapse the navigation panel and the menu independently. The camera toolbar stays on the map. Your toggle choices are remembered in this browser when you reload.'],
         ],
         note: 'On desktop, choose Rotate in the habitat’s mouse controls if Pan is selected. With the map focused, use the arrows to pan, Q and E to rotate, and Home to reset the view.',
         screenshots: {
           name: 'camera',
-          desktop: 'Giraffe Plains at a tilted angle on desktop with the bottom panel collapsed and the toolbar visible.',
+          desktop: 'Giraffe Plains at a tilted angle on desktop with the navigation panel collapsed and the toolbar visible.',
           mobile: 'A close view of the giraffe habitat on a phone with both menus collapsed.',
         },
       },
@@ -431,7 +431,7 @@ export const tutorialCopy: Record<TutorialLocale, TutorialCopy> = {
         title: 'If you get stuck',
         summary: 'Start with the message on the mission card or next to the control you are using.',
         steps: [
-          ['A menu or habitat list disappeared.', 'Use Open menu to reach Missions, Care, Guests, and Build. Use Show bottom panel to see destinations and the balance.'],
+          ['A menu or habitat list disappeared.', 'Use Open menu to reach Missions, Care, Guests, and Build. Use Show panel to see destinations and the balance.'],
           ['Starting coins are running low.', 'Choose Review starter support in Missions if available. Review the facilities, access, and costs before confirming.'],
           ['Confirm is disabled.', 'Read the reason in the preview card. Try a suitable empty tile away from scenery and the creek, or check your balance. Cancel leaves the plan unbuilt.'],
           ['Animals or guests are not moving.', 'Make sure the game is running. Check supplies, connected viewing paths, and the entrance state for your current objective.'],

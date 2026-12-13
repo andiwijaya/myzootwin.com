@@ -92,8 +92,8 @@ export function mountHudLayout(root: HTMLElement, storage?: Pick<Storage, 'getIt
     function renderBottomToggle() {
         if (!bottomToggle || !bottomPanel) return;
         const label = root.lang === 'id'
-            ? (bottomOpen ? 'Sembunyikan panel bawah' : 'Tampilkan panel bawah')
-            : (bottomOpen ? 'Hide bottom panel' : 'Show bottom panel');
+            ? (bottomOpen ? 'Sembunyikan panel' : 'Tampilkan panel')
+            : (bottomOpen ? 'Hide panel' : 'Show panel');
         if (bottomToggle.textContent !== label) bottomToggle.textContent = label;
         bottomToggle.hidden = !active;
         bottomPanel.hidden = !bottomOpen;
