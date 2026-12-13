@@ -13,5 +13,6 @@ export function zooOverview(state:Pick<RuntimeState,'world'|'animals'|'park'>):Z
   for(const a of state.animals)if(a.habitatId&&counts.has(a.habitatId))counts.set(a.habitatId,counts.get(a.habitatId)!+1);
   const habitats=state.world.habitats.map(h=>({id:h.id,kind:('kind' in h?h.kind:'macaw-aviary') as HabitatKind,animals:counts.get(h.id)!}));
   const young=state.park?.family?.filter(r=>r.born!==null).length??0;
-  return {animals:habitats.reduce((sum,h)=>sum+h.animals,young),habitats};
+  const ranges=state.park?.wildlife?.reduce((n,v)=>n+(v.lot?1:0),0)??0;
+  return {animals:habitats.reduce((sum,h)=>sum+h.animals,young+ranges),habitats};
 }

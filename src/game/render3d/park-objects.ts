@@ -183,7 +183,11 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
                 portrait=selected;
                 revision=version;clear(built);
                 const lots=read();net=lots.length?roads?.():undefined;
-                modelsFor(built,lots,false);gardens.reset(lots);
+                const focus=portrait&&lots.find(l=>l.id===portrait);
+                // A neighbouring canopy can be much taller than a drinking
+                // animal. Isolate the portrait and restore all plots on exit.
+                const shown=focus&&isWild(focus.kind)?lots.filter(l=>l===focus||street(l.kind)):lots;
+                modelsFor(built,shown,false);gardens.reset(shown);
             }
             if(ghost===last)return;
             last=ghost;clear(preview);

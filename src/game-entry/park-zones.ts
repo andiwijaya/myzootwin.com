@@ -12,7 +12,7 @@ const notices={
     storage:['Penyimpanan gagal. Coba lagi.','Save failed. Try again.'],
     paused:['Lanjutkan permainan untuk merawat.','Resume to provide care.']
 };
-export function mountZones(before:HTMLElement,hooks:ParkUI,signal:AbortSignal,visit:(id:string)=>void){
+export function mountZones(before:HTMLElement,hooks:ParkUI,signal:AbortSignal,visit:(id:string)=>void,following:()=>boolean){
     const panel=document.createElement('details');
     before.before(panel);panel.hidden=true;panel.dataset.zones='';
     function control<K extends keyof HTMLElementTagNameMap>(tag:K,parent:HTMLElement=panel){
@@ -51,6 +51,7 @@ export function mountZones(before:HTMLElement,hooks:ParkUI,signal:AbortSignal,vi
     function pick(k:Wild){
         if(busy)return;
         picked=k;feedback=null;select.value=k;refresh();
+        if(following()&&current?.lot)visit(wildlifeId(k));
     }
     function browse(delta:number){
         const list=hooks.habitats().filter(v=>v.lot).map(v=>v.kind);
@@ -105,7 +106,7 @@ export function mountZones(before:HTMLElement,hooks:ParkUI,signal:AbortSignal,vi
             (id?'Gunakan Tata taman dan letakkan pintu di tepi jalan.':'Use Plan park and place the entrance beside a path.');
         card.hidden=!a?.lot;
         if(!a?.lot)return;
-        const food=spec.meal[i],water=ocean?(id?'Filter':'Filter'):(id?'Air':'Water');
+        const food=spec.meal[i],water=ocean?'Filter':(id?'Air':'Water');
         action.textContent=actionText[a.action][i]+' · '+(id?'Kesejahteraan ':'Welfare ')+a.welfare+'/100';
         action.dataset.match=String(a.welfare>=80);
         const labels=[food+' '+a.foodLeft+'/'+CAPACITY,water+' '+a.waterLeft+'/'+CAPACITY,id?'Istirahat':'Rest'];

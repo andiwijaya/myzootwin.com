@@ -7,6 +7,7 @@ import {path,STATION} from '../src/game/park/zone-route.ts';
 import {createExhibits} from '../src/game/render3d/park-exhibits.ts';
 import {buildPuppet,forms} from '../src/game/render3d/wildlife-shapes.ts';
 import {animate} from '../src/game/render3d/wildlife-motion.ts';
+import {createParkObjects} from '../src/game/render3d/park-objects.ts';
 import {habitatModel} from '../src/game/render3d/park-habitats.ts';
 
 const supply={food:1,water:8,play:true,greet:false};
@@ -110,4 +111,23 @@ test('two views of a lot share equipment, replace only its detailed skin and fre
         assert.equal(portrait.follow(),undefined);
         assert.equal(view.bounds.size,1);
     }finally{view.dispose();assert.equal(view.group.children.length,0);assert.equal(view.bounds.size,0)}
+});
+
+test('a close portrait keeps the neighbouring enclosure out of view and exit restores it',()=>{
+    const map={width:8,height:8};
+    const view=createExhibits(map),plots=createParkObjects(map);
+    const lots=[{id:7,kind:'penguin',x:0,z:0,turn:2},{id:8,kind:'sumatranTiger',x:9,z:0,turn:2}];
+    const actors=lots.map(l=>({...l,id:l.kind,lot:l.id,lane:-1,supply,ticks:277}));
+    try{
+        for(const selected of [0,7,8,0]){
+            plots.sync(5,()=>lots,null,selected);
+            view.update(actors,0,27700,false,selected);
+            for(const l of lots){
+                const expected=selected===0||selected===l.id;
+                assert.equal(!!plots.group.getObjectByName(l.kind),expected);
+                assert.equal(view.group.getObjectByName(l.kind).visible,expected);
+                assert.ok(view.portrait(l.kind,l.turn,-1));
+            }
+        }
+    }finally{view.dispose();plots.dispose()}
 });

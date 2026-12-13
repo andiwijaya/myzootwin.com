@@ -66,9 +66,9 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "0b122021cf57f37c5b55985c140dd5d1f46d8f03bd2d01e7d2e7caf5128e7157",
-      "moduleDigest": "8b976464810844b2086f4628344aafb36775da307eaeb2ee476fd8055aa00059",
-      "assetsDigest": "fd82974112d0a474933a83dba925addbb8e9399c0c49ece30dcab5be299406ca",
+      "sha256": "2ae4bde994a46b940b5626a245d452664665b10ed72e341843e1e2da4cb466e6",
+      "moduleDigest": "9ad5af7ed18f6a54c7996bb6c77f7d49cac920668b6df672ad88be833aa1a315",
+      "assetsDigest": "3dc98b30f32e6702db585bd0e06c527dd49fbf9888003b8ac31fa19586f86724",
       "sites": [
         "Scene",
         "Group",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Wire resident zones into world layers, time, reduced motion, spotlight navigation, camera tracking, projection and release."
+      "review": "Wire resident zones into world layers, time, reduced motion, spotlight navigation, camera tracking, projection and release. Exclude obstructions from adjacent lots during a portrait and restore on exit."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -269,8 +269,8 @@
     },
     {
       "path": "src/game/render3d/park-exhibits.ts",
-      "sha256": "eae2368af4af00191bd96fe9765b6b1a31e3f839fc5d2361363168e01c7b05e9",
-      "moduleDigest": "fa3298b2cbe4224949e55f6f5367737308733aa29ef554e9b86b7115dd4df3f3",
+      "sha256": "bf5d7e840293a9a70a99b09821a7c150e60a9d1a2021bd420f712fa669a3d8b4",
+      "moduleDigest": "be9e4f03817a207507474b16c34f3eb9257be31f14f2786ee2299f25ac6c8b41",
       "assetsDigest": "f8523ed9df7ec8d21c85e1074c04c12fa97aa7bcac609fe21b87d74860a9c621",
       "sites": [
         "Group",
@@ -283,7 +283,7 @@
         "Mesh"
       ],
       "predecessor": null,
-      "review": "Active range and nursery actors, food and water levels, toys, contact shadows, detail switching and portrait tracking, with explicit GPU release."
+      "review": "Active range and nursery actors, food and water levels, toys, contact shadows, detail switching and portrait tracking, with explicit GPU release. Exclude obstructions from adjacent lots during a portrait and restore on exit."
     },
     {
       "path": "src/game/render3d/park-garden-art.ts",
@@ -313,12 +313,12 @@
     },
     {
       "path": "src/game/render3d/park-habitats.ts",
-      "sha256": "04b713a780751c667d00d6c2144320b7cbbbe797f4ea8e633a7b685f7d85da5a",
-      "moduleDigest": "d790eaee9bebcb0a7367a6fa6833ab31370ffc027334a789c3a3988dccfb0b23",
+      "sha256": "5e99eb6dd7cb0e123b517e2efea17a901f0995f2ace955dcdd221bbf095c8f39",
+      "moduleDigest": "a0d31dee6ba0111921c09095f7f44d29cbe46d0ee7346279a1bf774638803676",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": null,
-      "review": "Original eight-cell enclosures with layered soil, viewing gate, planted banks, tree, overhead beam, rock, log and ice scenery."
+      "review": "Original eight-cell enclosures with layered soil, viewing gate, planted banks, tree, overhead beam, rock, log and ice scenery. The selected pen keeps a high suspension cord above the animal."
     },
     {
       "path": "src/game/render3d/park-landscape.ts",
@@ -366,8 +366,8 @@
     },
     {
       "path": "src/game/render3d/park-objects.ts",
-      "sha256": "e851c466a5f35bbdf3e7a3f861e52eefb1185a06e8c4d4edb1524be47f56119a",
-      "moduleDigest": "29acb9d935b2e8da84187c5119aba3e3bf764739599b4382e855c6a4b716d5dd",
+      "sha256": "247890398e16b6352b7fdce834b5acf04f39d5032f038652c0c4a10d9479df0c",
+      "moduleDigest": "eabbdfbe7a663ab2d64a2a5caea8fda7b9afe896a406d8e59cf678c7fb9399a1",
       "assetsDigest": "59e456e3a0e25a9dac3530145ac43de953a65cd9555dfd5aabb3e8e5cb2bc983",
       "sites": [
         "BoxGeometry",
@@ -389,7 +389,7 @@
         null
       ],
       "predecessor": null,
-      "review": "Instance each wildlife lot or its unobstructed portrait at the selected lot using the existing books for previews and disposal."
+      "review": "Instance each wildlife lot or its unobstructed portrait at the selected lot using the existing books for previews and disposal. Exclude obstructions from adjacent lots during a portrait and restore on exit."
     },
     {
       "path": "src/game/render3d/park-people.ts",

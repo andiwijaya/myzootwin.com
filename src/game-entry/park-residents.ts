@@ -55,7 +55,7 @@ export function mountResidents(root:HTMLElement,hooks:ParkUI,signal:AbortSignal)
         update();spotlight();
     }
     const journal=mountJournal(root,panel,group,hooks,signal,findResident);
-    const zones=mountZones(panel,hooks,signal,findResident);
+    const zones=mountZones(panel,hooks,signal,findResident,()=>!back.hidden);
     const locale=()=>root.lang==='en'?'en':'id';
     function update(lang:Language=locale()){
         if(signal.aborted)return;

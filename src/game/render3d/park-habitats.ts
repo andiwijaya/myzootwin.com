@@ -138,7 +138,8 @@ export function habitatModel(k:Wild,close=false){
     bank(g,k,close);
     if(spec.body==='ape'){
         for(const i of [-1,1]){
-            if(!close)beam(bark,2.812,.087,1.631*i,2.069,2.319,1.634*i,.125,.078);
+            if(close)beam('#916839',1.56,3.87,3.79*i,2.069,2.319,1.634*i,.025,.027);
+            else beam(bark,2.812,.087,1.631*i,2.069,2.319,1.634*i,.125,.078);
             beam(timber,2.069,2.319,1.634*i,1.917,2.31,1.078*i,.069);
             drum(timber,2.101,2.238,1.61*i,.145,.058,.145,7);
         }

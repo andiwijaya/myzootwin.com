@@ -102,6 +102,8 @@ export function createExhibits(map:MapSize){
                 remove(id);row=spawn(id,kind,young,fine);
             }
             const {rig,shadow,bowls,toy}=row,mesh=rig.mesh;
+            const seen=!selected||close;
+            for(const item of [mesh,shadow,...bowls])item.visible=seen;
             const size=young?sizeAt(kind,a.ticks+fraction):1;
             const p=path(kind,a.ticks+fraction,supply,size,lane),az=a.turn*Math.PI/2;
             const s=Math.sin(az),c=Math.cos(az);
@@ -120,7 +122,7 @@ export function createExhibits(map:MapSize){
             const x=young&&spec.growth.space!==3?.54:1.86;
             const bar=young&&spec.body==='ape';
             const ball=spec.gesture==='pounce';
-            toy.visible=bar||ball||(wet(kind)?!!sig:supply.play);
+            toy.visible=seen&&(bar||ball||(wet(kind)?!!sig:supply.play));
             const h=wet(kind)||bar?0:ball?.165+.325*m.air:.12;
             const dx=bar?.058:wet(kind)?.215:ball?.786+.168*m.air:.846;
             at(toy,p.baseX+x+dx*size,size*h,ball?.19*sig:0);
@@ -144,7 +146,8 @@ export function createExhibits(map:MapSize){
         const b=new Box3(new Vector3(-r,-.355,-r),new Vector3(r,h+.365,r));
         b.min.multiplyScalar(scale).add(origin);b.max.multiplyScalar(scale).add(origin);
         const offset=new Vector3(),phase=row.rig.mesh.rotation.y+turn*Math.PI/2;
-        const yaw=phase*180/Math.PI+(lane===1?-44:43);
+        // fitIsometricCamera already has an azimuth of atan2(14,16).
+        const yaw=(phase-Math.atan2(14,16))*180/Math.PI+(lane===1?-44:43);
         return {bounds:b,azimuth:(yaw-turn*90+1080)%360,tilt:-13,
             area:{x:origin.x-14,z:origin.z-14,width:28,depth:28},
             follow(){

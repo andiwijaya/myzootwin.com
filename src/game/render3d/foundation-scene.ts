@@ -696,7 +696,12 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
     announceHabitatFocus();
     const fromTrain=windowSeat&&rolling&&worldLayer.visible?
         railway?.windowView(rolling,remainder/100,canvas.width/Math.max(1,canvas.height),parkPanel?.target()):null;
-    renderer?.render(scene, macaw?.view().active&&!macaw.view().habitat?macaw.camera:fromTrain??camera);
+    const clearPortrait=portraitLot&&spotlightHome?.startsWith('range-');
+    const foreground=clearPortrait?[midway?.group,railway?.group,parkPeople?.group,young?.group]
+        .filter((node):node is Group=>!!node?.visible):[];
+    for(const other of foreground)other.visible=false;
+    try{renderer?.render(scene, macaw?.view().active&&!macaw.view().habitat?macaw.camera:fromTrain??camera)}
+    finally{for(const other of foreground)other.visible=true}
     const subject=parkPanel?.friends.subject(focusedHabitat?.id??spotlightHome);
     parkPanel?.friends.project(subject&&diorama&&worldLayer.visible&&!fromTrain&&!editing&&!macaw?.view().active?
         subjectPoint(subject,camera,exhibits?.bounds.has(subject)?exhibits.bounds:spotlightHome&&young?young.bounds:diorama.catalog.bounds,birds?.group):null);

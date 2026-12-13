@@ -1,3 +1,4 @@
+import {zooOverview} from '../src/game/core/zoo-overview.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {expedition,manifest,provision,submit,west} from './helpers/park-zones.mjs';
@@ -49,7 +50,9 @@ for(const k of wildlife){
             assert.equal(sim.previewEdit(west(k,-58)).reason,'unowned');
             assert.ok(sim.previewEdit(brush(k,{x:-23,z:13})).reason);
             const cash=sim.landView().balance;
+            const total=zooOverview(sim.snapshot()).animals;
             construct(sim,west(k));
+            assert.equal(zooOverview(sim.snapshot()).animals,total+1);
             assert.equal(sim.landView().balance,cash-spec.price);
             assert.equal(sim.previewEdit(west(k,-23)).reason,'oneHabitat');
             assert.equal(sim.previewEdit(brush('playground',{x:-19,z:8},2)).reason,'noise');
@@ -103,6 +106,7 @@ for(const k of wildlife){
             construct(sim,{...west(k,-23),source,tool:'remove'});
             assert.equal(sim.parkExhibits().length,0);
             assert.equal(person(sim,k).home,null);
+            assert.equal(zooOverview(sim.snapshot()).animals,total);
             assert.equal(provision(sim,'play').issue,'reserve');
             advance(sim,t);
             assert.equal(checkSave(sim).park.wildlife[0].ticks,ticks);
