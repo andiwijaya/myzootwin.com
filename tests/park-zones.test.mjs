@@ -7,7 +7,7 @@ import {career,construct,seed,until} from './helpers/park-visits.mjs';
 import {manage} from './helpers/park-staff.mjs';
 import {createSimulation} from '../src/game/core/simulation.ts';
 import {debit} from '../src/game/economy/spending.ts';
-import {regions,animals,wildlife,wildlifeId,habitatId} from '../src/game/park/regions.ts';
+import {regions,animals,wildlife,wildlifeId,habitatId,companionId,hasPair} from '../src/game/park/regions.ts';
 import {supply,stepWildlife,welfare,CAPACITY} from '../src/game/park/wildlife.ts';
 import {brush} from '../src/game/park/planner.ts';
 import {catalog} from '../src/game/park/catalog.ts';
@@ -52,11 +52,20 @@ for(const k of wildlife){
             const cash=sim.landView().balance;
             const total=zooOverview(sim.snapshot()).animals;
             construct(sim,west(k));
-            assert.equal(zooOverview(sim.snapshot()).animals,total+1);
+            assert.equal(zooOverview(sim.snapshot()).animals,total+(hasPair(k)?2:1));
             assert.equal(sim.landView().balance,cash-spec.price);
             assert.equal(sim.previewEdit(west(k,-23)).reason,'oneHabitat');
             assert.equal(sim.previewEdit(brush('playground',{x:-19,z:8},2)).reason,'noise');
-            assert.equal(sim.parkExhibits().length,1);
+            assert.equal(sim.parkExhibits().length,hasPair(k)?2:1);
+            if(hasPair(k)){
+                const b=sim.parkExhibits()[1],mate=sim.parkResidents().find(a=>a.id===companionId(k));
+                assert.equal(b.id,mate.id);assert.equal(mate.sex,'male');
+                for(let n=0;n<t*4;n+=5){
+                    const first=path(k,n,b.supply),other=path(k,n,b.supply,1,b.lane);
+                    assert.ok(Math.hypot(first.x-other.x,first.z-other.z)>2.55);
+                    assert.ok(fieldGuide[k].actions.includes(other.action));
+                }
+            }
             const entry=sim.parkExhibits()[0];
             assert.equal(entry.id,subject);assert.equal(entry.kind,k);
             assert.equal(person(sim,k).home,habitatId(k));
@@ -93,7 +102,7 @@ for(const k of wildlife){
             const before=sim.landView().balance;
             for(const [action,price] of [['food',5],['water',3]]){
                 const v=provision(sim,action);assert.equal(v.issue,null);
-                assert.equal(v.q.revision,CAPACITY-1);assert.equal(v.q.price,price);
+                assert.equal(v.q.revision,CAPACITY-(hasPair(k)?2:1));assert.equal(v.q.price,price);
                 assert.equal(sim.prepareParkEdit({...v.q,price:0}).reason,'stale');
                 submit(sim,v.q);
                 assert.equal(provision(sim,action).issue,'full');
@@ -146,7 +155,7 @@ for(const k of wildlife){
         try{
             construct(sim,west('nursery',-23));
             const q=sim.parkFamily(subject,'',0);
-            assert.equal(q.issue,null);assert.equal(q.q.father,partnerId(k));
+            assert.equal(q.issue,null);assert.equal(q.q.father,hasPair(k)?companionId(k):partnerId(k));
             submit(sim,q.q);
             const life=cycles[k];
             advance(sim,life.arrival-1);
@@ -156,8 +165,8 @@ for(const k of wildlife){
             sim.dispose();sim=createSimulation(disk);advance(sim,1);
             assert.equal(sim.parkNests().length,0);
             const actors=sim.parkExhibits();
-            assert.equal(actors.length,2);assert.equal(actors[1].lane,0);
-            assert.equal(actors[1].id,baby);assert.equal(actors[1].kind,k);
+            assert.equal(actors.length,hasPair(k)?3:2);assert.equal(actors.at(-1).lane,0);
+            assert.equal(actors.at(-1).id,baby);assert.equal(actors.at(-1).kind,k);
             assert.equal(sim.parkResidents().find(a=>a.id===baby).stage,'baby');
             assert.deepEqual([0,life.young,life.juvenile,life.adult,life.senior].map(n=>age(k,n)),stages);
             assert.equal(sim.parkFamily(subject,'',0).issue,'pending');

@@ -269,9 +269,9 @@
     },
     {
       "path": "src/game/render3d/park-exhibits.ts",
-      "sha256": "bf5d7e840293a9a70a99b09821a7c150e60a9d1a2021bd420f712fa669a3d8b4",
-      "moduleDigest": "be9e4f03817a207507474b16c34f3eb9257be31f14f2786ee2299f25ac6c8b41",
-      "assetsDigest": "f8523ed9df7ec8d21c85e1074c04c12fa97aa7bcac609fe21b87d74860a9c621",
+      "sha256": "d9ceed4fd3af34db1b1dfc55788bcb12de3ea7501fa1d60a2e8dbebbbd82b97b",
+      "moduleDigest": "3b3db0e52dcdfbb726bac9dcb30c3d5cb849dc0dc529bc9a6bc2430b621ec086",
+      "assetsDigest": "b249bab6556208defdff5e5e195afe40ded7fa079532c56d7f1dda7773fda23a",
       "sites": [
         "Group",
         "MeshLambertMaterial",
@@ -283,7 +283,7 @@
         "Mesh"
       ],
       "predecessor": null,
-      "review": "Active range and nursery actors, food and water levels, toys, contact shadows, detail switching and portrait tracking, with explicit GPU release. Exclude obstructions from adjacent lots during a portrait and restore on exit."
+      "review": "Share bowls and enrichment between adult pairs, swap the skin by age and equipment by activity, layer perches, honey log and ripple geometry."
     },
     {
       "path": "src/game/render3d/park-garden-art.ts",
@@ -313,12 +313,21 @@
     },
     {
       "path": "src/game/render3d/park-habitats.ts",
-      "sha256": "5e99eb6dd7cb0e123b517e2efea17a901f0995f2ace955dcdd221bbf095c8f39",
-      "moduleDigest": "a0d31dee6ba0111921c09095f7f44d29cbe46d0ee7346279a1bf774638803676",
+      "sha256": "80e3d49e23aa1623230f2aae81cefc7f579ec4b4836080537d7ad22badf9fa13",
+      "moduleDigest": "f771a6828e3a469a5f13a4eb513238a4d03a180d971cae242081b5fa38bd7e17",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": null,
-      "review": "Original eight-cell enclosures with layered soil, viewing gate, planted banks, tree, overhead beam, rock, log and ice scenery. The selected pen keeps a high suspension cord above the animal."
+      "review": "Add roots, perches, flowers, fruit, grass, wallow and fallen trunks to island habitats while preserving the viewing edge."
+    },
+    {
+      "path": "src/game/render3d/park-island-wildlife.ts",
+      "sha256": "f0882cb99844222ab9b92aaa69fc0d716ea1071ea2e24f125098caa96f8ac9da",
+      "moduleDigest": "cd4caa37fba29178754200af8be741f42854fde93e0e71791d9063c943e52f50",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Sculpt facial landmarks, feathers, antlers, markings and independently posed joints for eight original Indonesian animals."
     },
     {
       "path": "src/game/render3d/park-landscape.ts",
@@ -679,18 +688,27 @@
       "review": "Retain one camera-aligned rain buffer and one path glow batch, respecting low power and reduced motion."
     },
     {
-      "path": "src/game/render3d/wildlife-motion.ts",
-      "sha256": "00d4059814ead56cd2b7e7ed0e02cf661d5130fffe833d022d6aa841ec114dfc",
-      "moduleDigest": "073b4d4b1933dafdf1431831cf34316bd2ab49689247ff4f0f2887c30799f46a",
+      "path": "src/game/render3d/wildlife-eyes.ts",
+      "sha256": "2171ced99fff76a5dfbbc02e518e83a15ba8b3899e20d3b63628d055d255b772",
+      "moduleDigest": "6a4827ccd7e866a09b6b20bae23d5303ea8803dfe4e22a54beb9a31cdbb305c2",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": null,
-      "review": "Articulate heads, feet and arms using terrain contacts, feeding reach, shoulder chains, independent tails and the selected activity."
+      "review": "Local eyes, irises and highlights on a shared blink joint. No external textures."
+    },
+    {
+      "path": "src/game/render3d/wildlife-motion.ts",
+      "sha256": "f964b3aa9fd917890ad8e76c7df520fec4b4062d2557a8368e392ed8578ea86b",
+      "moduleDigest": "55fbe2f606d3df6c05c88bef0d1393747efc3c271874fb6ed3b34bbc45dd3a4c",
+      "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sites": [],
+      "predecessor": null,
+      "review": "Animate foraging and balance, sprints along an arc, wingbeats, plumes, ears and wading. Nine connected elephant trunk segments reach the bowl."
     },
     {
       "path": "src/game/render3d/wildlife-rig.ts",
-      "sha256": "26bb39856adb60c246ab1ae5a63ba20fc711a21d130a6053367d7142210b7801",
-      "moduleDigest": "191ebcf4e98073a750e2914d70aebc7eb7621b3dd1503eac00561f957ed51bef",
+      "sha256": "867acbad23d91306181b59fa44eec147bedfb87727f254317cce6f2a9415b9f6",
+      "moduleDigest": "a18f7517123d140cb32629605d4c0ac67f2fb1c4f8c870c801b5efa37b3d5aee",
       "assetsDigest": "80b32bb4490270cb85f7d089a2f343f0f31801b62d48cc5534c7a8b64bcdd579",
       "sites": [
         "Bone",
@@ -699,16 +717,16 @@
         "Skeleton"
       ],
       "predecessor": null,
-      "review": "Original indexed bind-space geometry, vertex shading and skeleton built under a single skinned mesh per displayed animal."
+      "review": "Preserve sex on the sculpt and rig so the cache can swap in adult markings without replacing the actor or habitat."
     },
     {
       "path": "src/game/render3d/wildlife-shapes.ts",
-      "sha256": "2819891b10a1982f3bbb29990a6aa0e65fea2a23c2b86d4e5de343f9cdae06e0",
-      "moduleDigest": "ca671fd49c4d290e65824e85d1e3ab3a4174ad5e86022a5b16a95ac3af7e51b7",
+      "sha256": "f2e872bccb559e101b7dc8cec430e8026ff17e73684d2559e4341c64e5827df5",
+      "moduleDigest": "d7744564a23342f575983e39fd42753df440484ee247274b469e67e9b2d43b57",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": null,
-      "review": "Authored two resolutions of the orangutan, Komodo dragon, Sumatran tiger and emperor penguin with facial markings and species anatomy."
+      "review": "First twelve species, authored limb proportions and claws, toes or hooves. Delegate sculpting of the eight additions to the island collection."
     },
     {
       "path": "src/game/render3d/young-residents.ts",

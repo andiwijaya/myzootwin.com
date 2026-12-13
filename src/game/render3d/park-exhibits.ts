@@ -27,17 +27,29 @@ function bowl(k:Wild,food:boolean,full:boolean){
     }else for(let i=0;i<7;i++){
         const t=i*2.398,x=r*.57*Math.cos(t),z=r*.57*Math.sin(t);
         if(a.body==='varanid'||a.body==='cat')oval(i%2?'#d48166':'#b65a50',x,h+.025,z,r*.34,.057,r*.26);
-        else if(a.body==='ape'||a.body==='monkey')oval(i%2?'#ffca4b':'#e6573a',x,h+.043,z,.058,.061,.058);
+        else if(a.body==='ape'||a.body==='monkey'||a.body==='bird'||a.body==='ratite'||k==='sunBear')oval(i%2?'#ffca4b':'#e6573a',x,h+.043,z,.058,.061,.058);
         else leaf(i%2?'#67aa3c':'#acdb4f',0,h,0,t,r,.12,.062);
     }
     return finish();
 }
 function plaything(k:Wild,nursery:boolean){
-    const {oval,beam,drum,finish}=sculpt(),spec=animals[k];
+    const {oval,beam,drum,leaf,finish}=sculpt(),spec=animals[k];
     if(spec.body==='ape'&&nursery){
         beam('#925637',0,0,-.81,0,2.216,-.81,.057);
         beam('#925637',0,0,.81,0,2.216,.81,.057);
         beam('#bd894a',0,2.216,-.86,0,2.216,.86,.058);
+    }else if(spec.gesture==='balance'){
+        for(const i of [-1,1]){
+            const z=i*.46;
+            beam('#785039',-.44,.036,z,.27,.359,z,.058,.039);
+            beam('#bf8b45',-.46,.376,z,.46,.376,z,.071,.064);
+            for(let j=0;j<5;j++)leaf(j%2?'#539742':'#a5c54c',-.43,.393,z,2.4*j,.26,.07*j,.083);
+        }
+        for(let j=-3;j<=3;j++)beam(j%2?'#cf9a5c':'#ae7235',j*.14,.423,-.54,j*.14,.423,.54,.065);
+    }else if(k==='sunBear'){
+        beam('#6e472e',0,.131,-.38,0,.131,.38,.142,.129);
+        for(let i=-1;i<=1;i++)drum(i?'#d38d26':'#f7ba3c',0,.294,.106*i,.069,.066,undefined,6);
+        for(const z of [-.379,.379])oval('#d3a765',0,.128,z,.111,.105,.016);
     }else if(spec.gesture==='pounce'){
         oval('#e76336',0,0,0,.18,.18,.18);
         drum('#ffe09a',0,0,0,.163,.063);
@@ -70,8 +82,8 @@ export function createExhibits(map:MapSize){
         group.remove(row.rig.mesh,...row.bowls,row.toy,row.shadow);
         row.rig.dispose();rows.delete(id);bounds.delete(id);
     }
-    function spawn(id:string,kind:Wild,nursery:boolean,fine:boolean){
-        const rig=buildPuppet(kind,fine,paint);
+    function spawn(id:string,kind:Wild,nursery:boolean,fine:boolean,male:boolean){
+        const rig=buildPuppet(kind,fine,paint,male);
         rig.mesh.name=id;
         const bowls=[new Mesh(circle,paint),new Mesh(circle,paint)];
         const toy=new Mesh(cached(kind+'/toy/'+nursery,()=>plaything(kind,nursery)),paint);
@@ -97,14 +109,14 @@ export function createExhibits(map:MapSize){
                     fine=Math.abs(clip.x)<1.7&&Math.abs(clip.y)<1.7;
                 }
             }
+            const size=young?sizeAt(kind,a.ticks+fraction):1,male=!!a.male&&size===1;
             let row=rows.get(id);
-            if(!row||row.rig.kind!==kind||row.rig.fine!==fine||row.nursery!==young){
-                remove(id);row=spawn(id,kind,young,fine);
+            if(!row||row.rig.kind!==kind||row.rig.fine!==fine||row.rig.male!==male||row.nursery!==young){
+                remove(id);row=spawn(id,kind,young,fine,male);
             }
             const {rig,shadow,bowls,toy}=row,mesh=rig.mesh;
             const seen=!selected||close;
             for(const item of [mesh,shadow,...bowls])item.visible=seen;
-            const size=young?sizeAt(kind,a.ticks+fraction):1;
             const p=path(kind,a.ticks+fraction,supply,size,lane),az=a.turn*Math.PI/2;
             const s=Math.sin(az),c=Math.cos(az);
             function at(o:Mesh,x:number,y:number,z:number){
@@ -114,19 +126,24 @@ export function createExhibits(map:MapSize){
             at(mesh,p.x,0,p.z);mesh.rotation.y+=p.yaw;
             const m=animate(rig,p,timeMs/1000,reduced);
             for(const [i,b] of bowls.entries()){
+                b.visible=seen&&lane!==-2;
+                if(!b.visible)continue;
                 const full=(i?supply.food:supply.water)>0;
                 b.geometry=cached(kind+'/'+i+'/'+full,()=>bowl(kind,i===1,full));
                 at(b,p.baseX,0,i?STATION:-STATION);
             }
-            const sig=p.activity===spec.gesture?p.pose:0;
+            const sig=p.activity===spec.gesture||p.activity==='display'?p.pose:0;
+            const perch=spec.gesture==='balance',honey=kind==='sunBear';
             const x=young&&spec.growth.space!==3?.54:1.86;
             const bar=young&&spec.body==='ape';
             const ball=spec.gesture==='pounce';
-            toy.visible=seen&&(bar||ball||(wet(kind)?!!sig:supply.play));
-            const h=wet(kind)||bar?0:ball?.165+.325*m.air:.12;
-            const dx=bar?.058:wet(kind)?.215:ball?.786+.168*m.air:.846;
+            toy.visible=seen&&(lane!==-2||perch&&!!sig)&&
+                (perch?!!sig:bar||ball||(wet(kind)?!!sig:supply.play||honey&&!!sig));
+            const h=wet(kind)||bar||perch||honey?0:ball?.165+.325*m.air:.12;
+            const dx=perch?0:honey?.824:bar?.058:wet(kind)?.215:ball?.786+.168*m.air:.846;
             at(toy,p.baseX+x+dx*size,size*h,ball?.19*sig:0);
-            if(ball)toy.rotation.x=.41+sig*2;
+            if(perch)toy.scale.y*=sig*(spec.body==='monkey'?1.065:1);
+            else if(ball)toy.rotation.x=.41+sig*2;
             else if(wet(kind))toy.scale.multiplyScalar(.75+.71*p.fraction);
             shadow.position.copy(mesh.position);
             shadow.position.y=ground+(wet(kind)?.02:spec.body==='varanid'?.052:.004);

@@ -132,10 +132,52 @@ export function habitatModel(k:Wild,close=false){
             x,.087,z,t+l*1.61,.178,(close?.019:.051)+.041*(j%4),.048);
     }
     if(wet(k)&&!blue){
-        for(let i=0;i<3;i++)oval(['#76c4cc','#32a1b3','#2384a6'][i],2.123,.091+i*.002,-.212,1.586-i*.146,.005,1.73-i*.095);
-        for(let i=0;i<7;i++)oval('#c2f4ef',2.098+1.21*Math.cos(i*1.08),.103,1.381*Math.sin(i*1.08),.171,.004,.036,-i);
+        const rim=spec.gesture==='wallow'?['#bd8c54','#a57849','#836348']:['#76c4cc','#32a1b3','#2384a6'];
+        for(let i=0;i<3;i++)oval(rim[i],2.123,.091+i*.002,-.212,1.586-i*.146,.005,1.73-i*.095);
+        for(let i=0;i<7;i++)oval(spec.gesture==='wallow'?'#deb679':'#c2f4ef',2.098+1.21*Math.cos(i*1.08),.103,1.381*Math.sin(i*1.08),.171,.004,.036,-i);
     }
     bank(g,k,close);
+    if(spec.zone==='papua'){
+        // Different canopy heights, the taller branches over the bird perches.
+        for(let i=0;i<7;i++){
+            const x=-2.59+i*.84,z=-3.31+.07*Math.cos(i*3);
+            const h=(close?.56:1.417)+.34*Math.cos(i*1.895);
+            beam(bark,x,.086,z,x+.21,h,z,.069,.041);
+            for(let j=0;j<5;j++)leaf(j%2?'#6ab044':'#97c535',x+.21,h,z,i+j*2.4,.46,.12*(j-1),.15);
+            if(k==='cassowary'){
+                for(let j=0;j<5;j++)oval(j%2?'#684795':'#403884',x+.21+j*.078,h-.18-.132*(j%2),z+.21,.083,.102,.081);
+            }else if(!close){
+                beam('#906539',x,1.37,z,x+.298,2.61,z,.052,.043);
+                beam('#735336',x-.546,2.588,z,x+.69,2.743,z,.071,.051);
+                const c=k==='paradise'?'#ff754b':'#fcd651';
+                for(let j=0;j<4;j++)oval(c,x+.238+j*.076,2.635-.06*j,z+.12,.056,.111,.071);
+            }
+        }
+    }
+    if(k==='proboscis'||k==='tapir'){
+        // A strip of mangrove roots and the shaded margin of the pool.
+        for(let n=0;n<5;n++){
+            const x=-3.32,z=-2.718+n*1.024,y=close?.467:.843;
+            beam(bark,x,.304,z,x+.18,y+.167,z,.094,.048);
+            for(let j=-1;j<=1;j++){
+                beam('#97623c',x,y*.82,z,x+.27+j*.115,.07,z+j*.44,.061,.033);
+                leaf('#a0bc3c',x+.16,y+.07,z,1.61*j,.53,.217,.111);
+            }
+        }
+    }
+    if(k==='rusa'){
+        for(let j=0;j<16;j++)for(let i=0;i<6;i++){
+            const x=j<8?-3.22:3.21,z=-2.869+(j%8)*.743;
+            leaf(i%2?'#e7b751':'#f1d488',x,.09,z,j+i*2.42,.29,.21+(j%3)*.092,.063);
+        }
+    }
+    if(k==='sunBear'||k==='sumatranElephant'){
+        for(const i of [-1,1]){
+            const z=-2.216*i;
+            beam('#6a472e',-3.229,.267,z,-2.814,.295,z+.72,.211,.236);
+            for(let j=0;j<5;j++)leaf('#65ad44',-2.814,.33,z+.72,1.27*j,.347,.214,.126);
+        }
+    }
     if(spec.body==='ape'){
         for(const i of [-1,1]){
             if(close)beam('#916839',1.56,3.87,3.79*i,2.069,2.319,1.634*i,.025,.027);

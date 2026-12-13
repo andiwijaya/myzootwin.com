@@ -31,7 +31,8 @@ export function profiles(s:RuntimeState):Portrait[]{
         const {action}=isWild(a.species)?path(a.species,ticks,nurserySupply,sizeAt(a.species,ticks),lane):
             route(a.species,ticks,lane);
         const lively=a.sex==='female';
-        const favourite=lively?'wander':'rest';
+        const marine=isWild(a.species)&&fieldGuide[a.species].actions.includes('checkWater');
+        const favourite=lively?marine?'swim':'wander':'rest';
         const trait:Wording=lively?['Suka berkeliling','Likes roaming']:['Penyuka keteduhan','Enjoys the shade'];
         rows.push({...a,action,kind:fieldGuide[a.species].kind,stage:stage(a,s.tick),favourite,trait,
             mother:resolve(r.mother,a.species),father:resolve(r.father,a.species)});

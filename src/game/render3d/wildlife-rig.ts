@@ -7,7 +7,7 @@ import type {Wild} from '../park/regions.ts';
 /** Draw directly in bind space. One indexed, vertex-coloured skin per animal.
  * Each joint has its own local origin. Overlapping muscle volumes meet at the
  * pivot so that a bent wrist, folded wing or a jaw can move independently. */
-export function skin(kind:Wild,fine:boolean){
+export function skin(kind:Wild,fine:boolean,male=false){
     const vertices:number[]=[],normals:number[]=[],swatches:number[]=[],indices:number[]=[];
     const links:number[]=[],weights:number[]=[];
     const bones=new Map<string,Bone>(),order:Bone[]=[];
@@ -113,9 +113,9 @@ export function skin(kind:Wild,fine:boolean){
         mesh.boundingSphere=new Sphere(new Vector3(0,1,0),3.6);
         mesh.boundingBox=new Box3(new Vector3(-1,-.1,-2),new Vector3(1,3,2));
         const get=(name:string)=>bones.get(name)!;
-        return {kind,fine,bones,get,mesh,skeleton,dispose(){g.dispose();skeleton.dispose()}};
+        return {kind,fine,male,bones,get,mesh,skeleton,dispose(){g.dispose();skeleton.dispose()}};
     }
-    return {kind,fine,joint,oval,stripe,tigerCoat,finish};
+    return {kind,fine,male,joint,oval,stripe,tigerCoat,finish};
 }
 export type Sculpt=ReturnType<typeof skin>;
 export type Puppet=ReturnType<Sculpt['finish']>;

@@ -20,7 +20,7 @@ export const PARCEL = { columns: 4, rows: 4, width: 24, height: 26 } as const;
 export interface AnimalName { id:string; label:string }
 
 export function validAnimalNames(values:unknown):values is AnimalName[] {
-    if(!Array.isArray(values)||values.length>14+64+28)return false;
+    if(!Array.isArray(values)||values.length>14+64+28+3)return false;
     const ids=new Set<string>();
     for(const item of values){
         if(!item||typeof item!=='object'||Object.getPrototypeOf(item)!==Object.prototype

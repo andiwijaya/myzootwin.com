@@ -1,4 +1,4 @@
-import {wildlifeId} from './regions.ts';
+import {residentOf} from './regions.ts';
 import type {RuntimeState} from '../core/state.ts';
 import type {ParkRuntime} from '../persistence/save-v6.ts';
 import {validAnimalNames,type ParkState} from '../core/park-state.ts';
@@ -40,7 +40,7 @@ export function validBonds(s:RuntimeState,p:ParkState){
         if(!a)return false;
         const {favourite}=a;
         ids.add(bond.id);
-        let tick=(a.born??p.wildlife?.find(w=>wildlifeId(w.kind)===a.id)?.arrived??0)-INTERVAL,operation=0,score=0;
+        let tick=(a.born??p.wildlife?.find(w=>residentOf(w.kind,a.id))?.arrived??0)-INTERVAL,operation=0,score=0;
         for(const v of bond.visits){
             if(score>=100||!shape(v,'action,command,operation,tick,welfare')||
                 !safe(v.tick,tick+INTERVAL,s.tick)||!safe(v.welfare,0,100)||

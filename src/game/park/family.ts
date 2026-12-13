@@ -1,7 +1,7 @@
 import type {RuntimeState} from '../core/state.ts';
 import type {ParkState} from '../core/park-state.ts';
 import type {SpeciesId} from '../core/species.ts';
-import {isWild,wildlifeId,type ResidentKind} from './regions.ts';
+import {isWild,residentOf,type ResidentKind} from './regions.ts';
 import {wildParents,type RangeActor} from './wildlife.ts';
 import type {ParkRuntime} from '../persistence/save-v6.ts';
 import type {Reason} from './planner.ts';
@@ -53,10 +53,11 @@ function match(people:Parent[],prior:Birth[],p:ParkState,q:Pick<Pair,'mother'|'f
     const plot=p.layout?.lots.find(l=>l.kind==='nursery'&&l.id===q.nursery);
     const mother=people.find(a=>a.id===q.mother);
     if(!plot||!mother)return 'missing';
-    if(isWild(mother.species)&&p.wildlife?.some(r=>wildlifeId(r.kind)===mother.id&&tick<r.arrived))return 'missing';
+    if(isWild(mother.species)&&p.wildlife?.some(r=>residentOf(r.kind,mother.id)&&tick<r.arrived))return 'missing';
     const species=mother.species;
     const father=q.father===partnerId(species)?partner(species):people.find(a=>a.id===q.father);
     if(!father)return 'missing';
+    if(isWild(species)&&p.wildlife?.some(r=>residentOf(r.kind,father.id)&&tick<r.arrived))return 'missing';
     if(father.species!==species||father.sex!=='male'||mother.sex!=='female')return 'incompatible';
     if(relatives(mother.id,father.id,prior))return 'related';
     if(stage(mother,tick)!=='adult'||stage(father,tick)!=='adult')return 'age';
@@ -139,7 +140,7 @@ export function nests(s:RuntimeState){
 }
 export const nurserySupply={food:1,water:1,play:false,greet:false};
 export function wildNests(s:RuntimeState):RangeActor[]{
-    return allNests(s).flatMap(a=>isWild(a.kind)?[{...a,kind:a.kind,supply:{...nurserySupply}}]:[]);
+    return allNests(s).flatMap(a=>isWild(a.kind)?[{...a,kind:a.kind,male:a.sex==='male',supply:{...nurserySupply}}]:[]);
 }
 export function familyView(s:RuntimeState,mother:string,father:string,nursery:number){
     const members=lineage(s),p=s.park,records=p?.family??[];

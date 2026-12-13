@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createHash} from 'node:crypto';
 import {MeshLambertMaterial,Vector3} from 'three';
-import {animals,wildlife} from '../src/game/park/regions.ts';
+import {animals,wildlife,hasPair} from '../src/game/park/regions.ts';
 import {path,STATION} from '../src/game/park/zone-route.ts';
 import {createExhibits} from '../src/game/render3d/park-exhibits.ts';
 import {buildPuppet,forms} from '../src/game/render3d/wildlife-shapes.ts';
@@ -39,6 +39,10 @@ test('original range skins and terrain do not reuse one another, both detail lev
 for(const k of wildlife)test(k+' · actual skinned vertices, animated signature, meals and nursery pose',()=>{
     const a=animals[k],f=forms[k],paint=new MeshLambertMaterial(),rig=buildPuppet(k,false,paint);
     const {mesh}=rig;
+    function contact(){
+        if(a.body==='elephant')point.set(0,-.124,0).applyMatrix4(rig.get('trunk8').matrixWorld);
+        else point.set(0,f.lip,f.nose).applyMatrix4(rig.get('head').matrixWorld);
+    }
     const joints=()=>Array.from(rig.bones.values()).map(b=>b.matrixWorld.elements.slice());
     const sample=(time,size=1,lane=-1,reduced=false,t=time*2)=>{
         const p=path(k,a.ticks*time,supply,size,lane);
@@ -68,7 +72,7 @@ for(const k of wildlife)test(k+' · actual skinned vertices, animated signature,
             }
             assert.ok(radius<3.78&&max>.15&&max<3.9,k+' '+JSON.stringify({u,radius,min,max}));
             if(u===.23||u===2.23){
-                point.set(0,f.lip,f.nose).applyMatrix4(rig.get('head').matrixWorld);
+                contact();
                 assert.ok(Math.abs(point.x)<.001&&Math.abs(Math.abs(point.z)-STATION)<.001);
                 assert.ok(point.y>=f.dish&&point.y<f.dish+.041);
             }
@@ -87,7 +91,7 @@ for(const k of wildlife)test(k+' · actual skinned vertices, animated signature,
             }
         }
         const small=sample(.22,.41,0);
-        point.set(0,f.lip,f.nose).applyMatrix4(rig.get('head').matrixWorld);
+        contact();
         assert.ok(Math.abs(point.x-small.baseX)<.001&&Math.abs(point.z-STATION)<.001);
     }finally{rig.dispose();paint.dispose()}
 });
@@ -130,4 +134,27 @@ test('a close portrait keeps the neighbouring enclosure out of view and exit res
             }
         }
     }finally{view.dispose();plots.dispose()}
+});
+
+for(const k of wildlife.filter(hasPair))test(k+' · two adults take turns, one shared feeder and two independent portraits',()=>{
+    const view=createExhibits({width:8,height:8}),a=animals[k];
+    const left={id:'first',kind:k,turn:1,lane:-1,ticks:0,supply:{...supply,play:false},x:0,z:0,lot:31};
+    const right={...left,id:'other',male:true,lane:-2};
+    const visible=()=>view.group.children.filter(m=>m.visible);
+    try{
+        view.update([left,right],0,0,false,31);
+        assert.equal(visible().length,6); // two shadows, two bodies, a food dish and water
+        const m=view.group.getObjectByName('other'),f=view.group.getObjectByName('first');
+        assert.notEqual(meshHash(m.geometry),meshHash(f.geometry));
+        const p=view.portrait('other',1,-2);
+        right.ticks=left.ticks=a.ticks*3.23;
+        view.update([left,right],0,3182,false,31);
+        assert.ok(p.follow().offset.length()>.5);
+        assert.ok(view.portrait('first',1,-1));
+        if(k==='paradise'){
+            assert.equal(path(k,right.ticks,supply,1,-2).action,'display');
+            assert.equal(visible().length,7);
+            assert.ok(m.getObjectByName('fan1').rotation.x>1.4);
+        }
+    }finally{view.dispose()}
 });

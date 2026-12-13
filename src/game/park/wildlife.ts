@@ -1,4 +1,4 @@
-import {animals,habitatId,isWild,regions,wildlife,wildlifeId,type Wild} from './regions.ts';
+import {animals,companionId,companions,hasPair,habitatId,isWild,regions,wildlife,wildlifeId,type Wild} from './regions.ts';
 import type {ParkState} from '../core/park-state.ts';
 import type {RuntimeState} from '../core/state.ts';
 import type {ZooSaveV5} from '../core/zebra-state.ts';
@@ -19,7 +19,7 @@ export interface Exhibit {
 }
 export interface RangeActor {
     id:string;kind:Wild;lot:number;x:number;z:number;turn:number;ticks:number;lane:number;
-    supply:Resources;
+    supply:Resources;male?:boolean;
 }
 export const stocked=():Stock=>({last:0,used:0,remaining:CAPACITY,manual:0,staff:0,aid:0});
 export function syncWildlife(p:ParkState,tick:number){
@@ -42,16 +42,17 @@ export function supply(row:Exhibit):Resources{
     return {food:row.food.remaining,water:row.water.remaining,
         play:row.toy>=0&&row.ticks-row.toy<span,greet:row.contact>=0&&row.ticks-row.contact<span};
 }
+function servingPeriod(k:Wild){return animals[k].ticks*(hasPair(k)?2:4)}
 function moment(kind:Wild,k:Resource){
     const period=animals[kind].ticks;
-    return (k==='food'?0:period*2)+Math.ceil(period*.41);
+    return (k==='food'||hasPair(kind)?0:period*2)+Math.ceil(period*.41);
 }
 /** One debit just after feeding or drinking. Empty bowls cannot sustain
  * welfare. No clocks or resources advance for animals in reserve. */
 export function stepWildlife(s:RuntimeState){
     for(const row of s.park?.wildlife??[]){
         if(!row.lot)continue;
-        const t=++row.ticks,span=animals[row.kind].ticks*4;
+        const t=++row.ticks,span=servingPeriod(row.kind);
         for(const k of resources){
             const v=row[k];
             if(t%span!==moment(row.kind,k)||!v.remaining)continue;
@@ -67,19 +68,22 @@ export function welfare(row:Exhibit){
     return {food,water,rest,welfare:Math.min(100,Math.round(.4*food+.4*water+.2*rest+(play?6:0)))};
 }
 export function wildParents(s:RuntimeState){
-    return (s.park?.wildlife??[]).map(row=>{
-        const {kind}=row;
-        return {id:wildlifeId(kind),species:kind,name:animals[kind].name,sex:'female' as const,
-            home:row.lot?habitatId(kind):null,born:null,welfare:welfare(row).welfare};
+    return (s.park?.wildlife??[]).flatMap(row=>{
+        const {kind}=row,name=companions[kind];
+        const shared={species:kind,home:row.lot?habitatId(kind):null,born:null,welfare:welfare(row).welfare};
+        const founder={...shared,id:wildlifeId(kind),name:animals[kind].name,sex:'female' as const};
+        return name?[founder,{...shared,id:companionId(kind),name,sex:'male' as const}]:[founder];
     });
 }
 export function wildPortraits(s:RuntimeState){
-    const people=wildParents(s);
-    return people.map((a,i)=>{
-        const row=s.park!.wildlife![i],spec=animals[a.species];
-        const action=path(a.species,row.ticks,supply(row)).action;
-        return {...a,action,kind:spec.kind,trait:spec.trait,favourite:spec.gesture,stage:'adult' as const,
-            mother:null,father:null};
+    return wildParents(s).map(a=>{
+        const k=a.species,spec=animals[k],row=s.park!.wildlife!.find(r=>r.kind===k)!;
+        const male=a.sex==='male';
+        const action=path(k,row.ticks,supply(row),1,male?-2:-1).action;
+        const display=male&&k==='paradise';
+        return {...a,action,kind:spec.kind,
+            trait:display?['Penari kanopi','Canopy dancer'] as const:spec.trait,
+            favourite:display?'display' as const:spec.gesture,stage:'adult' as const,mother:null,father:null};
     });
 }
 export function exhibits(s:RuntimeState):RangeActor[]{
@@ -88,12 +92,14 @@ export function exhibits(s:RuntimeState):RangeActor[]{
     return p.wildlife.flatMap(row=>{
         if(!row.lot)return [];
         const {x,z,turn}=p.layout!.lots.find(l=>l.id===row.lot)!;
-        return [{id:wildlifeId(row.kind),kind:row.kind,lot:row.lot,x,z,turn,ticks:row.ticks,lane:-1,supply:supply(row)}];
+        const actor={id:wildlifeId(row.kind),kind:row.kind,lot:row.lot,x,z,turn,ticks:row.ticks,
+            lane:-1,supply:supply(row)};
+        return hasPair(row.kind)?[actor,{...actor,id:companionId(row.kind),lane:-2,male:true}]:[actor];
     });
 }
 
 function validSupply(row:Exhibit,k:Resource){
-    const e=row[k],start=moment(row.kind,k),span=animals[row.kind].ticks*4;
+    const e=row[k],start=moment(row.kind,k),span=servingPeriod(row.kind);
     if(!shape(e,'aid,last,manual,remaining,staff,used')||
         !safe(e.remaining,0,CAPACITY)||!safe(e.last,0,row.ticks)||
         !safe(e.used,0,Math.floor((e.last-start)/span)+1)||

@@ -35,6 +35,7 @@ export const fieldGuide:Record<ResidentKind,{kind:Wording;actions:Activity[]}>={
         const a=animals[k],actions:Activity[]=['idle','wander','rest',a.gesture,a.body==='ungulate'?'graze':'eat'];
         if(a.zone==='ocean')actions.push('checkWater','swim');else actions.push('drink');
         if(a.zone==='petting')actions.push('greet');
+        if(k==='paradise')actions.push('display');
         return {kind:a.kind,actions};
     }),
     'ara-ararauna':{kind:['Makaw','Macaw'],actions:[...basics,...meals,'seek-rest','perch','enrich']},

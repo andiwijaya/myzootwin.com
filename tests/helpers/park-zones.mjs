@@ -5,9 +5,10 @@ import {career,construct} from './park-visits.mjs';
 import {expansionSeed} from './park-expansion.mjs';
 
 export const manifest={
-    rainforest:['orangutan'],
-    komodoIsland:['komodo'],
-    sumatra:['sumatranTiger'],
+    rainforest:['orangutan','proboscis','tapir','sunBear'],
+    komodoIsland:['komodo','rusa'],
+    papua:['paradise','cassowary','cockatoo'],
+    sumatra:['sumatranTiger','sumatranElephant'],
     polar:['penguin']
 };
 export const west=(kind,x=-14)=>brush(kind,{x,z:8},2);
