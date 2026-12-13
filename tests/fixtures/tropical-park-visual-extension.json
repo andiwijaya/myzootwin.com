@@ -66,8 +66,8 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "4d0e699fcea59b98718e3df321574b016353c94891039c918593578021099360",
-      "moduleDigest": "eb3e18499013f4055190f6396a3371ee36b3a97bd10d5660daa73155f14c5b9f",
+      "sha256": "5e3e487558c6fa6f373cad86ca87f4f73b51e7b37704e94f82d34c6a472dc4ef",
+      "moduleDigest": "49494a1c7afc7fd3acca05c9cc53c2a1fe64880f1504bc30571f740604d61df4",
       "assetsDigest": "b245946cbfa9a04cd4f95fdfdcdf5959078951919d58a49d40c09f1e73cacd4f",
       "sites": [
         "Scene",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "Expose the current journal to the park HUD beside the existing family and resident projections. Shutter reads the WebGL surface directly after the existing render. No change to geometry or scene objects."
+      "review": "Pass the park contract read model to the HUD alongside the resident journal. Does not create any scene, meshes, materials or new drawing paths."
     },
     {
       "path": "src/game/render3d/garden.ts",

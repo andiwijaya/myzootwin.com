@@ -1,3 +1,4 @@
+import {newView} from '../game/park/rail-sightings.ts';
 import {railDesigner} from './park-rail-design.ts';
 import type {ParkUI} from './park-panel.ts';
 import type {RailDraft,RailQuote} from '../game/park/rail-editor.ts';
@@ -98,7 +99,8 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
     });
     const start=button(controls,'open',()=>run({rail:'open'}));
     const stop=button(controls,'close',()=>run({rail:'close'}));
-    const observe=button(overlay,'spot',()=>{if(suggestion)void run({rail:'spot',label:suggestion.habitat})});
+    let mark:'spot'|'revisit'='spot';
+    const observe=button(overlay,'spot',()=>{if(suggestion)void run({rail:mark,label:suggestion.habitat})});
     const exit=button(overlay,'exit',()=>{camera(false);enter.focus({preventScroll:true})});
     const boarding=stopNames.map((_,index)=>button(platforms,'platform-'+index,()=>run({rail:'platform',index})));
     const paint=button(styles,'paint',()=>run({rail:'paint'})),theme=button(styles,'theme',()=>run({rail:'theme'}));
@@ -180,10 +182,14 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
         if(!t?.route)return;
         const line=railLine(t);if(!line)return;
         const notes=inCab?h.sightings():[];
-        suggestion=notes.find(n=>!t.seen.includes(n.habitat))??notes[0];
+        const first=t.seen.length<3?notes.find(n=>!t.seen.includes(n.habitat)):undefined;
+        const repeat=notes.find(n=>newView(t,n.habitat));
+        const stops=t.trek?.visits.length??0;
+        mark=first?'spot':'revisit';
+        suggestion=first??repeat??notes[0];
         const actors=visitors?.actors??[],aboard=actors.filter(a=>a.phase==='aboard'&&a.trip?.mode==='train');
         const loads=actors.filter(a=>a.phase==='platform'&&a.trip?.mode==='train');
-        const key2=[lang,t.step,t.left,t.run,t.name,t.theme,t.paint,t.seen.length,t.wear,t.fault,t.open,
+        const key2=[lang,t.step,t.left,t.run,t.name,t.theme,t.paint,t.seen.length,stops,mark,!!repeat,t.wear,t.fault,t.open,
             aboard.map(a=>a.serial),loads.map(a=>a.serial),blocked,suggestion?.habitat,t.paid,inCab].join('/');
         if(key2===last)return;
         last=key2;
@@ -203,9 +209,9 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
         write(enter,inCab?label('Kembali ke peta','Back to map'):label('Kamera penumpang','Passenger view'));
         write(near,label('Lihat dekat','Zoom in'));
         write(exit,label('Keluar','Exit'));
-        write(glass,t.name+' · '+info+' · '+t.seen.length+'/3');
+        write(glass,t.name+' · '+info+' · '+t.seen.length+'/3 · '+stops+'/2');
         write(observe,suggestion?label('Catat ','Spot ')+(animalNames[suggestion.kind??'']?.[i]??label('satwa','wildlife')):'');
-        observe.hidden=!suggestion||t.seen.length>=3||t.seen.includes(suggestion.habitat);
+        observe.hidden=!first&&!repeat;
         observe.disabled=blocked;
         boarding.forEach((b,j)=>{
             b.hidden=j>=t.open.length;if(b.hidden)return;
@@ -214,8 +220,9 @@ export function mountRail(host:HTMLElement,h:ParkUI,signal:AbortSignal){
                 (t.run==='open'?' · '+sec(departure(line,t,j)):'')+label(' · Tutup',' · Close'):label('Buka peron','Open platform')));
             b.disabled=blocked;
         });
-        write(mission,t.seen.length===3?label('3/3 · Mahkota emas terpasang!','3/3 · Gold crown fitted!'):
-            label('Cari tiga spesies dari jendela. Tekan Catat saat satwa terlihat.','Find three species from your window. Tap Spot when one is visible.')+' '+t.seen.length+'/3');
+        const trek=label('Dua habitat dalam satu putaran','Two habitats in one circuit')+' · '+stops+'/2';
+        write(mission,trek+' · '+(t.seen.length===3?label('3/3 · Mahkota emas terpasang!','3/3 · Gold crown fitted!'):
+            label('Cari tiga spesies dari jendela. Tekan Catat saat satwa terlihat.','Find three species from your window. Tap Spot when one is visible.')+' '+t.seen.length+'/3'));
         name.placeholder=t.name;name.setAttribute('aria-label',label('Nama kereta','Train name'));
         paint.style.setProperty('--rail-colour',liveries[t.paint]);
         write(paint,label('Warna','Colour'));write(theme,themes[t.theme][i]);write(rename,label('Ganti nama','Rename'));

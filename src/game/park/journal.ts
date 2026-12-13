@@ -23,8 +23,21 @@ export function proof(entries:readonly Stamp[]){
     }
     return [...seen.values()];
 }
+export function regions(entries:readonly Stamp[],members:Map<string,Portrait>){
+    const places=new Map<string,Stamp>();
+    for(const entry of entries){
+        if(!entry.picture)continue;
+        const a=members.get(entry.subject);
+        if(!a)continue;
+        // Offspring retain the same animal group as their original habitat.
+        const group=a.species;
+        if(!places.has(group))places.set(group,entry);
+        if(places.size===3)break;
+    }
+    return [...places.values()];
+}
 function keep(entries:Stamp[],members:Map<string,Portrait>){
-    const permanent=new Set(proof(entries));
+    const permanent=new Set([...proof(entries),...regions(entries,members)]);
     const found=new Set<string>();
     return entries.filter((e,i)=>{
         const kind=members.get(e.subject)!.species;
@@ -35,7 +48,7 @@ function keep(entries:Stamp[],members:Map<string,Portrait>){
 export function validJournal(s:RuntimeState,p:ParkState){
     if(!Object.hasOwn(p,'journal'))return true;
     const list=p.journal;
-    if(!Array.isArray(list)||!list.length||list.length>RECENT+3+Object.keys(fieldGuide).length)return false;
+    if(!Array.isArray(list)||!list.length||list.length>RECENT+6+Object.keys(fieldGuide).length)return false;
     const members=new Map(profiles({...s,park:p}).map(a=>[a.id,a]));
     const shots=new Set<string>();
     let tick=-1,command=0,operation=0;
@@ -76,7 +89,9 @@ export function prepareStamp(s:RuntimeState,q:Stamp){
 
 export function journalView(s:RuntimeState){
     const p=s.park,entries=p?.journal??[];
-    return {tick:s.tick,slot:p?.slot??'career',version:p?.nextOperation??0,
+    return {gilt:p?.passport?.awards.some(a=>a.key==='photo')??false,
+        sunset:p?.passport?.awards.some(a=>a.key==='atlas')??false,
+        tick:s.tick,slot:p?.slot??'career',version:p?.nextOperation??0,
         album:entries.find(e=>e.picture)?.picture??null,entries:entries.map(e=>({...e}))};
 }
 export type JournalView=ReturnType<typeof journalView>;

@@ -1,3 +1,5 @@
+import {mountPassport} from './park-contracts.ts';
+import type {ContractView} from '../game/park/contracts.ts';
 import type {JournalView} from '../game/park/journal.ts';
 import {mountFamilies} from './park-family.ts';
 import type {FamilyView} from '../game/park/family.ts';
@@ -28,6 +30,7 @@ export interface ParkUI extends EditUI {
     family:(mother:string,father:string,nursery:number)=>FamilyView;
     residents:()=>ResidentView[];
     journal:()=>JournalView;
+    contracts:()=>ContractView;
     spotlight(id:string,subject?:string):void;
     train:()=>Train|null;
     railQuote:(d:RailDraft)=>RailQuote;
@@ -87,6 +90,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
     note.setAttribute('role','status');
     purchase.dataset.parkBuy='';
     const keys=new AbortController(),events={signal:keys.signal};
+    const passport=mountPassport(root,hooks,keys.signal);
     const friends=mountResidents(root,hooks,keys.signal);
     const families=mountFamilies(root,hooks,keys.signal);
     let active=false,busy=false,disposed=false,selected=1,last='';
@@ -203,7 +207,7 @@ export function mountParkPanel(root:HTMLElement,hooks:ParkUI){
         const blocked=hooks.blocked();
         if(disposed)return;
         const rank=hooks.career();
-        career.update(rank,lang);
+        career.update(rank,lang);passport(lang);
         friends.refresh(lang);families.refresh(lang);
         const key=[rank.level,view.open,view.operation,view.balance,view.reserve,view.command,lang,selected,active,busy,result,blocked].join('/');
         if(key===last)return;

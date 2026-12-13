@@ -1,3 +1,5 @@
+import {DWELL,restart,validTrek,type Trek} from './rail-sightings.ts';
+export {DWELL} from './rail-sightings.ts';
 import type {RuntimeState} from '../core/state.ts';
 import type {ParkState} from '../core/park-state.ts';
 import type {ZooSaveV5} from '../core/zebra-state.ts';
@@ -11,14 +13,14 @@ import {reserveTrip,PLATFORM,walkHome,board,unload,DISEMBARK,commuting} from './
 import {landReserve} from './land.ts';
 import {funds,transfer} from './accounts.ts';
 
-export const DWELL=40,SEATS=4,TARIFF=3,UPKEEP=2,REPAIRS=6,INSPECTION=8;
+export const SEATS=4,TARIFF=3,UPKEEP=2,REPAIRS=6,INSPECTION=8;
 export const names=['Kancil','Kenari','Meranti'] as const;
-export const liveries=['#ca4936','#138475','#2366a1','#d08a15'] as const;
+export const liveries=['#ca4936','#138475','#2366a1','#d08a15','#793f95'] as const;
 export const themes=[['Hutan','Rainforest'],['Senja','Sunset'],['Pesisir','Coast']] as const;
 export interface Train {
     route:Route|null;open:boolean[];run:'open'|'finish'|'closed';fault:boolean;
     step:number;left:number;starts:number;wear:number;repairs:number;paid:number;
-    name:string;paint:number;theme:number;seen:string[];
+    name:string;paint:number;theme:number;seen:string[];trek?:Trek;
 }
 export function vehicle():Train{
     return {route:null,open:[],run:'closed',fault:false,step:0,left:0,starts:0,wear:0,repairs:0,
@@ -60,10 +62,12 @@ export function nextStation(line:Alignment,step:number){
     return distances.indexOf(Math.min(...distances));
 }
 export function halt(t:Train,fault=false){
+    restart(t);
     if(fault)t.fault=true;
     if(t.run!=='closed')t.run='finish';
 }
 function parkAtStation(t:Train){
+    restart(t);
     t.run='closed';t.left=0;
 }
 function service(s:RuntimeState,t:Train){
@@ -95,6 +99,7 @@ export function stepTrain(s:RuntimeState,book:Book){
     t.step=(t.step+1)%line.length;
     const arrival=stopAt(line,t.step);
     if(arrival<0)return;
+    if(arrival===0)restart(t);
     for(const v of onboard)unload(s,v,book,arrival,line.stops[arrival].door);
     if(t.run==='finish'){parkAtStation(t);return}
     t.left=DWELL;
@@ -137,13 +142,15 @@ export function handleTrip(s:RuntimeState,v:ParkGuest,nav:Network,book:Book){
 export function validTrain(s:ZooSaveV5,p:ParkState){
     const t=p.train,fares=funds(p),guests=p.flow?.guests??[];
     if(!t)return !Object.hasOwn(p,'train')&&!fares.railcost&&!guests.some(railGuest);
-    if(!shape(t,'fault,left,name,open,paid,paint,repairs,route,run,seen,starts,step,theme,wear')||
+    const keys='fault,left,name,open,paid,paint,repairs,route,run,seen,starts,step,theme,'+(Object.hasOwn(t,'trek')?'trek,':'')+'wear';
+    if(!shape(t,keys)||
         !validTitle(t.name)||!safe(t.paint,0,liveries.length-1)||!safe(t.theme,0,themes.length-1)||
         !safe(t.paid,0,p.flow?.entered??0)||!safe(t.starts)||!safe(t.repairs)||!safe(t.wear,0,Math.min(t.starts,INSPECTION))||
         t.starts*UPKEEP+t.repairs*REPAIRS!==fares.railcost||!Array.isArray(t.open)||
         !['open','closed','finish'].includes(t.run)||typeof t.fault!=='boolean'||
         !Array.isArray(t.seen)||t.seen.length>3||new Set(t.seen).size!==t.seen.length||
         !t.seen.every(id=>s.world.habitats.some(h=>h.id===id)&&s.animals.some(a=>a.habitatId===id)))return false;
+    if(!validTrek(s,p,t))return false;
     if(t.route===null)return !t.open.length&&t.step===0&&t.left===0&&t.run==='closed'&&!guests.some(occupied);
     const line=railLine(t);
     if(!line||!unlocked(s)||!p.layout||careerLevel(s)<(t.route.nodes.some(v=>v.span)?23:t.route.third?19:9)||!safe(t.step,0,line.length-1)||!safe(t.left,0,DWELL)||

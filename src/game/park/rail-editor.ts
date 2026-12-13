@@ -1,3 +1,4 @@
+import {newView,recordView} from './rail-sightings.ts';
 import type {Point,RuntimeState} from '../core/state.ts';
 import type {ParkRuntime} from '../persistence/save-v6.ts';
 import {blankLayout,bridge,catalog,step,LOT_LIMIT,safe,shape,SWEEP_LIMIT,tag,type Lot} from './catalog.ts';
@@ -9,7 +10,7 @@ import {alignment,clearance,type Route,type Alignment,type RailProblem} from './
 import {fieldNotes,halt,railLine,occupied,unlocked,vehicle,validTitle,liveries,themes,REPAIRS,DWELL} from './train.ts';
 import type {Reason} from './planner.ts';
 
-export const railActions=['roads','build','remove','open','close','platform','fault','repair','paint','name','theme','spot'] as const;
+export const railActions=['roads','build','remove','open','close','platform','fault','repair','paint','name','theme','spot','revisit'] as const;
 export type RailAction=typeof railActions[number];
 export interface RailDraft {rail:RailAction;route?:Route;index?:number;label?:string}
 export interface RailOrder {command:number;operation:number;railEdit:RailDraft;price:number}
@@ -68,7 +69,7 @@ function proposal(s:RuntimeState,d:RailDraft):Proposal{
     const p=s.park,t=p.train,old=railLine(t);
     if(!unlocked(s))return failure('level');
     const build=d.rail==='build'||d.rail==='roads',selector=d.rail==='platform';
-    if(!shape(d,build?'rail,route':selector?'index,rail':d.rail==='name'||d.rail==='spot'?'label,rail':'rail'))return failure('invalid');
+    if(!shape(d,build?'rail,route':selector?'index,rail':d.rail==='name'||d.rail==='spot'||d.rail==='revisit'?'label,rail':'rail'))return failure('invalid');
     if(build||d.rail==='remove'){
         if(t&&(t.run!=='closed'||p.flow?.guests.some(g=>occupied(g)||g.lane>=60)))return failure('busy');
         if(d.rail==='remove')return old?{price:-old.cost,reason:null}:failure('missing');
@@ -99,6 +100,10 @@ function proposal(s:RuntimeState,d:RailDraft):Proposal{
         case 'platform':if(!safe(d.index,0,old.stops.length-1))return failure('invalid');break;
         case 'name':if(!validTitle(d.label))return failure('invalid');
             if(d.label===t.name)return failure('unchanged');break;
+        case 'revisit':
+            if(!d.label||!newView(t,d.label)||t.seen.length<3&&!t.seen.includes(d.label)||
+                !fieldNotes(s).some(n=>n.habitat===d.label))return failure('safari');
+            break;
         case 'spot':
             if(!d.label||t.seen.length>=3||t.seen.includes(d.label)||!fieldNotes(s).some(n=>n.habitat===d.label))return failure('safari');
             break;
@@ -145,10 +150,18 @@ export function prepareRail(s:RuntimeState,q:RailOrder){
                 if(!t.open.some(Boolean))halt(t);
                 break;
             case 'repair':t.fault=false;t.wear=0;t.repairs++;break;
-            case 'paint':t.paint=(t.paint+1)%liveries.length;break;
+            case 'paint':{
+                const unlocked=p.passport?.awards.some(a=>a.key==='tour');
+                t.paint=(t.paint+1)%(unlocked?liveries.length:liveries.length-1);break;
+            }
             case 'theme':t.theme=(t.theme+1)%themes.length;break;
             case 'name':t.name=d.label!;break;
-            case 'spot':t.seen.push(d.label!);break;
+            case 'spot':case 'revisit':{
+                const {animal,habitat,x,z}=fieldNotes(s).find(n=>n.habitat===d.label)!;
+                if(d.rail==='spot')t.seen.push(habitat);
+                recordView(t,{animal,habitat,x,z,command:q.command,operation:q.operation,tick:s.tick});
+                break;
+            }
         }
     }
     if(price&&!transfer(state,d.rail==='repair'?'railcost':price>0?'construction':'resale',Math.abs(price),q.operation))return fail('funds');

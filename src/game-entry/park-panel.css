@@ -299,3 +299,38 @@ section.play-shell[data-play-entry][data-hud-active="true"][data-enhanced="true"
 .play-shell [data-photo-view] p {margin:0 0 8px;text-align:center;overflow-wrap:anywhere}
 .play-shell [data-journal] [data-book="view"] {margin:6px 0}
 .play-shell [data-journal] figure img {cursor:zoom-in}
+
+.play-shell .hud-panels [data-contracts] {
+    box-sizing:border-box;margin:10px 0;padding:0 12px;border:1px solid #d2debf;border-radius:14px;
+    color:#234734;background:#f3f7e9;overflow-wrap:anywhere;line-height:1.45;
+}
+.play-shell [data-contracts] summary {cursor:pointer;padding:12px 0}
+.play-shell [data-contracts] summary span {display:block;font-size:13px}
+.play-shell [data-contracts] [data-contract] {border-top:1px solid #cdd8b9;padding:12px 0}
+.play-shell [data-contract] div {display:flex;gap:9px;align-items:center}
+.play-shell [data-contract] div span {margin-left:auto;font-size:13px;font-weight:700;white-space:nowrap}
+.play-shell [data-contract] p {margin:6px 0}
+.play-shell [data-contract] b {display:block;font-size:13px;color:#71451c;margin-block:5px}
+.play-shell [data-contract] svg {
+    width:36px;height:36px;flex-shrink:0;padding:6px;box-sizing:border-box;background:#e2ebd3;
+    border:1px solid #899b74;border-radius:50%;fill:none;stroke:currentColor;stroke-width:1.8;
+    stroke-linejoin:round;stroke-linecap:round;
+}
+.play-shell [data-contract][data-state="done"] svg {
+    background:linear-gradient(140deg,#ffec9f,#f1bf59);border-color:#bb7d35;color:#66361f;
+    box-shadow:inset 0 0 0 2px #ffefba,0 2px 0 #996127;
+}
+.play-shell [data-contract][data-state="tracking"] svg {color:#fff;background:#205a46}
+.play-shell [data-contract][data-state="locked"] {color:#636859}
+section.play-shell[data-play-entry][data-hud-active="true"] .hud-panels [data-contract] button {min-height:44px;width:100%;white-space:normal}
+section.play-shell[data-play-entry][data-hud-active="true"] .hud-panels [data-contract] [data-choice="collect"]:enabled {background:#145d43;color:#fff}
+.play-shell [data-contracts] [hidden] {display:none!important}
+.play-shell [data-journal] [data-book="border"] {margin-bottom:8px}
+.play-shell [data-journal][data-frame="gold"] :is([data-photo-view],article) {
+    background:linear-gradient(135deg,#ffe9a0,#fff9eb 34%,#fffdf8 75%,#f2bd56);
+    border:4px double #9e6818;
+}
+.play-shell [data-journal][data-frame="sunset"] :is([data-photo-view],article) {
+    background:linear-gradient(147deg,#eba08c,#fff0d9 29%,#fff7f0 69%,#dbb3d8);
+    border:4px double #975169;
+}

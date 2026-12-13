@@ -17,6 +17,8 @@ export function openBook(panel:HTMLDetailsElement,signal:AbortSignal){
     }
     const heading=append('summary'),title=append('strong',heading),sub=append('span',heading);
     const tabs=append('div'),log=btn('log',tabs),photos=btn('photos',tabs);
+    const border=btn('border');
+    let chosen:'gold'|'sunset'|'plain'|null=null;
     const info=append('p'),retry=btn('retry'),page=append('article');
     const name=append('strong',page),date=append('small',page),frame=append('figure',page),image=append('img',frame);
     const broken=append('p',frame),fact=append('p',page),source=append('a',page);
@@ -55,6 +57,11 @@ export function openBook(panel:HTMLDetailsElement,signal:AbortSignal){
     function draw(){
         if(!panel.open||!journal||signal.aborted)return;
         const id=lang==='id',i=id?0:1,items=gallery.items,failed=gallery.status==='unavailable';
+        border.hidden=!journal.gilt&&!journal.sunset;
+        const style=chosen??(journal.sunset?'sunset':journal.gilt?'gold':'plain');
+        panel.dataset.frame=style;
+        const title=style==='gold'?(id?'Emas':'Gold'):style==='sunset'?(id?'Senja':'Sunset'):(id?'Polos':'Plain');
+        border.textContent=(id?'Ganti bingkai · ':'Switch frame · ')+title;
         log.textContent=id?'Catatan':'Notes';
         photos.textContent=id?'Album lokal':'Local photos';
         log.setAttribute('aria-pressed',String(!pictures));photos.setAttribute('aria-pressed',String(pictures));
@@ -135,6 +142,11 @@ export function openBook(panel:HTMLDetailsElement,signal:AbortSignal){
     dialog.addEventListener('keydown',e=>{
         if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dialog.close()}
     },{signal});
+    on(border,()=>{
+        const style=panel.dataset.frame;
+        chosen=style==='plain'&&journal?.gilt?'gold':style!=='sunset'&&journal?.sunset?'sunset':'plain';
+        draw();
+    });
     on(log,()=>change(false));on(photos,()=>change(true));
     on(retry,()=>change(true));
     on(prev,()=>move(index-1));on(next,()=>move(index+1));
@@ -154,7 +166,7 @@ export function openBook(panel:HTMLDetailsElement,signal:AbortSignal){
         update(v:JournalView,all:ResidentView[],locale:Language){
             journal=v;lang=locale;members=all;
             const rollId=v.slot+'/'+v.album;
-            if(rollId!==roll){close();roll=rollId;deleting='';index=0}
+            if(rollId!==roll){close();chosen=null;roll=rollId;deleting='';index=0}
             const signature=[lang,v.version,roll,v.entries.length,all.length].join('/');
             if(key===signature)return;
             key=signature;

@@ -874,6 +874,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       worldLayer.add(young.group);
       worldLayer.add(meadow.group,furniture.group,railway.group,midway.group,parkPeople.group);
       if(gameRoot)parkPanel=mountParkPanel(gameRoot,{
+        contracts:simulation.parkContracts,
         residents:simulation.parkResidents,family:simulation.parkFamily,journal:simulation.parkJournal,
         spotlight(id,subject){
           if(disposed||lost||grantBusy||macaw?.view().active)return;

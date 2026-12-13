@@ -1,3 +1,4 @@
+import {validPassport} from '../park/contracts.ts';
 import {validJournal} from '../park/journal.ts';
 import {validFamily,lineage} from '../park/family.ts';
 import {validBonds} from '../park/residents.ts';
@@ -56,6 +57,7 @@ export function validateSaveV6(value: unknown, slot: ParkSlot): Result {
     if (!validFamily(core.value,value.park)) return invalid('$.park.family');
     if (!validBonds(core.value,value.park)) return invalid('$.park.bonds');
     if (!validJournal(core.value,value.park)) return invalid('$.park.journal');
+    if (!validPassport(core.value,value.park)) return invalid('$.park.passport');
     const members=value.park.names?.length?lineage({...core.value,park:value.park}):[];
     if (value.park.names?.some(name => !members.some(animal => animal.id === name.id))) {
         return invalid('$.park.names');

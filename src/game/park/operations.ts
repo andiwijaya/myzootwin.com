@@ -1,3 +1,4 @@
+import {prepareChoice,type Choice} from './contracts.ts';
 import {prepareStamp,type Stamp} from './journal.ts';
 import {prepareFamily,type Pair} from './family.ts';
 import {prepareResident,type ResidentCommand} from './residents.ts';
@@ -14,11 +15,12 @@ import {prepareEdit,type Quote,type Reason} from './planner.ts';
 export const actions=['item','price','mode','pack','claim'] as const;
 export type Action=typeof actions[number];
 export interface Operation {command:number;operation:number;action:Action;shop:ShopKind}
-export type ParkCommand=Quote|Operation|StaffCommand|RailOrder|RideCommand|ResidentCommand|Pair|Stamp;
+export type ParkCommand=Quote|Operation|StaffCommand|RailOrder|RideCommand|ResidentCommand|Pair|Stamp|Choice;
 
 export function prepareCommand(s:RuntimeState,q:ParkCommand){
     const fail=(reason:Reason)=>({ok:false,reason} as const);
     if(!q||typeof q!=='object')return fail('invalid');
+    if('contract'in q)return prepareChoice(s,q);
     if('subject'in q)return prepareStamp(s,q);
     if('nursery'in q)return prepareFamily(s,q);
     if('resident'in q)return prepareResident(s,q);
@@ -48,7 +50,12 @@ export function prepareCommand(s:RuntimeState,q:ParkCommand){
         case 'claim':
             if(row.shop!=='fruit'||m.first.length!==3||new Set(m.first.map(r=>r.guest)).size!==3)return fail('locked');
             if(m.claimed)return fail('unchanged');
-            m.claimed=true;break;
+            m.claimed=true;
+            if(state.park.passport?.pin==='fruit'){
+                state.park.passport.pin=null;
+                if(!state.park.passport.awards.length)delete state.park.passport;
+            }
+            break;
     }
     state.economy.nextCommand++;state.park.nextOperation++;
     return {ok:true,state} as const;
