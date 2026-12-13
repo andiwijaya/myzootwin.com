@@ -69,3 +69,23 @@ test('park instances reuse batches and cached shapes, keep previews separate and
     view.dispose();
     assert.equal(released,3);assert.equal(view.group.children.length,0);
 });
+
+test('nursery portraits remove the obstructing roof from just one lot and restore it on exit',()=>{
+    const lots=[{x:-23,z:8,kind:'nursery',turn:2,id:25},{x:-14,z:8,kind:'nursery',turn:2,id:26}];
+    const models=createParkObjects(map);
+    const layers=()=>{
+        const list=[];
+        models.group.traverse(o=>{if(o.isInstancedMesh&&o.name==='nursery')list.push([o.count,o.geometry.boundingBox.max.y])});
+        return list;
+    };
+    try{
+        models.sync(10,()=>lots,null);
+        const initial=layers();assert.equal(initial.length,1);assert.equal(initial[0][0],2);assert.ok(initial[0][1]>2.5);
+        models.sync(10,()=>lots,null,26);
+        const split=layers();assert.equal(split.length,2);
+        assert.deepEqual(split[0],[1,initial[0][1]]);
+        assert.equal(split[1][0],1);assert.ok(split[1][1]<.46);
+        models.sync(10,()=>lots,null,25);assert.deepEqual(layers(),[split[1],split[0]]);
+        models.sync(10,()=>lots,null);assert.deepEqual(layers(),initial);
+    }finally{models.dispose()}
+});

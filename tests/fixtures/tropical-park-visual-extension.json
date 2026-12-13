@@ -66,8 +66,8 @@
     },
     {
       "path": "src/game/render3d/foundation-scene.ts",
-      "sha256": "a28d43ea7d8a7619a097cd4a3f41bfefafb2c86f664d2e153097135854f2f009",
-      "moduleDigest": "8f4112701aa1a8d207d0a09a5060a460221128d9e8ebb8d2095a6c90047d3db1",
+      "sha256": "a1407cf6732727d365bb0106111327df8e83486d074ac841ad7765df089b1801",
+      "moduleDigest": "ee49dde59bcdc59482285933a1c5aa076f44402c3ca328d3e81acf905c7f3395",
       "assetsDigest": "b245946cbfa9a04cd4f95fdfdcdf5959078951919d58a49d40c09f1e73cacd4f",
       "sites": [
         "Scene",
@@ -76,7 +76,7 @@
         "WebGLRenderer"
       ],
       "predecessor": "34dde457f96e90983a3f60a859a51409ff5f552ebd29d91f088d18d61bec2134",
-      "review": "The nursery borrows the current GLB library with its own selection bounds, camera target and disposal. Young residents appear only in whole-park views and hide in old habitat close-ups. Individual portraits track the active child unless reduced motion is enabled."
+      "review": "The nursery borrows the current GLB library with its own selection bounds, camera target and disposal. Young residents appear only in whole-park views and hide in old habitat close-ups. A portrait selects its own roof cutaway and camera track. The selector is cleared on exit."
     },
     {
       "path": "src/game/render3d/garden.ts",
@@ -330,18 +330,18 @@
     },
     {
       "path": "src/game/render3d/park-nursery.ts",
-      "sha256": "668779d0dbf37853426d4edda1d804c491753bdf2b6768ba6a95745b1078cabc",
-      "moduleDigest": "bebf72a9489d515eadb8c347955098ff1af8482ad7391d06b4afea7f0e833ae3",
+      "sha256": "be673d1201245c005b8a843ab91fa68ddacd96d3572e4159598143b435973c6d",
+      "moduleDigest": "627c4c9e074eedf42ccea5e428923bb5f5cd4f6629a525138911379f22860cad",
       "assetsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "sites": [],
       "predecessor": null,
-      "review": "Original timber gate with egg emblem, alternating low rails and posts, turned canopies and low planting around two free lanes. Built once per mesh and shared across nursery lots."
+      "review": "Original timber gate with egg emblem, alternating low rails and posts, turned canopies and low planting around two free lanes. Built once per mesh and shared across nursery lots. In portrait mode the selected pen keeps the lawn, flowers and a ground-level boundary, without any overhead obstructions."
     },
     {
       "path": "src/game/render3d/park-objects.ts",
-      "sha256": "ac3bef7caa5ea0ba592934b83dab47d10b87c0fb84e5e96a9f32304ca23ba1d1",
-      "moduleDigest": "88e54a8394a3df602d69a1463924051912b4690f15b2f24556be71e10831cab2",
-      "assetsDigest": "fac92ee8dda64db1c2b7a52f4df545cafe7fe836bc62c67eec9aa33afed0710a",
+      "sha256": "25e7015c6e23232c94c359f3fae40e9538c1f50a9dd23d6066a2665783ffe691",
+      "moduleDigest": "00147b7b2a24117d4509dda444f0d57e064ab071285f2e3a216a26584f36411d",
+      "assetsDigest": "3f527cc5450015e2b03a5eb4e6737e376db10071d7d56b3e90af23d24945ee3b",
       "sites": [
         "BoxGeometry",
         "IcosahedronGeometry",
@@ -362,7 +362,7 @@
         null
       ],
       "predecessor": null,
-      "review": "Routes an 8 by 8 nursery to its own instanced model and frames its taller residents using the lot orientation. No changes to older park models."
+      "review": "Routes an 8 by 8 nursery to its own instanced model and frames its taller residents using the lot orientation. No changes to older park models. Only the currently tracked pen gets the portrait geometry. The full gate and canopy return as soon as the portrait is closed."
     },
     {
       "path": "src/game/render3d/park-people.ts",

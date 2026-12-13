@@ -123,7 +123,7 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
     const plate=new BoxGeometry(1,.026,1),models=new Map<string,BufferGeometry>();
     let net:Pick<Network,'gate'|'paths'|'sites'>|undefined;
     const object=new Object3D();
-    let revision:number|string=-1,last:ParkGhost|null=null;
+    let revision:number|string=-1,last:ParkGhost|null=null,portrait=0;
     function clear(layer:Group){
         for(const child of layer.children)if(child instanceof InstancedMesh)child.dispose();
         layer.clear();
@@ -140,8 +140,9 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
         for(const lot of lots){
             const mask=street(lot.kind)&&active?pathMask(lot,active):10;
             const covered=lot.kind==='fruit'&&!!canopy?.();
-            const key=lot.kind+'/'+mask+(covered?'/shade':'');
-            if(!models.has(key))models.set(key,parkModel(lot.kind,mask,covered));
+            const close=!pendingOnly&&lot.kind==='nursery'&&lot.id===portrait;
+            const key=lot.kind+'/'+mask+(covered?'/shade':close?'/portrait':'');
+            if(!models.has(key))models.set(key,close?nurseryModel(true):parkModel(lot.kind,mask,covered));
             const list=groups.get(key)??[];
             list.push(lot);groups.set(key,list);
         }
@@ -174,8 +175,9 @@ export function createParkObjects(map:MapSize,roads?:()=>Pick<Network,'gate'|'pa
     }
     return {
         group,animate:gardens.animate,
-        sync(version:number|string,read:()=>Lot[],ghost:ParkGhost|null){
-            if(version!==revision){
+        sync(version:number|string,read:()=>Lot[],ghost:ParkGhost|null,selected=0){
+            if(version!==revision||portrait!==selected){
+                portrait=selected;
                 revision=version;clear(built);
                 const lots=read();net=lots.length?roads?.():undefined;
                 modelsFor(built,lots,false);gardens.reset(lots);

@@ -161,13 +161,13 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
     const key=JSON.stringify(view);if(key!==focusAnnouncement){focusAnnouncement=key;host.dispatchEvent(new CustomEvent('scene-habitat-focus-change',{detail:view}));}
   }
   function exitHabitatFocus(){
-    if(spotlightHome){spotlightHome=null;controls?.setHabitatView(null)}
+    if(spotlightHome){spotlightHome=null;portraitLot=0;controls?.setHabitatView(null)}
     if(!focusedHabitat)return;cancelFocusPreviews();focusedHabitat=null;refreshPixelRatio();habitatMask.set(null,focusWorld??simulation.worldSnapshot());controls?.setHabitatView(null);focusWorld=undefined;focusWorldRevision='';picker?.setFilter();picker?.clear();lighting?.invalidate();announceHabitatFocus();updateRunning();
   }
   function enterHabitatFocus(id?:string){
     if(disposed||lost||grantBusy||macaw?.view().active||!diorama)return;
     const world=simulation.worldSnapshot(),home=id?world.habitats.find(h=>h.id===id):habitatForSelection(world,picker?.selection()??null);if(!home)return;
-    parkPanel?.close();spotlightHome=null;cancelFocusPreviews();focusedHabitat=home;refreshPixelRatio();focusWorld=world;focusWorldRevision='';habitatMask.set(home,world);controls?.setHabitatView({bounds:habitatFocusBounds(home,world,diorama.catalog),area:habitatFocusArea(home,world)});picker?.setFilter((identity,point)=>habitatMask.allows(identity,focusWorld!,point));picker?.clear();lighting?.invalidate();announceHabitatFocus();updateRunning();render();
+    parkPanel?.close();spotlightHome=null;portraitLot=0;cancelFocusPreviews();focusedHabitat=home;refreshPixelRatio();focusWorld=world;focusWorldRevision='';habitatMask.set(home,world);controls?.setHabitatView({bounds:habitatFocusBounds(home,world,diorama.catalog),area:habitatFocusArea(home,world)});picker?.setFilter((identity,point)=>habitatMask.allows(identity,focusWorld!,point));picker?.clear();lighting?.invalidate();announceHabitatFocus();updateRunning();render();
   }
   let macaw:ReturnType<typeof createMacawStudio>|undefined;
   let lighting:ReturnType<typeof createSanctuaryLighting>|undefined;
@@ -323,7 +323,7 @@ export function mountFoundationScene(host: HTMLElement, onFailure: (kind: Previe
   const simulation = createSimulation(options.stateStore?.read(),options.stateStore?.readEditor(),options.createClock);
   const parkEnabled='park' in simulation.snapshot();
   let lastBusyRetry=-1;
-  let young:ReturnType<typeof createYoungResidents>|undefined,spotlightHome:string|null=null;
+  let young:ReturnType<typeof createYoungResidents>|undefined,spotlightHome:string|null=null,portraitLot=0;
   let midway:ReturnType<typeof createRideMotion>|undefined,attractions:RideFrame=[];
   let railway:ReturnType<typeof createParkTrain>|undefined,rolling:Train|null=null,windowSeat=false,trainTick=-1;
   let parkPeople:ReturnType<typeof createParkPeople>|undefined,parkVisitors:VisitView|undefined;
@@ -582,7 +582,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
       parkPanel?.refresh();
       const land=simulation.landView();
       meadow.update(land.owned,parkPanel?.selection()??null);
-      furniture?.sync(land.operation+'/'+land.command,simulation.parkLots,parkPanel?.ghost()??null);
+      furniture?.sync(land.operation+'/'+land.command,simulation.parkLots,parkPanel?.ghost()??null,portraitLot);
     }
     if (surroundings){
       surroundings.group.visible = worldLayer.visible&&!meadow?.expanded();
@@ -885,6 +885,7 @@ function announceHabitat(){announceEdit();const access=simulation.access();host.
             spotlightHome=id;
             const animal=subject&&!visual().reducedMotion?simulation.parkNests().find(a=>a.id===subject):null;
             const close=animal?young?.portrait(animal.id,animal.turn,animal.lane):null;
+            portraitLot=close?lot.id:0;
             controls?.setHabitatView(close??workFrame({x:lot.x+3.5,z:lot.z+3.5},initialWorld,lot,canvas.clientWidth<700));
             lighting?.invalidate();updateRunning();render();
           }else enterHabitatFocus(id);
