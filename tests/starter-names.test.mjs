@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {watchBirdNames} from '../src/game-entry/animal-info.ts';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/game/core/simulation.ts';
 import { createInitialState } from '../src/game/core/initial-state.ts';
@@ -46,4 +47,53 @@ test('personal names follow the stable bird IDs; reserved, malformed, foreign, p
             assert.equal(cold.birdsView().birds.some(b=>b.nickname),false);
         }finally{cold.dispose()}
     }finally{sim.dispose()}
+});
+
+test('opening macaw names restores once before input and a late toggle cannot replace typed or pasted text',async()=>{
+    const previous=globalThis.MutationObserver;
+    const events=new AbortController(),editor=new EventTarget();
+    const fields=[{value:'old draft'},{value:'old draft'}],result={textContent:'old message'};
+    let change,disconnected=false,reads=0;
+    let birds=[{nickname:'Ayu'},{}];
+    globalThis.MutationObserver=class {
+        constructor(fn){change=fn}
+        observe(target,options){
+            assert.equal(target,editor);
+            assert.deepEqual(options,{attributes:true,attributeFilter:['open']});
+        }
+        disconnect(){disconnected=true}
+    };
+    const open=async value=>{
+        editor.open=value;
+        queueMicrotask(change);
+        await Promise.resolve();
+    };
+    try{
+        editor.open=false;
+        watchBirdNames(editor,fields,result,()=>{reads++;return birds},events.signal);
+        assert.equal(reads,0);
+        await open(true);
+        assert.deepEqual(fields.map(f=>f.value),['Ayu','']);
+        assert.equal(result.textContent,'');
+        fields[0].value='Kelana';
+        fields[1].value='Surya';
+        result.textContent='Name validation';
+        editor.dispatchEvent(new Event('toggle'));
+        assert.deepEqual(fields.map(f=>f.value),['Kelana','Surya']);
+        assert.equal(result.textContent,'Name validation');
+        await open(false);
+        assert.equal(reads,1);
+        birds=[{}, {nickname:'Biru'}];
+        await open(true);
+        assert.deepEqual(fields.map(f=>f.value),['','Biru']);
+        assert.equal(reads,2);
+        events.abort();
+        assert.ok(disconnected);
+        await open(true);
+        assert.equal(reads,2);
+    }finally{
+        events.abort();
+        if(previous===undefined)delete globalThis.MutationObserver;
+        else globalThis.MutationObserver=previous;
+    }
 });

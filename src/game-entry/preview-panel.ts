@@ -42,7 +42,7 @@ import type {EconomyView} from '../game/economy/spending.ts';
 import {renderTickets} from './ticket-feedback.ts';
 import {presentVisitorFeedback,renderVisitorSummary} from './visitor-feedback.ts';
 import type {ArrivalView} from '../game/visitors/arrivals.ts';
-import {mountAnimalInfo} from './animal-info.ts';
+import {mountAnimalInfo,watchBirdNames} from './animal-info.ts';
 import type {PerchView,PerchCommand} from '../game/animals/resting.ts';
 import type {FoodView,FoodCommand} from '../game/animals/feeding.ts';
 import type {BirdsView} from '../game/animals/autonomy.ts';
@@ -299,11 +299,7 @@ function createPanel(root: HTMLElement, options: PreviewPanelOptions) {
   const nameFields=Array.from(root.querySelectorAll<HTMLInputElement>('[data-bird-name]'));
   const nameResult=root.querySelector<HTMLElement>('[data-names-result]');
   const nameAction=root.querySelector<HTMLButtonElement>('[data-names-save]');
-  names?.addEventListener('toggle',()=>{
-    if(!names.open)return;
-    nameFields.forEach((el,i)=>{el.value=birds.birds[i]?.nickname??'';});
-    setText(nameResult,'');
-  },{signal:events.signal});
+  if(names)watchBirdNames(names,nameFields,nameResult,()=>birds.birds,events.signal);
   nameAction?.addEventListener('click',()=>{
     if(birds.placed!==2||nameFields.length!==2)return;
     const labels=nameFields.map((el,i)=>({id:birds.birds[i].id,label:el.value.trim().normalize('NFC')})).filter(n=>n.label);
